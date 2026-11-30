@@ -19,10 +19,46 @@ struct StatsExportSheet: View {
     let paceLine: (ok: Bool, text: String)?
     /// Spending & bills by category, largest first.
     let categories: [(category: TxCategory, amount: Double)]
+    /// The same period as a document (DiPo/MonthlyReport.swift): Statistics'
+    /// cash book, categories and expenses. Debts, goals and net worth are
+    /// added here, from the store.
+    let pdfReport: MonthlyReport
 
     @Environment(\.dismiss) private var dismiss
     @State private var shareItem: ShareItem?
     @State private var isGenerating = false
+
+    enum Format: Hashable { case image, pdf }
+    @State private var format: Format = .image
+    @State private var options = MonthlyReport.Options()
+    @State private var premiumMgr = PremiumManager.shared
+    @Query(filter: #Predicate<DebtRecord> { $0.isActive }) private var activeDebts: [DebtRecord]
+    @Query(filter: #Predicate<SavingsGoal> { !$0.isCompleted }) private var activeGoals: [SavingsGoal]
+    @Query(filter: #Predicate<Receivable> { !$0.isSettled }) private var receivables: [Receivable]
+    @Query private var allCards: [BankCard]
+    @Query private var holdings: [InvestmentHolding]
+    @Query private var assets: [PhysicalAsset]
+    @Query private var installments: [CardInstallment]
+
+    /// Net worth reads two Royal features, as on Home.
+    private var canShowWorth: Bool {
+        premiumMgr.canAccess(.savingsGoals) && premiumMgr.canAccess(.smartDebt)
+    }
+
+    /// The report with what the person chose to keep in.
+    private var fullReport: MonthlyReport {
+        var r = pdfReport
+        r.debts = MonthlyReport.debts(activeDebts, currency: currency)
+        r.goals = MonthlyReport.goals(activeGoals, currency: currency)
+        if options.worth && canShowWorth {
+            let pref = CurrencyManager.shared.preferredCurrency
+            r.worth = NetWorth.parts(cards: allCards, goals: activeGoals, receivables: receivables,
+                                     holdings: holdings, assets: assets, debts: activeDebts,
+                                     installments: installments, currency: pref)
+            r.worthCurrency = pref
+        }
+        return r
+    }
 
     private func cardDisplayLabel(_ card: BankCard) -> String {
         if card.isDigitalWallet, !card.walletProvider.isEmpty {
@@ -54,18 +90,30 @@ struct StatsExportSheet: View {
                 AppTheme.bg.ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 14) {
-                        Text(loc("stats.export_hint"))
+                        Picker("", selection: $format) {
+                            Text(loc("report.tab_image")).tag(Format.image)
+                            Text(loc("report.tab_pdf")).tag(Format.pdf)
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.horizontal, 22)
+
+                        Text(loc(format == .image ? "stats.export_hint" : "report.pdf_hint"))
                             .font(.system(.footnote))
                             .foregroundStyle(AppTheme.textSecondary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 30)
 
-                        // The preview IS the image: the same view, at the same
-                        // width it is rendered at.
-                        report
-                            .frame(maxWidth: 400)
-                            .padding(.horizontal, 18)
+                        if format == .image {
+                            // The preview IS the image: the same view, at the
+                            // same width it is rendered at.
+                            report
+                                .frame(maxWidth: 400)
+                                .padding(.horizontal, 18)
+                        } else {
+                            pdfPreview
+                            pdfOptions
+                        }
                     }
                     .padding(.top, 8)
                     .padding(.bottom, 110)
@@ -74,15 +122,16 @@ struct StatsExportSheet: View {
 
                 Button {
                     HapticManager.shared.tap()
-                    exportImage()
+                    if format == .image { exportImage() } else { exportPDF() }
                 } label: {
                     HStack(spacing: 10) {
                         if isGenerating {
                             ProgressView().tint(AppTheme.onVividFill)
                         } else {
-                            Image(systemName: "square.and.arrow.up").font(.system(.body, weight: .semibold))
+                            Image(systemName: format == .image ? "square.and.arrow.up" : "doc.richtext")
+                                .font(.system(.body, weight: .semibold))
                         }
-                        Text(loc("stats.export_image"))
+                        Text(loc(format == .image ? "stats.export_image" : "report.make"))
                             .font(.system(.callout, weight: .bold))
                     }
                     .foregroundStyle(AppTheme.onVividFill)
@@ -108,6 +157,76 @@ struct StatsExportSheet: View {
         .sheet(item: $shareItem) { item in
             ActivityShareSheet(items: [item.url])
         }
+    }
+
+    // MARK: - PDF
+
+    /// Page one as it will print, scaled to the sheet.
+    private var pdfPreview: some View {
+        let scale: CGFloat = 0.56
+        let size = MonthlyReportPage.size
+        let r = fullReport
+        return MonthlyReportPage(report: r, options: options, page: 1, pages: r.pageCount(options))
+            .environment(\.colorScheme, .light)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+            .accessibilityHidden(true)
+    }
+
+    private var pdfOptions: some View {
+        VStack(spacing: 10) {
+            VStack(spacing: 0) {
+                optionRow(loc("report.opt_largest"), loc("report.opt_largest_note"), $options.largest)
+                Divider().overlay(AppTheme.cardMid)
+                optionRow(loc("report.opt_debts"), nil, $options.debtsAndGoals)
+                if canShowWorth {
+                    Divider().overlay(AppTheme.cardMid)
+                    optionRow(loc("report.opt_worth"), loc("report.opt_worth_note"), $options.worth)
+                }
+            }
+            .padding(.horizontal, 14)
+            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+            .padding(.horizontal, 18)
+
+            Text(loc("report.local_note"))
+                .font(.system(.caption2))
+                .foregroundStyle(AppTheme.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 30)
+        }
+    }
+
+    private func optionRow(_ title: String, _ note: String?, _ isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(.subheadline, weight: .medium))
+                    .foregroundStyle(AppTheme.textPrimary)
+                if let note {
+                    Text(note)
+                        .font(.system(.caption))
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+        }
+        .tint(AppTheme.accent)
+        .padding(.vertical, 11)
+    }
+
+    /// Writes the PDF to a temporary file and hands it to the share sheet.
+    /// Nothing leaves the phone until the person shares it.
+    @MainActor
+    private func exportPDF() {
+        isGenerating = true
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(MonthlyReportPDF.fileName(pdfReport.range))
+        if MonthlyReportPDF.write(fullReport, options: options, to: url) {
+            shareItem = ShareItem(url: url)
+        }
+        isGenerating = false
     }
 
     // MARK: - Export
