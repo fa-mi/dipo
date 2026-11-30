@@ -105,12 +105,12 @@ struct LadderResult: Equatable {
 }
 
 enum FinancialLadder {
-    /// Fahmi's call: three months of essentials. Rural incomes swing with the
-    /// harvest and the season, but six months is out of reach for most users
-    /// and a target nobody reaches teaches nothing.
+    /// Fahmi's call: three months of essentials. Six months is the usual
+    /// advice, but it is out of reach for most people starting out, and a
+    /// target nobody reaches teaches nothing.
     static let emergencyMonthsTarget = 3.0
     /// Debt at or above this yearly rate beats any return a beginner can count
-    /// on, so it is paid off before investing. KUR (~6%) stays below it;
+    /// on, so it is paid off before investing. A cheap bank loan (~6%) stays below it;
     /// paylater, pinjol and credit cards sit far above it.
     static let costlyRate = 10.0
     /// Investing at least this share of income each month counts as regular.

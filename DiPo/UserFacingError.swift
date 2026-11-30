@@ -13,7 +13,7 @@ enum UserFacingError {
 
     /// A translated sentence for `error`. DiPo's own errors already carry one;
     /// anything else is read as "no signal", "too slow" or "something went
-    /// wrong" — on a patchy rural connection the first is by far the likeliest.
+    /// wrong" — on a patchy connection the first is by far the likeliest.
     static func message(_ error: Error) -> String {
         if error is BackupError || error is NetworkError || error is ReceiptScanError,
            let own = (error as? LocalizedError)?.errorDescription {
