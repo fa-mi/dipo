@@ -7,7 +7,8 @@ import SwiftUI
 // for, done. The iPhone saves it to the main card.
 //
 // Colours are DiPo's (AppTheme, dark): ink for figures, green for the one
-// thing to press, blue for money put away, orange past income, the
+// thing to press and for the title that names the screen (as on the
+// complications), blue for money put away, orange past income, the
 // category's own hue on its circle.
 
 enum WatchTheme {
@@ -66,9 +67,11 @@ struct GlanceView: View {
         if let s = store.snapshot {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
+                    // DiPo's green names the screen, as on the complications;
+                    // past income it stays ink and the figure turns orange.
                     Text(s.labels.title)
-                        .font(.footnote)
-                        .foregroundStyle(WatchTheme.secondary)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(s.over ? Color.white : WatchTheme.accent)
                     Text(s.hidden ? "••••••" : s.amount)
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .foregroundStyle(s.over ? WatchTheme.orange : .white)
@@ -150,9 +153,10 @@ struct AmountPadView: View {
     let currency: String
     let onNext: (Double) -> Void
 
+    /// What has been typed. Keys only: the Digital Crown once ran over
+    /// 0…999.999.999.999 in steps of 1.000, about a billion detents, and the
+    /// screen crashed as it opened.
     @State private var digits = ""
-    /// Turned by the Digital Crown, a thousand at a time.
-    @State private var crown = 0.0
 
     private var amount: Double { Double(digits) ?? 0 }
     private let keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "⌫"]
@@ -163,10 +167,6 @@ struct AmountPadView: View {
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .focusable()
-                .digitalCrownRotation($crown, from: 0, through: 999_999_999_999, by: 1_000,
-                                      sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
-                .onChange(of: crown) { _, value in digits = value > 0 ? String(Int(value)) : "" }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
                 ForEach(keys, id: \.self) { key in
                     Button { press(key) } label: {
@@ -194,7 +194,6 @@ struct AmountPadView: View {
         case "000", "0": if !digits.isEmpty { digits = String((digits + key).prefix(12)) }
         default: digits = String((digits + key).prefix(12))
         }
-        crown = amount
     }
 }
 
