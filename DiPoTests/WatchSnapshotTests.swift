@@ -215,6 +215,22 @@ final class WatchSnapshotTests: XCTestCase {
         XCTAssertTrue(widget.contains("fullColor && !over ? ComplicationPalette.accent"))
     }
 
+    /// "+ Log" crashed the watch app: the amount pad bound the Digital Crown
+    /// to 0…999.999.999.999 in steps of 1.000, about a billion detents. The
+    /// amount now comes from the keys alone.
+    func testTheAmountPadHasNoCrownRange() throws {
+        let views = try source("DiPoWatch Watch App/WatchViews.swift")
+        XCTAssertFalse(views.contains("digitalCrownRotation"))
+        XCTAssertTrue(views.contains("\"000\""), "the 000 key stays for round amounts")
+    }
+
+    /// The glance wears DiPo's green on its title, as the complications do,
+    /// and drops it past income.
+    func testTheGlanceTitleIsGreenUnlessOver() throws {
+        let views = try source("DiPoWatch Watch App/WatchViews.swift")
+        XCTAssertTrue(views.contains(".foregroundStyle(s.over ? Color.white : WatchTheme.accent)"))
+    }
+
     func testTheWordsInBothLanguages() {
         let keys = ["watch.left", "watch.over", "watch.spent", "watch.per_day", "watch.log", "watch.for_what",
                     "watch.saved", "watch.saved_to", "watch.pending", "watch.no_card", "tx.note.from_watch"]
