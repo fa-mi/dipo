@@ -8,6 +8,11 @@ import SwiftUI
 // line, and one line of text. They draw the snapshot the watch app keeps in
 // the App Group (WatchStore), and the watch app reloads them when a new one
 // arrives. Hidden on Home, hidden here.
+//
+// On a multicolour face they wear DiPo's colours, the watch app's: a green
+// title and gauge, the figure in ink (orange past income), and Home's period
+// line. On a face with one tint the system recolours them, so there they
+// stay ink and opacity, with the parts that matter marked accentable.
 
 struct WatchEntryData: TimelineEntry {
     let date: Date
@@ -32,9 +37,26 @@ struct Provider: TimelineProvider {
     }
 }
 
+/// DiPo's colours on the wrist (AppTheme, dark; the watch app's WatchTheme).
+/// Used only when the face shows complications in full colour; a face in
+/// one tint keeps drawing them in that tint, as before.
+private enum ComplicationPalette {
+    static let accent    = Color(red: 0x1D / 255, green: 0xB8 / 255, blue: 0x7A / 255)
+    static let blue      = Color(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255)
+    static let orange    = Color(red: 0xFB / 255, green: 0x92 / 255, blue: 0x3C / 255)
+    static let secondary = Color(red: 0x8A / 255, green: 0x96 / 255, blue: 0x93 / 255)
+}
+
 struct DiPoWatchWidgetEntryView: View {
     var entry: WatchEntryData
     @Environment(\.widgetFamily) private var family
+    /// Full colour on a multicolour face; accented or vibrant on a face with
+    /// one tint, where the system recolours everything and only opacity and
+    /// `widgetAccentable` carry hierarchy.
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    private var fullColor: Bool { renderingMode == .fullColor }
+    private var over: Bool { entry.snapshot?.over ?? false }
 
     private var amount: String {
         guard let s = entry.snapshot else { return "DiPo" }
@@ -54,6 +76,8 @@ struct DiPoWatchWidgetEntryView: View {
                 }
             }
             .gaugeStyle(.accessoryCircularCapacity)
+            // Green for what is left, orange past income, as in the app.
+            .tint(fullColor ? (over ? ComplicationPalette.orange : ComplicationPalette.accent) : nil)
             .widgetAccentable()
         case .accessoryInline:
             if let s = entry.snapshot {
@@ -63,22 +87,33 @@ struct DiPoWatchWidgetEntryView: View {
             }
         default:
             VStack(alignment: .leading, spacing: 2) {
+                // DiPo's green names the complication; past income the title
+                // stays ink and the figure turns orange, so green never sits
+                // over bad news.
                 Text(entry.snapshot?.labels.title ?? "DiPo")
                     .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(fullColor && !over ? ComplicationPalette.accent : Color.primary)
                     .widgetAccentable()
                 Text(amount)
                     .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(fullColor && over ? ComplicationPalette.orange : Color.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if let s = entry.snapshot {
+                    // Home's period line: living costs in ink (orange past
+                    // income), money put away and debt paid in blue, the
+                    // rest empty.
+                    let track = fullColor ? ComplicationPalette.secondary.opacity(0.3) : Color.primary.opacity(0.25)
+                    let living = fullColor ? (over ? ComplicationPalette.orange : Color.white) : Color.primary
+                    let putAway = fullColor ? ComplicationPalette.blue : Color.primary.opacity(0.6)
                     GeometryReader { g in
                         let l = min(max(s.living, 0), 1)
                         let p = min(max(s.putAway, 0), 1 - l)
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.primary.opacity(0.25))
+                            Capsule().fill(track)
                             HStack(spacing: 0) {
-                                Rectangle().fill(Color.primary).frame(width: g.size.width * l)
-                                Rectangle().fill(Color.primary.opacity(0.6)).frame(width: g.size.width * p)
+                                Rectangle().fill(living).frame(width: g.size.width * l)
+                                Rectangle().fill(putAway).frame(width: g.size.width * p)
                             }
                             .frame(width: g.size.width, alignment: .leading)
                             .clipShape(Capsule())
@@ -89,7 +124,8 @@ struct DiPoWatchWidgetEntryView: View {
                     if let payday = s.payday {
                         Text(payday)
                             .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(fullColor ? AnyShapeStyle(ComplicationPalette.secondary)
+                                                       : AnyShapeStyle(.secondary))
                             .lineLimit(1)
                     }
                 }
