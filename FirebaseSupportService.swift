@@ -618,7 +618,7 @@ final class FirebaseSupportService {
 
     /// What the Support screen says when tickets can't be fetched. Never the
     /// raw error: Firestore's text is English and technical ("Failed to get
-    /// document because the client is offline."), and on a patchy rural signal
+    /// document because the client is offline."), and on a patchy signal
     /// being offline is by far the likeliest cause, so that case gets its own
     /// reassuring line.
     static func fetchErrorMessage(_ error: Error) -> String {

@@ -41,8 +41,8 @@ final class NetworkMonitor {
 // only the few things that talk to a server: the AI chat's model replies,
 // the receipt fallback to Haiku, sign-in, purchases, web sync. This used to
 // be a full-screen, opaque page with no way past it: the whole app was
-// locked until the signal came back. For someone on patchy rural coverage
-// that means locked exactly when they are standing at the warung wanting to
+// locked until the signal came back. For someone on a patchy connection
+// that means locked exactly when they are standing at the till wanting to
 // log what they just paid.
 //
 // Now it is a small pill at the top that says so and lets every touch
