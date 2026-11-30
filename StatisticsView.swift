@@ -214,7 +214,8 @@ struct StatisticsView: View {
                 change: periodLivingChange,
                 debtLine: book?.debtSentence(money: money),
                 paceLine: paceLine(book),
-                categories: livingCategories
+                categories: livingCategories,
+                pdfReport: monthlyReport
             )
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)

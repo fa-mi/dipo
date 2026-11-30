@@ -19,6 +19,7 @@ final class SentenceCaseTests: XCTestCase {
         "planner.row_jp",            // BPJS JP (1%)
         "invest.field.symbol_ph_us", // ticker symbols
         "unity.dipo_id_ph",          // an example DiPo ID
+        "report.tab_pdf",            // PDF, a file format
     ]
 
     func testNoLabelIsWrittenInCapitals() throws {

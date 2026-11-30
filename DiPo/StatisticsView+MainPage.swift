@@ -355,6 +355,17 @@ extension StatisticsView {
         return book
     }
 
+    /// The period as a PDF (DiPo/MonthlyReport.swift): this screen's cash
+    /// book, categories and rows, so the document says what the screen says.
+    var monthlyReport: MonthlyReport {
+        MonthlyReport.make(range: periodSubtitle, cards: scopeCardsLine, currency: displayCurrency,
+                           book: cashBook, startDay: dayMonth(effectiveRange.start),
+                           endLabel: periodRunsToToday ? ScopeBalance.todayLabel(cards: scopeCards.count)
+                                                       : loc("stats.recon_end"),
+                           categories: livingCategories,
+                           transactions: filteredTx, convert: convertedAmount)
+    }
+
     /// The window runs to today, so its last line is today's balance.
     var periodRunsToToday: Bool {
         Calendar.current.isDateInToday(effectiveRange.end) || effectiveRange.end > Date()
