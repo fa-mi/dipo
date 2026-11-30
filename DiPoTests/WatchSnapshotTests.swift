@@ -197,6 +197,24 @@ final class WatchSnapshotTests: XCTestCase {
         XCTAssertFalse(RunContext.isOnline)
     }
 
+    /// On a multicolour face the complications draw in DiPo's colours, the
+    /// app's own values (AppTheme, dark); a face in one tint keeps its tint.
+    func testComplicationsUseTheAppsColoursInFullColour() throws {
+        let widget = try source("DiPoWatchWidget/DiPoWatchWidget.swift")
+        XCTAssertTrue(widget.contains("@Environment(\\.widgetRenderingMode)"))
+        XCTAssertTrue(widget.contains("renderingMode == .fullColor"))
+        let theme = try source("AppTheme.swift")
+        for (token, hex) in [("accent", "1DB87A"), ("blue", "38BDF8"), ("orange", "FB923C"), ("secondary", "8A9693")] {
+            XCTAssertTrue(theme.contains("#" + hex), "\(hex) is no longer in AppTheme")
+            let r = hex.prefix(2), g = hex.dropFirst(2).prefix(2), b = hex.suffix(2)
+            XCTAssertTrue(widget.contains("static let \(token)"), token)
+            XCTAssertTrue(widget.contains("0x\(r) / 255, green: 0x\(g) / 255, blue: 0x\(b) / 255"),
+                          "the complication's \(token) is not AppTheme's #\(hex)")
+        }
+        // Green never sits over bad news: past income the title is ink.
+        XCTAssertTrue(widget.contains("fullColor && !over ? ComplicationPalette.accent"))
+    }
+
     func testTheWordsInBothLanguages() {
         let keys = ["watch.left", "watch.over", "watch.spent", "watch.per_day", "watch.log", "watch.for_what",
                     "watch.saved", "watch.saved_to", "watch.pending", "watch.no_card", "tx.note.from_watch"]
