@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+      <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#15402f"/><stop offset=".55" stop-color="#0b1d17"/><stop offset="1" stop-color="#050c0a"/></linearGradient>
+      <radialGradient id="gl1" cx=".5" cy="1.05" r=".75">
+        <stop offset="0" stop-color="#1DB87A" stop-opacity=".55"/><stop offset="1" stop-color="#1DB87A" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1024" height="1024" fill="url(#bg1)"/>
+    <rect width="1024" height="1024" fill="url(#gl1)"/>
+    <path d="M-80 930 C 260 700, 720 690, 1110 820 L1110 1110 L-80 1110 Z" fill="#fff" opacity=".05"/><defs><linearGradient id="fc1" gradientUnits="userSpaceOnUse" x1="300" y1="240" x2="760" y2="800"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d6f7e8"/><stop offset="1" stop-color="#8fe6c2"/></linearGradient>
+        <mask id="cut1" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+          <rect width="1024" height="1024" fill="#fff"/>
+          <path d="M566 410 L676 236" stroke="#000" stroke-width="34" stroke-linecap="butt"/>
+        </mask></defs>
+      <g mask="url(#cut1)">
+        <path d="M392 300 H508 A212 212 0 0 1 508 724 H392 Z" transform="translate(16 24)" fill="none" stroke="#0f5c41" stroke-width="124" stroke-linejoin="round" opacity=".9"/>
+        <path d="M392 300 H508 A212 212 0 0 1 508 724 H392 Z" fill="none" stroke="url(#fc1)" stroke-width="124" stroke-linejoin="round"/>
+      </g>
+</svg>
