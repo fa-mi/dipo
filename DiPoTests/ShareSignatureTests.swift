@@ -12,12 +12,13 @@ final class ShareSignatureTests: XCTestCase {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    /// The cropped mark ships, and is mostly character: the full mascot image
-    /// is two-thirds empty margin, which is why it shrank to a smudge.
-    func testTheMarkShipsCropped() throws {
+    /// The mark is DiPo's logo: square, with no empty margin around it (the
+    /// full mascot image it replaced was two-thirds margin, which is why it
+    /// shrank to a smudge), and big enough to stay sharp at its 38 points.
+    func testTheMarkIsTheSquareLogo() throws {
         let mark = try XCTUnwrap(UIImage(named: "DiPoMark"), "DiPoMark is in the asset catalog")
-        let full = try XCTUnwrap(UIImage(named: "DiPoMascot"))
-        XCTAssertLessThan(mark.size.width * mark.size.height, full.size.width * full.size.height / 3)
+        XCTAssertEqual(mark.size.width, mark.size.height)
+        XCTAssertGreaterThanOrEqual(mark.size.width * mark.scale, 38 * 3)
     }
 
     /// Header and footer both show it, unblended.
