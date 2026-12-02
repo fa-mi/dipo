@@ -334,10 +334,10 @@ struct StatsReportCard: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            // DiPo, so the picture says where it came from: DiPoMark is the
-            // app's logo, the D (Design/dipo-logo-light.svg), with its
-            // rounded corners. The full mascot image it replaced was mostly
-            // empty margin and came out a faint smudge at this size.
+            // DiPo, so the picture says where it came from. The full mascot
+            // image is mostly empty margin, and was screen-blended on top: at
+            // 34 points it came out a faint smudge about 15 points tall.
+            // DiPoMark is the same mascot cropped to the character.
             Image("DiPoMark")
                 .resizable().scaledToFit()
                 .frame(height: 38)
