@@ -179,6 +179,20 @@ jobs:
               || { echo "::error::$key is missing from $plist"; exit 1; }
           done
           test -f DiPo/PrivacyInfo.xcprivacy || { echo "::error::DiPo/PrivacyInfo.xcprivacy is missing"; exit 1; }
+          # E-money cards (EMoneyScanner): iOS only hands over a card whose
+          # purse application is listed here, so the list is the same as
+          # EMoneyIssuer.allAIDs (EMoneyCardTests keeps the two in step).
+          key=com.apple.developer.nfc.readersession.iso7816.select-identifiers
+          /usr/libexec/PlistBuddy -c "Delete :$key" "$plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :$key array" "$plist"
+          for aid in A000000018300001 0000000000000001 A0000000180F0000018001 \
+                     112233445566 315449432E494341534830310101; do
+            /usr/libexec/PlistBuddy -c "Add :$key: string $aid" "$plist"
+          done
+          # The e-money reader's purpose string comes from the build settings
+          # (INFOPLIST_KEY_NFCReaderUsageDescription); without it the scan crashes.
+          grep -q "INFOPLIST_KEY_NFCReaderUsageDescription" DiPo.xcodeproj/project.pbxproj \
+            || { echo "::error::NFCReaderUsageDescription is missing from the build settings"; exit 1; }
 
       # The shared scheme is Fahmi's file and ships with the app's
       # "Archive" box unticked, which xcodebuild refuses ("Scheme DiPo is not

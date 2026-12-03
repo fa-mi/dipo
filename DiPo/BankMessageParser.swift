@@ -223,6 +223,9 @@ enum BankMessageParser {
     /// Nil when neither says — the queue asks the user rather than guessing,
     /// because putting a purchase on the wrong card is worse than not filing it.
     static func matchCard(_ parsed: ParsedBankMessage, cards: [BankCard]) -> BankCard? {
+        // A bank's message is never about an e-money card (see
+        // NotificationTx.issuer(of:)), even one named after the same bank.
+        let cards = cards.filter { EMoneyIssuer.of($0) == nil }
         if let tail = parsed.accountTail,
            let hit = cards.first(where: { $0.cardNumber.filter(\.isNumber).hasSuffix(tail) }) {
             return hit

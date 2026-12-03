@@ -396,6 +396,9 @@ enum NotificationTx {
     /// bank picker ("Fahmi Aquinas BRI"). A name is read from the end, where
     /// the bank goes; a holder called Mega starts with their own name.
     static func issuer(of card: BankCard) -> String? {
+        // An e-money card has no app and sends nothing: a Livin' message is
+        // never about the Mandiri e-money card, whose name says Mandiri.
+        if EMoneyIssuer.of(card) != nil { return nil }
         if card.isDigitalWallet, let key = firstIssuer(in: words(card.walletProvider), brands: true) {
             return key
         }
@@ -413,6 +416,7 @@ enum NotificationTx {
     /// An app that is neither (Shopee) leaves it to an account tail, then to
     /// a bank or wallet the message names.
     static func card(for reading: Reading, in cards: [BankCard]) -> BankCard? {
+        let cards = cards.filter { EMoneyIssuer.of($0) == nil }
         func endsInTail(_ card: BankCard) -> Bool {
             guard let tail = reading.accountTail else { return false }
             return card.cardNumber.filter(\.isNumber).hasSuffix(tail)
