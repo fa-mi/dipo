@@ -513,6 +513,7 @@ struct WalletCardSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var sb = SmartBudgetManager.shared
     @State private var showMatchBalance = false
+    @State private var showEMoney = false
 
     /// Entries on the sheet's page.
     static let entries = 5
@@ -540,6 +541,13 @@ struct WalletCardSheet: View {
         }
         .sheet(isPresented: $showMatchBalance) {
             MatchBalanceSheet(card: card)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(AppTheme.bg)
+                .preferredColorScheme(appColorScheme())
+        }
+        .sheet(isPresented: $showEMoney) {
+            EMoneySheet(target: card)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(AppTheme.bg)
@@ -630,6 +638,17 @@ struct WalletCardSheet: View {
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .accessibilityLabel(loc("match.title"))
+            }
+            // An e-money card is read off the card itself, by holding it to
+            // the phone: its balance and what was paid with it.
+            if EMoneyIssuer.of(card) != nil, EMoneyScanner.isAvailable {
+                Button {
+                    HapticManager.shared.tap()
+                    showEMoney = true
+                } label: {
+                    actionLabel("wave.3.right", loc("emoney.act_read"))
+                }
+                .buttonStyle(ScaleButtonStyle())
             }
             Button {
                 HapticManager.shared.tap()

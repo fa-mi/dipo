@@ -295,6 +295,12 @@ struct BankCardView: View {
                                 .font(.system(.caption2, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.7))
                         }
+                    } else if EMoneyIssuer.of(card) != nil {
+                        // An e-money card's number isn't a payment-network number:
+                        // Mandiri's 6032… would otherwise read as GPN.
+                        Image(systemName: "wave.3.right")
+                            .font(.system(.callout))
+                            .foregroundStyle(.white.opacity(0.7))
                     } else {
                         CardNetworkLogo(network: network)
                     }

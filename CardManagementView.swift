@@ -192,6 +192,7 @@ struct CardListView: View {
     /// The card pulled out of the pocket, shown in its sheet.
     @State private var openCard: BankCard? = nil
     @State private var deletingCard: BankCard? = nil
+    @State private var showEMoney = false
     /// The "tap a card" line under the pocket stays until a card is opened.
     @AppStorage("wallet_card_opened") private var openedACard = false
 
@@ -269,6 +270,38 @@ struct CardListView: View {
         }
     }
 
+    /// The way in to reading an e-money card: its balance, and what was
+    /// paid with it, which nothing else tells DiPo.
+    private var eMoneyRow: some View {
+        Button {
+            HapticManager.shared.tap()
+            showEMoney = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "wave.3.right")
+                    .font(.system(.body, weight: .semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .frame(width: 40, height: 40)
+                    .background(AppTheme.cardMid, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(loc("emoney.entry_title"))
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text(loc("emoney.entry_sub"))
+                        .font(.system(.caption))
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            .padding(14)
+            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+
     var body: some View {
         ZStack {
             AppTheme.bg.ignoresSafeArea()
@@ -311,6 +344,11 @@ struct CardListView: View {
                         actions
                             .padding(.horizontal, 22)
                             .padding(.top, 18)
+                        if EMoneyScanner.isAvailable {
+                            eMoneyRow
+                                .padding(.horizontal, 22)
+                                .padding(.top, 12)
+                        }
                     }
 
                     // Rekening Bersama: shared wallets, and invitations to one.
@@ -352,8 +390,26 @@ struct CardListView: View {
                             .background(AppTheme.accentFill, in: Capsule())
                     }
                     .buttonStyle(ScaleButtonStyle())
+                    if EMoneyScanner.isAvailable {
+                        Button {
+                            HapticManager.shared.tap()
+                            showEMoney = true
+                        } label: {
+                            Label(loc("emoney.entry_title"), systemImage: "wave.3.right")
+                                .font(.system(.subheadline, weight: .semibold))
+                                .foregroundStyle(AppTheme.textPrimary)
+                        }
+                        .buttonStyle(ScaleButtonStyle())
+                    }
                 }
             }
+        }
+        .sheet(isPresented: $showEMoney) {
+            EMoneySheet()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(AppTheme.bg)
+                .preferredColorScheme(appColorScheme())
         }
         .sheet(isPresented: $showAddCard) {
             CardFormSheet(vm: vm, editCard: nil)
@@ -485,6 +541,10 @@ struct CardFormSheet: View {
     enum CardField { case number, name, month, year }
 
     private var isEditing: Bool { editCard != nil }
+    /// An e-money card being edited. It was made by tapping the card, so it
+    /// has no phone number and isn't one of the wallet providers: only its
+    /// name can change here, and its look stays the issuer's.
+    private var eMoney: EMoneyIssuer? { editCard.flatMap { EMoneyIssuer.of($0) } }
     private var detectedNetwork: CardNetwork { CardNetwork.detect(from: cardNumber) }
     /// The typed number is a length its principal issues.
     private var numberIsComplete: Bool { detectedNetwork.lengths.contains(cardNumber.count) }
@@ -508,10 +568,12 @@ struct CardFormSheet: View {
         BankIssuer.resolveGradient(issuerID: selectedIssuerID, cardNumber: numberForDetect)
     }
     private var activeGradientStart: String {
-        isWallet ? walletProvider.gradientStart : resolvedBankGradient.start
+        if eMoney != nil, let card = editCard { return card.gradientStart }
+        return isWallet ? walletProvider.gradientStart : resolvedBankGradient.start
     }
     private var activeGradientEnd: String {
-        isWallet ? walletProvider.gradientEnd : resolvedBankGradient.end
+        if eMoney != nil, let card = editCard { return card.gradientEnd }
+        return isWallet ? walletProvider.gradientEnd : resolvedBankGradient.end
     }
 
     // MARK: - Bank Issuer Picker
@@ -649,18 +711,29 @@ struct CardFormSheet: View {
                         // ── Card preview ───────────────────────────────────────
                         CardPreviewMini(
                             holderName: holderName.isEmpty ? (isWallet ? loc("auth.name_placeholder") : loc("auth.name_placeholder")) : holderName,
-                            number: isWallet ? walletProvider.rawValue : (formattedCardNumber.isEmpty ? "0000 0000 0000 0000" : formattedCardNumber),
+                            number: isWallet ? (eMoney?.name ?? walletProvider.rawValue) : (formattedCardNumber.isEmpty ? "0000 0000 0000 0000" : formattedCardNumber),
                             expire: isWallet ? "" : (expireDate == "/" ? "MM/YY" : expireDate),
                             network: isWallet ? .unknown : effectiveNetwork,
                             gradientStart: activeGradientStart,
                             gradientEnd: activeGradientEnd,
                             isWallet: isWallet,
-                            walletProvider: isWallet ? walletProvider : nil
+                            walletProvider: isWallet && eMoney == nil ? walletProvider : nil
                         )
                         .padding(.horizontal, 22)
 
                         // ── Network/wallet indicator ───────────────────────────
-                        if isWallet {
+                        if let eMoney {
+                            HStack(spacing: 8) {
+                                Image(systemName: "wave.3.right")
+                                    .font(.system(.subheadline))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                                Text(eMoney.name)
+                                    .font(.system(.footnote))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 22)
+                        } else if isWallet {
                             HStack(spacing: 8) {
                                 Image(systemName: "apps.iphone")
                                     .font(.system(.subheadline))
@@ -788,8 +861,8 @@ struct CardFormSheet: View {
                                    placeholder: isWallet ? loc("cards.wallet_holder") : loc("cards.card_holder"),
                                    text: $holderName)
 
-                        // Phone number (digital wallet only)
-                        if isWallet {
+                        // Phone number (digital wallet only; an e-money card has none)
+                        if isWallet && eMoney == nil {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(loc("cards.phone_number"))
                                     .font(.system(.footnote))
@@ -1045,7 +1118,7 @@ struct CardFormSheet: View {
         let name = holderName.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { errorMsg = isWallet ? loc("cards.error_cardholer_blank") : loc("cards.error_cardholer_blank"); return }
 
-        if isWallet {
+        if isWallet && eMoney == nil {
             let phone = phoneNumber.trimmingCharacters(in: .whitespaces)
             guard phone != "+62" && phone.count > 3 else { errorMsg = loc("cards.error_phone"); return }
             let digitsOnly = phone.filter { $0.isNumber }
@@ -1058,7 +1131,9 @@ struct CardFormSheet: View {
 
         if isWallet {
             // ── Digital wallet — no card number or expiry needed ──────────
-            if let card = editCard {
+            if let card = editCard, eMoney != nil {
+                card.holderName    = name
+            } else if let card = editCard {
                 card.holderName    = name
                 card.gradientStart = walletProvider.gradientStart
                 card.gradientEnd   = walletProvider.gradientEnd

@@ -652,6 +652,10 @@ struct CardFaceView: View {
                     Image(systemName: wp.icon)
                         .font(.system(.callout, weight: .semibold))
                         .opacity(0.9)
+                } else if EMoneyIssuer.of(card) != nil {
+                    Image(systemName: "wave.3.right")
+                        .font(.system(.callout))
+                        .opacity(0.7)
                 } else {
                     CardNetworkLogo(network: CardNetwork.detect(from: card.cardNumber))
                         .scaleEffect(0.75, anchor: .topTrailing)
