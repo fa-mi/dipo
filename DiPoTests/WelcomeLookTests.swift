@@ -37,6 +37,22 @@ final class WelcomeLookTests: XCTestCase {
         XCTAssertTrue(FloatingThings.welcome.filter(\.tallOnly).allSatisfy { $0.y > 0.2 })
     }
 
+    /// Smaller than the mock and whole on the screen: in build 189 the things
+    /// ran off the edges and the splash read as zoomed in. Checked on an SE,
+    /// a 6.1-inch phone and a Pro Max.
+    func testTheThingsAreWholeOnTheScreen() {
+        for width: CGFloat in [375, 393, 440] {
+            let screen = CGSize(width: width, height: width * 2.17)
+            for t in FloatingThings.welcome {
+                let at = FloatingThings.placed(t, in: screen)
+                XCTAssertLessThanOrEqual(at.side, t.size * FloatingThings.calm + 0.001, t.emoji)
+                XCTAssertGreaterThanOrEqual(at.center.x - at.side / 2, FloatingThings.margin, "\(t.emoji) at \(width)")
+                XCTAssertLessThanOrEqual(at.center.x + at.side / 2, width - FloatingThings.margin, "\(t.emoji) at \(width)")
+            }
+        }
+        XCTAssertLessThan(FloatingThings.calm, 1)
+    }
+
     /// The splash is the welcome's picture: its ground, its things, DiPo's ring.
     func testTheSplashIsTheWelcomesPicture() throws {
         let auth = try source("AuthViews.swift")
