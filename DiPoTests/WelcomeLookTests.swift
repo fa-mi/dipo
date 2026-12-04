@@ -1,0 +1,49 @@
+import XCTest
+@testable import DiPo
+
+/// The splash and the welcome as the approved mock draws them
+/// (.mock/desain-referensi.html, A). Build 187 shrank DiPo into his ring and
+/// screen-blended him, which washed him out, and the splash had none of the
+/// mock's picture. Reads the sources, like ScrollWidthTests.
+@MainActor
+final class WelcomeLookTests: XCTestCase {
+
+    private var root: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// DiPo is drawn plainly, his face filling the ring.
+    func testDiPoIsNotBlendedAway() throws {
+        let hero = try source("DiPo/WelcomeHero.swift")
+        XCTAssertFalse(hero.contains(".blendMode("))
+        XCTAssertTrue(hero.contains("Image(\"DiPoMascot\")"))
+    }
+
+    /// Every thing is on the screen, or in its band, by its centre.
+    func testTheThingsSitWhereTheMockHasThem() {
+        for t in FloatingThings.welcome + FloatingThings.welcomeBand {
+            XCTAssertTrue((0...1).contains(t.x) && (0...1).contains(t.y), t.emoji)
+        }
+        XCTAssertEqual(FloatingThings.welcome.count, 10)
+        XCTAssertEqual(FloatingThings.welcomeTop.count, 6)
+        XCTAssertEqual(Set(FloatingThings.welcomeBand.map(\.emoji)),
+                       Set(FloatingThings.welcome.suffix(4).map(\.emoji)),
+                       "the band is the mock's bottom row")
+        // A short screen keeps the first row only.
+        XCTAssertTrue(FloatingThings.welcome.filter(\.tallOnly).allSatisfy { $0.y > 0.2 })
+    }
+
+    /// The splash is the welcome's picture: its ground, its things, DiPo's ring.
+    func testTheSplashIsTheWelcomesPicture() throws {
+        let auth = try source("AuthViews.swift")
+        let splash = auth.components(separatedBy: "struct SplashView").last?
+            .components(separatedBy: "// MARK: - Setup Flow").first ?? ""
+        for part in ["WelcomeGround()", "FloatingThings(things: FloatingThings.welcome)", "WelcomeMascot("] {
+            XCTAssertTrue(splash.contains(part), part)
+        }
+    }
+}

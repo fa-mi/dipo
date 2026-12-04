@@ -12,14 +12,17 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            // The Statistics hero's ground and glow, as the welcome after it
-            // (DiPo/WelcomeHero.swift).
+            // The welcome's picture (DiPo/WelcomeHero.swift), so the splash
+            // and the welcome after it are one picture.
             WelcomeGround()
+            FloatingThings(things: FloatingThings.welcome)
+                .ignoresSafeArea()
+                .opacity(textOpacity)
 
             VStack(spacing: 0) {
                 Spacer()
 
-                WelcomeMascot(size: 200)
+                WelcomeMascot(size: 112)
                     .scaleEffect(mascotScale)
                     .opacity(mascotOpacity)
 
@@ -27,12 +30,12 @@ struct SplashView: View {
 
                 VStack(spacing: 8) {
                     Text("DiPo")
-                        .font(.system(size: 42, weight: .bold, design: .rounded))
+                        .font(.system(size: 42, weight: .bold))
+                        .tracking(-0.8)
                         .foregroundStyle(AppTheme.textPrimary)
                     Text(loc("auth.tagline"))
                         .font(.system(.callout, weight: .medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .tracking(1.5)
+                        .foregroundStyle(AppTheme.textPrimary.opacity(0.72))
                 }
                 .opacity(textOpacity)
 
@@ -94,19 +97,25 @@ struct SocialLoginView: View {
 
     var body: some View {
         ZStack {
-            // The welcome: the Statistics hero's ground and glow, the things
-            // money goes on floating round DiPo (DiPo/WelcomeHero.swift).
+            // The welcome as .mock/desain-referensi.html (A) draws it: the
+            // hero's colours, the things money goes on above DiPo and above
+            // the buttons, DiPo's face in a glass ring (DiPo/WelcomeHero.swift).
             WelcomeGround()
+            // The top row, over the whole screen as the mock places it.
+            FloatingThings(things: FloatingThings.welcomeTop)
+                .ignoresSafeArea()
+                .opacity(appeared ? 1 : 0)
+                .animation(.easeOut(duration: 0.8), value: appeared)
 
-            VStack(spacing: 0) {
-                ZStack {
-                    FloatingThings(things: FloatingThings.welcome)
-                        .opacity(appeared ? 1 : 0)
-                        .animation(.easeOut(duration: 0.8), value: appeared)
-
+            GeometryReader { g in
+                // DiPo starts under the top row: 29% down the whole screen,
+                // or 20% on a short one, which shows the first row only.
+                let screen = g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom
+                let top = max(12, screen * (screen < FloatingThings.short ? 0.2 : 0.29) - g.safeAreaInsets.top)
+                VStack(spacing: 0) {
                     // On a short screen (an SE) DiPo makes room for the words.
                     ViewThatFits(in: .vertical) {
-                        VStack(spacing: 20) {
+                        VStack(spacing: 22) {
                             WelcomeMascot()
                                 .scaleEffect(appeared ? 1 : 0.6)
                                 .opacity(appeared ? 1 : 0)
@@ -116,137 +125,138 @@ struct SocialLoginView: View {
                         welcomeWords
                     }
                     .padding(.horizontal, 32)
-                    .padding(.vertical, 70)
-                }
-                .frame(maxHeight: .infinity)
+                    .padding(.top, top)
+                    .frame(maxHeight: .infinity, alignment: .top)
 
-                // Buttons
-                VStack(spacing: 14) {
-                    if let err = errorMsg {
-                        Text(err)
-                            .font(.system(.footnote))
-                            .foregroundStyle(AppTheme.red)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 24)
-                            .transition(.opacity)
-                    }
+                    // The bottom row, in a band just above the buttons, where
+                    // the mock has it whatever the screen's height.
+                    FloatingThings(things: FloatingThings.welcomeBand)
+                        .frame(height: FloatingThings.bandHeight)
+                        .opacity(appeared ? 1 : 0)
+                        .animation(.easeOut(duration: 0.8), value: appeared)
 
-                    // Sign in with Apple
-                    Button {
-                        guard !isLoading else { return }
-                        isLoading = true
-                        errorMsg  = nil
-                        appleCoordinator.onSuccess = { credential, nonce in
-                            isLoading = false
-                            // handleAppleCredential now calls PremiumManager.onLogin internally
-                            session.handleAppleCredential(credential, rawNonce: nonce)
-                            authVM.completeSocialLogin()
+                    // Buttons
+                    VStack(spacing: 12) {
+                        if let err = errorMsg {
+                            Text(err)
+                                .font(.system(.footnote))
+                                .foregroundStyle(AppTheme.red)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 24)
+                                .transition(.opacity)
                         }
-                        appleCoordinator.onError = { error in
-                            isLoading = false
-                            let err = error as NSError
-                            // Code 1000 = user cancelled — don't show error
-                            if err.code != 1000 {
-                                withAnimation { errorMsg = loc("auth.apple_failed") }
+
+                        // Sign in with Apple
+                        Button {
+                            guard !isLoading else { return }
+                            isLoading = true
+                            errorMsg  = nil
+                            appleCoordinator.onSuccess = { credential, nonce in
+                                isLoading = false
+                                // handleAppleCredential now calls PremiumManager.onLogin internally
+                                session.handleAppleCredential(credential, rawNonce: nonce)
+                                authVM.completeSocialLogin()
                             }
-                        }
-                        appleCoordinator.signIn()
-                    } label: {
-                        HStack(spacing: 12) {
-                            if isLoading {
-                                ProgressView().tint(Color(.systemBackground))
-                            } else {
-                                Image(systemName: "apple.logo")
-                                    .font(.system(.body, weight: .medium))
+                            appleCoordinator.onError = { error in
+                                isLoading = false
+                                let err = error as NSError
+                                // Code 1000 = user cancelled — don't show error
+                                if err.code != 1000 {
+                                    withAnimation { errorMsg = loc("auth.apple_failed") }
+                                }
+                            }
+                            appleCoordinator.signIn()
+                        } label: {
+                            HStack(spacing: 12) {
+                                if isLoading {
+                                    ProgressView().tint(Color(.systemBackground))
+                                } else {
+                                    Image(systemName: "apple.logo")
+                                        .font(.system(.body, weight: .medium))
+                                        .foregroundStyle(Color(.systemBackground))
+                                }
+                                Text(loc("auth.apple"))
+                                    .font(.system(.callout, weight: .semibold))
                                     .foregroundStyle(Color(.systemBackground))
                             }
-                            Text(loc("auth.apple"))
-                                .font(.system(.callout, weight: .semibold))
-                                .foregroundStyle(Color(.systemBackground))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(Color(.label), in: Capsule())
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color(.label), in: RoundedRectangle(cornerRadius: AppRadius.md))
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .disabled(isLoading)
+                        .buttonStyle(ScaleButtonStyle())
+                        .disabled(isLoading)
 
-                    // Sign in with Google
-                    Button {
-                        guard !isLoading else { return }
-                        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                              let rootVC = windowScene.windows.first?.rootViewController else { return }
-                        isLoading = true
-                        errorMsg  = nil
-                        session.signInWithGoogle(presenting: rootVC) { success, error in
-                            isLoading = false
-                            if success {
-                                if let uid = session.userID {
-                                    PremiumManager.shared.onLogin(userID: uid)
-                                }
-                                authVM.completeSocialLogin()
-                            } else if let error = error {
-                                let nsErr = error as NSError
-                                // Code -5 = user cancelled
-                                if nsErr.code != -5 {
-                                    withAnimation { errorMsg = loc("auth.google_failed") }
+                        // Sign in with Google
+                        Button {
+                            guard !isLoading else { return }
+                            guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                                  let rootVC = windowScene.windows.first?.rootViewController else { return }
+                            isLoading = true
+                            errorMsg  = nil
+                            session.signInWithGoogle(presenting: rootVC) { success, error in
+                                isLoading = false
+                                if success {
+                                    if let uid = session.userID {
+                                        PremiumManager.shared.onLogin(userID: uid)
+                                    }
+                                    authVM.completeSocialLogin()
+                                } else if let error = error {
+                                    let nsErr = error as NSError
+                                    // Code -5 = user cancelled
+                                    if nsErr.code != -5 {
+                                        withAnimation { errorMsg = loc("auth.google_failed") }
+                                    }
                                 }
                             }
-                        }
-                    } label: {
-                        HStack(spacing: 12) {
-                            if isLoading {
-                                ProgressView().tint(AppTheme.textPrimary)
-                            } else {
-                                ZStack {
-                                    Circle().fill(.white).frame(width: 22, height: 22)
-                                    Text("G")
-                                        .font(.system(.subheadline, weight: .bold))
-                                        .foregroundStyle(Color(hex: "#4285F4"))
+                        } label: {
+                            HStack(spacing: 12) {
+                                if isLoading {
+                                    ProgressView().tint(AppTheme.textPrimary)
+                                } else {
+                                    ZStack {
+                                        Circle().fill(.white).frame(width: 22, height: 22)
+                                        Text("G")
+                                            .font(.system(.subheadline, weight: .bold))
+                                            .foregroundStyle(Color(hex: "#4285F4"))
+                                    }
                                 }
+                                Text(loc("auth.google"))
+                                    .font(.system(.callout, weight: .semibold))
+                                    .foregroundStyle(AppTheme.textPrimary)
                             }
-                            Text(loc("auth.google"))
-                                .font(.system(.callout, weight: .semibold))
-                                .foregroundStyle(AppTheme.textPrimary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            // Glass on the picture, as the mock's second button.
+                            .background(AppTheme.textPrimary.opacity(0.1), in: Capsule())
+                            .overlay(Capsule().strokeBorder(AppTheme.textPrimary.opacity(0.22), lineWidth: 1))
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-                        .overlay(RoundedRectangle(cornerRadius: AppRadius.md).stroke(AppTheme.cardMid, lineWidth: 1.5))
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .disabled(isLoading)
+                        .buttonStyle(ScaleButtonStyle())
+                        .disabled(isLoading)
 
-                    // Divider
-                    HStack {
-                        Rectangle().fill(AppTheme.cardMid).frame(height: 1)
-                        Text(loc("common.or")).font(.system(.footnote)).foregroundStyle(AppTheme.textSecondary).fixedSize()
-                        Rectangle().fill(AppTheme.cardMid).frame(height: 1)
-                    }
-                    .padding(.vertical, 4)
+                        // Continue without account
+                        Button {
+                            authVM.skipSocialLogin()
+                        } label: {
+                            Text(loc("auth.guest"))
+                                .font(.system(.subheadline, weight: .medium))
+                                .foregroundStyle(AppTheme.textPrimary.opacity(0.85))
+                                .underline()
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(ScaleButtonStyle())
 
-                    // Continue without account
-                    Button {
-                        authVM.skipSocialLogin()
-                    } label: {
-                        Text(loc("auth.guest"))
-                            .font(.system(.subheadline))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .underline()
+                        Text(loc("auth.data_stays"))
+                            .font(.system(.caption2))
+                            .foregroundStyle(AppTheme.textPrimary.opacity(0.5))
+                            .multilineTextAlignment(.center)
                     }
-                    .buttonStyle(ScaleButtonStyle())
+                    .padding(.horizontal, 20)
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 24)
+                    .animation(AppMotion.appear, value: appeared)
 
-                    Text(loc("auth.data_stays"))
-                        .font(.system(.caption2))
-                        .foregroundStyle(AppTheme.textSecondary.opacity(0.5))
-                        .multilineTextAlignment(.center)
+                    Spacer().frame(height: 12)
                 }
-                .padding(.horizontal, 28)
-                .opacity(appeared ? 1 : 0)
-                .offset(y: appeared ? 0 : 24)
-                .animation(AppMotion.appear, value: appeared)
-
-                Spacer().frame(height: 28)
             }
         }
         .environment(\.colorScheme, .dark)

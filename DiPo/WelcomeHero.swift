@@ -2,39 +2,69 @@ import SwiftUI
 
 // MARK: - The first screens: the splash, and the welcome before sign-in
 //
-// Both open on the Statistics hero's ground and glow (FlowField), so the
-// first thing a new user sees is the same picture the app's headline and
-// the website's hero use. The things money goes on float around the welcome:
-// a meal, a coin, a trip, noodles, a bill, a gift, a scooter, a piggy bank,
-// a coffee and a card. They are emoji, which iOS draws in full colour, so
-// there is no artwork to ship. Approved in .mock/desain-referensi.html (A).
+// Both are drawn as .mock/desain-referensi.html (A) draws the welcome: the
+// Statistics hero's colours laid as that mock lays them (a cobalt corner, a
+// mint glow across the middle behind the words, Deep Hanada low on the right),
+// the things money goes on floating round the edges, and DiPo's face in a
+// glass ring. The things are emoji, which iOS draws in full colour, so there
+// is no artwork to ship.
+//
+// Build 187 drew DiPo as the whole picture shrunk into the ring and blended
+// with `.screen`, which washed him out; its ground was the Statistics field,
+// whose glows sit in the corners of a wide card and left the middle of a
+// tall screen dark. Both now follow the mock.
 //
 // The ground is dark in both themes, as the hero is, so both screens set the
 // dark colour scheme for their own tokens.
 
-/// The category things around the welcome, each bobbing gently on its own
-/// beat. Still with Reduce Motion.
+/// The category things round the welcome, each bobbing gently on its own
+/// beat. Still with Reduce Motion. Placed over the whole screen, status bar
+/// included, as the mock places them on its 390 by 844 phone.
 struct FloatingThings: View {
     struct Thing {
         let emoji: String
-        /// Centre, as a fraction of the space given.
+        /// Centre, as a fraction of the screen.
         let x: CGFloat, y: CGFloat
+        /// On a 390-point-wide screen; scaled with the width.
         let size: CGFloat
         let tilt: Double
+        /// Further back: a touch soft and faded, as in the mock.
+        var far = false
+        /// Left out on a short screen (an SE), where the words need its place.
+        var tallOnly = false
     }
 
-    /// Two loose rows: one above DiPo, one under the words.
+    /// A screen shorter than this (points, status bar included) is short.
+    static let short: CGFloat = 700
+
+    /// Two loose rows: one above DiPo, one above the buttons. The mock's
+    /// positions, converted to centres.
     static let welcome: [Thing] = [
-        Thing(emoji: "🍔", x: 0.10, y: 0.07, size: 46, tilt: -10),
-        Thing(emoji: "🪙", x: 0.44, y: 0.10, size: 34, tilt: 8),
-        Thing(emoji: "✈️", x: 0.88, y: 0.08, size: 44, tilt: -14),
-        Thing(emoji: "🧾", x: 0.14, y: 0.25, size: 40, tilt: -18),
-        Thing(emoji: "🎁", x: 0.36, y: 0.21, size: 30, tilt: 10),
-        Thing(emoji: "🍜", x: 0.86, y: 0.25, size: 46, tilt: 6),
-        Thing(emoji: "🛵", x: 0.08, y: 0.93, size: 42, tilt: 8),
-        Thing(emoji: "🐷", x: 0.40, y: 0.96, size: 30, tilt: -6),
-        Thing(emoji: "☕", x: 0.68, y: 0.92, size: 34, tilt: 4),
-        Thing(emoji: "💳", x: 0.93, y: 0.95, size: 40, tilt: -16),
+        Thing(emoji: "🍔", x: 0.059, y: 0.120, size: 62, tilt: -14),
+        Thing(emoji: "🪙", x: 0.436, y: 0.116, size: 40, tilt: 10, far: true),
+        Thing(emoji: "✈️", x: 0.938, y: 0.135, size: 60, tilt: 18),
+        Thing(emoji: "🍜", x: 0.869, y: 0.255, size: 66, tilt: -8, tallOnly: true),
+        Thing(emoji: "🧾", x: 0.108, y: 0.277, size: 56, tilt: -22, tallOnly: true),
+        Thing(emoji: "🎁", x: 0.346, y: 0.252, size: 34, tilt: 14, far: true, tallOnly: true),
+        Thing(emoji: "💳", x: 0.962, y: 0.748, size: 54, tilt: 12),
+        Thing(emoji: "🛵", x: 0.056, y: 0.758, size: 56, tilt: 14),
+        Thing(emoji: "🐷", x: 0.428, y: 0.767, size: 34, tilt: -6, far: true),
+        Thing(emoji: "☕", x: 0.728, y: 0.751, size: 40, tilt: -18),
+    ]
+
+    /// The welcome's top row, over the whole screen.
+    static var welcomeTop: [Thing] { Array(welcome.prefix(6)) }
+
+    /// The welcome's bottom row, in a band just above its buttons: the
+    /// screen there holds sign-in buttons the mock's two don't, so the row
+    /// goes with the buttons rather than with the screen. Centres as
+    /// fractions of the band.
+    static let bandHeight: CGFloat = 72
+    static let welcomeBand: [Thing] = [
+        Thing(emoji: "🛵", x: 0.056, y: 0.52, size: 50, tilt: 14),
+        Thing(emoji: "🐷", x: 0.428, y: 0.60, size: 31, tilt: -6, far: true),
+        Thing(emoji: "☕", x: 0.728, y: 0.48, size: 36, tilt: -18),
+        Thing(emoji: "💳", x: 0.962, y: 0.42, size: 49, tilt: 12),
     ]
 
     let things: [Thing]
@@ -43,12 +73,18 @@ struct FloatingThings: View {
 
     var body: some View {
         GeometryReader { g in
-            ForEach(things.indices, id: \.self) { i in
+            let k = g.size.width / 390
+            // The band above the buttons is never the whole screen's height.
+            let shown = g.size.height < Self.short && g.size.height > Self.bandHeight
+                ? things.indices.filter { !things[$0].tallOnly } : Array(things.indices)
+            ForEach(shown, id: \.self) { i in
                 let t = things[i]
                 Text(t.emoji)
-                    .font(.system(size: t.size))
+                    .font(.system(size: t.size * k))
                     .rotationEffect(.degrees(t.tilt))
-                    .shadow(color: .black.opacity(0.35), radius: 10, y: 8)
+                    .blur(radius: t.far ? 1.2 : 0)
+                    .opacity(t.far ? 0.92 : 1)
+                    .shadow(color: .black.opacity(t.far ? 0.35 : 0.45), radius: t.far ? 5 : 9, y: t.far ? 8 : 14)
                     .offset(y: lifted ? -7 : 3)
                     .animation(reduceMotion ? nil
                                : .easeInOut(duration: 2.4 + Double(i % 4) * 0.35)
@@ -64,48 +100,102 @@ struct FloatingThings: View {
     }
 }
 
-/// The hero's ground and glow, edge to edge.
+/// The welcome's ground, edge to edge: the hero's ground darkened to teal at
+/// the top, the cobalt corner, the mint glow behind the words and Deep
+/// Hanada low on the right. The mock's CSS, glow for glow, with the hero's
+/// tokens (radii and centres as fractions of the screen; the fade as a
+/// fraction of the radius).
 struct WelcomeGround: View {
+    private struct Glow {
+        let rx: CGFloat, ry: CGFloat, cx: CGFloat, cy: CGFloat
+        let color: Color, alpha: Double, fade: CGFloat
+    }
+
+    /// Bottom first: the last one paints on top.
+    private static let glows: [Glow] = [
+        Glow(rx: 0.80, ry: 0.50, cx: 1.0, cy: 1.0, color: AppTheme.flowHanada, alpha: 0.70, fade: 0.70),
+        Glow(rx: 0.90, ry: 0.45, cx: 0.5, cy: 0.52, color: AppTheme.flowMint, alpha: 0.55, fade: 0.70),
+        Glow(rx: 1.20, ry: 0.70, cx: 0.0, cy: 0.0, color: AppTheme.flowCobalt, alpha: 0.85, fade: 0.55),
+    ]
+
     var body: some View {
-        ZStack {
-            AppTheme.flowGround
-            FlowField()
+        GeometryReader { g in
+            ZStack {
+                AppTheme.flowGround
+                LinearGradient(colors: [AppTheme.flowHanada.opacity(0.22), .clear],
+                               startPoint: .top, endPoint: .bottom)
+                ForEach(Self.glows.indices, id: \.self) { i in
+                    let glow = Self.glows[i]
+                    EllipticalGradient(
+                        gradient: Gradient(stops: [
+                            .init(color: glow.color.opacity(glow.alpha), location: 0),
+                            .init(color: glow.color.opacity(0), location: glow.fade),
+                        ]),
+                        center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                        .frame(width: 2 * glow.rx * g.size.width, height: 2 * glow.ry * g.size.height)
+                        .position(x: glow.cx * g.size.width, y: glow.cy * g.size.height)
+                }
+            }
         }
+        .drawingGroup()
         .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-/// DiPo in a ring, as on the welcome.
+/// DiPo's face in a glass ring, as on the welcome. The face is cut from the
+/// mascot picture where the mock cuts it (the picture drawn 200 wide, the
+/// face's corner at 62, 103), so he fills the ring: the whole picture is
+/// two-thirds empty margin and shrank to a smudge in it.
 struct WelcomeMascot: View {
-    var size: CGFloat = 128
+    /// The ring's width; the face is 8 less.
+    var size: CGFloat = 92
 
     var body: some View {
-        Image("DiPoMascot")
-            .resizable()
-            .scaledToFill()
-            .frame(width: size, height: size)
-            .clipShape(Circle())
-            // The picture's own black ground disappears against the hero's.
-            .blendMode(.screen)
-            .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1.5))
-            .accessibilityHidden(true)
+        let face = size - 8
+        let k = face / 84
+        ZStack {
+            Circle()
+                .fill(AppTheme.textPrimary.opacity(0.12))
+            Image("DiPoMascot")
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 200 * k, height: 300 * k)
+                .offset(x: -62 * k, y: -103 * k)
+                .frame(width: face, height: face, alignment: .topLeading)
+                .clipShape(Circle())
+        }
+        .frame(width: size, height: size)
+        .overlay(Circle().strokeBorder(AppTheme.textPrimary.opacity(0.28), lineWidth: 1))
+        // The glass's lit top edge.
+        .overlay(
+            Circle()
+                .inset(by: 1)
+                .trim(from: 0.58, to: 0.92)
+                .stroke(AppTheme.textPrimary.opacity(0.35), lineWidth: 1)
+        )
+        .accessibilityHidden(true)
     }
 }
 
-/// "Meet DiPo, / your money, neatly kept / until payday." The middle line
-/// in DiPo's green: the one thing on the screen that colour is for.
+/// "Meet DiPo, / your money, neatly kept / until payday." The middle line in
+/// the hero's pale mint, as the mock has it: DiPo's own green is too dark to
+/// read on the glow behind it.
 struct WelcomeHeadline: View {
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             VStack(spacing: 0) {
                 Text(loc("welcome.title_1"))
                     .foregroundStyle(AppTheme.textPrimary)
                 Text(loc("welcome.title_2"))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(AppTheme.flowPillInk)
                 Text(loc("welcome.title_3"))
                     .foregroundStyle(AppTheme.textPrimary)
             }
-            .font(.system(.title, design: .rounded, weight: .bold))
+            .font(.system(.title, weight: .bold))
+            .tracking(-0.5)
+            .lineSpacing(2)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .accessibilityElement(children: .combine)
@@ -113,7 +203,7 @@ struct WelcomeHeadline: View {
 
             Text(loc("welcome.sub"))
                 .font(.system(.subheadline))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textPrimary.opacity(0.72))
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
