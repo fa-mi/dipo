@@ -144,27 +144,36 @@ struct WelcomeGround: View {
     }
 }
 
-/// DiPo's face in a glass ring, as on the welcome. The face is cut from the
-/// mascot picture where the mock cuts it (the picture drawn 200 wide, the
-/// face's corner at 62, 103), so he fills the ring: the whole picture is
-/// two-thirds empty margin and shrank to a smudge in it.
+/// DiPo's face, cut from the mascot picture where the welcome mock cuts it
+/// (the picture drawn 200 wide, the face's corner at 62, 103), so he fills a
+/// circle: the whole picture is two-thirds empty margin and shrinks to a
+/// smudge in one. For the welcome's ring and Home's header.
+struct DiPoFace: View {
+    var size: CGFloat
+
+    var body: some View {
+        let k = size / 84
+        Image("DiPoMascot")
+            .resizable()
+            .interpolation(.high)
+            .frame(width: 200 * k, height: 300 * k)
+            .offset(x: -62 * k, y: -103 * k)
+            .frame(width: size, height: size, alignment: .topLeading)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+    }
+}
+
+/// DiPo's face in a glass ring, as on the welcome.
 struct WelcomeMascot: View {
     /// The ring's width; the face is 8 less.
     var size: CGFloat = 92
 
     var body: some View {
-        let face = size - 8
-        let k = face / 84
         ZStack {
             Circle()
                 .fill(AppTheme.textPrimary.opacity(0.12))
-            Image("DiPoMascot")
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 200 * k, height: 300 * k)
-                .offset(x: -62 * k, y: -103 * k)
-                .frame(width: face, height: face, alignment: .topLeading)
-                .clipShape(Circle())
+            DiPoFace(size: size - 8)
         }
         .frame(width: size, height: size)
         .overlay(Circle().strokeBorder(AppTheme.textPrimary.opacity(0.28), lineWidth: 1))

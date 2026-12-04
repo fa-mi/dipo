@@ -78,25 +78,23 @@ struct HomeHeader: View {
                                 .frame(width: 45, height: 45)
                                 .clipShape(Circle())
                         } else {
-                            // Without a photo, the header wears DiPo's face.
-                            Image("DiPoMascot")
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 49, height: 49)
-                                .frame(width: 45, height: 45)
-                                .clipShape(Circle())
+                            // Without a photo, the header wears DiPo's face:
+                            // the face itself, not the whole picture shrunk
+                            // to a smudge.
+                            DiPoFace(size: 45)
                         }
                         avatarRing
                     }
                     .frame(width: 54, height: 54)
 
                     VStack(alignment: .leading, spacing: 1) {
+                        // Ink, softened: grey went muddy on Home's sky.
                         Text(greeting + ",")
-                            .font(.system(.caption))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .font(.system(.footnote))
+                            .foregroundStyle(AppTheme.textPrimary.opacity(0.75))
                         HStack(spacing: 4) {
                             Text(name)
-                                .font(.system(.callout, weight: .bold))
+                                .font(.system(.title3, weight: .bold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .lineLimit(1)
                             Image(systemName: "chevron.right")
