@@ -230,10 +230,9 @@ struct DiPoSceneRow: View {
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, nudges.count > 1 ? 22 : 0)
-            .padding(.leading, 14)
-            .padding(.trailing, 14 + BubbleShape.tail)
+            .padding(.horizontal, 14)
             .padding(.vertical, 11)
-            .dipoBubble(tail: .trailing)
+            .modifier(SceneBubble())
             .contentShape(Rectangle())
             .id(current?.id ?? "money")
             .transition(.opacity)
@@ -254,11 +253,35 @@ struct DiPoSceneRow: View {
                         .background(AppTheme.cardMid, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, 14 + BubbleShape.tail)
-                .padding(.bottom, 9)
+                .padding(.trailing, 14)
+                .padding(.bottom, 12)
                 .accessibilityLabel(loc("dipo.next"))
             }
         }
+        // The bubble is paper and ink in both themes, as in the mock: a
+        // dark card on the night sky read as a hole in it. The light theme's
+        // own tokens give the paper, the ink and the pager.
+        .environment(\.colorScheme, .light)
+    }
+}
+
+/// DiPo's speech bubble on the picture, drawn as the mock draws it: paper
+/// with an ink outline and a hard ink shadow under it, like a comic, and the
+/// corner nearest DiPo tucked in. Reads on the night sky and the morning one.
+struct SceneBubble: ViewModifier {
+    func body(content: Content) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 16,
+                                           bottomTrailingRadius: 4, topTrailingRadius: 16,
+                                           style: .continuous)
+        content
+            .background {
+                ZStack {
+                    shape.fill(AppTheme.textPrimary).offset(y: 3)
+                    shape.fill(AppTheme.cardDark)
+                }
+            }
+            .overlay { shape.stroke(AppTheme.textPrimary, lineWidth: 1.5) }
+            .padding(.bottom, 3)
     }
 }
 

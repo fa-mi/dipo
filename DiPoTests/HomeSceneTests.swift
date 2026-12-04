@@ -152,6 +152,27 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertEqual(defaults.double(forKey: HomeMissions.emoneyReadKey), thursday.timeIntervalSince1970)
     }
 
+    /// Each mission wears its category's circle, as the mock has it.
+    func testMissionsWearTheirCategorysColour() {
+        let list = HomeMissions.list(days: HomeDays(), bill: bill(1), hasEMoneyCard: true,
+                                     emoneyLastRead: nil, now: thursday, calendar: calendar)
+        XCTAssertEqual(list.map(\.category), [.food, .bills, .transport])
+    }
+
+    /// The bubble on the picture is paper and ink in both themes, and the
+    /// header wears DiPo's face rather than the whole picture shrunk.
+    func testTheSceneReadsAsTheMock() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let scene = try String(contentsOf: root.appendingPathComponent("DiPo/HomeScene.swift"), encoding: .utf8)
+        XCTAssertTrue(scene.contains(".modifier(SceneBubble())"))
+        XCTAssertTrue(scene.contains(".environment(\\.colorScheme, .light)"))
+        XCTAssertFalse(scene.contains(".dipoBubble("))
+        let header = try String(contentsOf: root.appendingPathComponent("DiPo/HomeCards.swift"), encoding: .utf8)
+        XCTAssertTrue(header.contains("DiPoFace(size: 45)"))
+        XCTAssertFalse(header.contains("Image(\"DiPoMascot\")"))
+    }
+
+    // MARK: DiPo's line
     // MARK: DiPo's line
 
     func testDiPoSaysWhereTheMoneyStands() {

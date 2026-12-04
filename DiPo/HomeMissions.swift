@@ -22,6 +22,17 @@ struct HomeMission: Identifiable, Equatable {
     let detail: String
     let state: State
     var id: Kind { kind }
+
+    /// The category each mission is about, whose colour its circle wears,
+    /// as the mock has it: logging is mostly meals, a bill is Bills, an
+    /// e-money card is what pays the toll and the train.
+    var category: TxCategory {
+        switch kind {
+        case .log:    return .food
+        case .bill:   return .bills
+        case .emoney: return .transport
+        }
+    }
 }
 
 enum HomeMissions {
@@ -62,7 +73,7 @@ enum HomeMissions {
                 ? String(format: loc("mission.log_keep"), StreakWeek.length(days.streak))
                 : loc("mission.log_start")
         }
-        out.append(HomeMission(kind: .log, emoji: "✍️", title: loc("mission.log"), detail: logDetail,
+        out.append(HomeMission(kind: .log, emoji: "🍜", title: loc("mission.log"), detail: logDetail,
                                state: days.today == .unknown ? .open : .done))
 
         if let bill, bill.daysLeft >= 0, bill.daysLeft <= DiPoNudge.window {
@@ -92,8 +103,9 @@ enum HomeMissions {
     }
 }
 
-/// The list, one row per mission: an emoji on a neutral circle, what to do
-/// and why, and a tick. Green only for done; orange for due today or
+/// The list, one row per mission: an emoji on its category's circle (the
+/// circles keep their colours, as everywhere a category is shown), what to
+/// do and why, and a tick. Green only for done; orange for due today or
 /// tomorrow; the rest is ink.
 struct MissionsCard: View {
     let missions: [HomeMission]
@@ -142,7 +154,7 @@ struct MissionsCard: View {
                 Text(verbatim: m.emoji)
                     .font(.system(size: 18))
                     .frame(width: 38, height: 38)
-                    .background(AppTheme.cardMid, in: Circle())
+                    .background(Color(hex: m.category.iconBg), in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(m.title)
