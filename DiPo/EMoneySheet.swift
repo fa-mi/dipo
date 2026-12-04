@@ -252,7 +252,7 @@ struct EMoneySheet: View {
         VStack(alignment: .leading, spacing: 14) {
             face(read)
             if read.balance == nil {
-                note(loc("emoney.balance_unknown"))
+                note(loc(read.locked ? "emoney.locked" : "emoney.balance_unknown"))
                 reportButton(EMoneyWallet.report(read, log: read.log, tag: tag))
             }
             history(read)
@@ -363,7 +363,7 @@ struct EMoneySheet: View {
                 }
             } else {
                 face(read)
-                note(loc("emoney.balance_unknown"))
+                note(loc(read.locked ? "emoney.locked" : "emoney.balance_unknown"))
                 reportButton(EMoneyWallet.report(read, log: read.log, tag: tag))
             }
             if target == nil {
@@ -515,6 +515,9 @@ struct EMoneySheet: View {
         } else if chosen == nil || asNew, read.balance != nil {
             primary(loc("emoney.save")) { save(read) }
             secondary(loc("common.done")) { dismiss() }
+        } else if read.locked {
+            // Another tap reads the same lock.
+            primary(loc("common.done")) { dismiss() }
         } else {
             primary(loc("emoney.scan_again")) { scan() }
         }

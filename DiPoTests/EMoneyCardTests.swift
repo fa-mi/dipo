@@ -299,6 +299,61 @@ final class EMoneyCardTests: XCTestCase {
         XCTAssertEqual(read?.history.count, 2)
     }
 
+    /// Data file 0 of a Brizzi: "BRI", the 16 digits in BCD, then padding
+    /// to the 23 bytes asked for. A fictional number.
+    private var brizziFile0: String {
+        "425249" + "6013500000001234" + String(repeating: "00", count: 12)
+    }
+
+    /// The card from the second report: it names itself in 000001, and every
+    /// value file and log in 000001, 000002 and 000003 wants BRI's key. It is
+    /// a Brizzi that is locked, not a card DiPo doesn't know, and nothing
+    /// was tried that needs a key.
+    func testABrizziThatLocksEverythingIsStillABrizzi() async {
+        let card = DesfireCard([
+            "010000": [("90BD", brizziFile0 + "9100"), ("906C", "919D"), ("90BB", "919D")],
+            "020000": [("90BB", "919D")],
+            "030000": [("906C", "91AE"), ("90BB", "91AE")],
+        ])
+        let (read, log) = await EMoneyCardReader.read(card, first: .brizzi, now: now)
+        XCTAssertEqual(read?.issuer, .brizzi)
+        XCTAssertEqual(read?.locked, true)
+        XCTAssertNil(read?.balance)
+        XCTAssertEqual(read?.number, "6013500000001234")
+        XCTAssertTrue(read?.history.isEmpty ?? false)
+        XCTAssertFalse(card.sent.contains { $0.hasPrefix("900A") || $0.hasPrefix("901A") || $0.hasPrefix("90AA") })
+        let report = EMoneyWallet.report(read, log: log, tag: "test")
+        XCTAssertTrue(report.contains("card: brizzi"))
+        XCTAssertTrue(report.contains("locked: yes"))
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertNotEqual(loc("emoney.locked"), "emoney.locked")
+        }
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertNotEqual(loc("emoney.locked"), "emoney.locked")
+        }
+    }
+
+    /// Some cards keep the value file free to read in 000003, not 000001.
+    func testTheBalanceIsAskedInEveryApplication() async {
+        let card = DesfireCard([
+            "010000": [("90BD", brizziFile0 + "9100"), ("906C", "919D"), ("90BB", "919D")],
+            "020000": [("90BB", "919D")],
+            "030000": [("906C0000010000", le(64_000, 4) + "9100"), ("90BB", "91AE")],
+        ])
+        let (read, _) = await EMoneyCardReader.read(card, first: .brizzi, now: now)
+        XCTAssertEqual(read?.issuer, .brizzi)
+        XCTAssertEqual(read?.balance, 64_000)
+        XCTAssertEqual(read?.locked, false)
+    }
+
+    /// A DESFire card with an application 000001 that names nothing and
+    /// gives nothing is somebody else's card.
+    func testAQuietDesfireCardIsNotABrizzi() async {
+        let card = DesfireCard(["010000": []])
+        let (read, _) = await EMoneyCardReader.read(card, first: .brizzi, now: now)
+        XCTAssertNil(read)
+    }
+
     /// A card that keeps its application as 000016 is read the same way.
     func testTheOtherBrizziApplication() async {
         let card = DesfireCard([
