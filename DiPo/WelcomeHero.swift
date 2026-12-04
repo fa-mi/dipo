@@ -25,7 +25,7 @@ struct FloatingThings: View {
         let emoji: String
         /// Centre, as a fraction of the screen.
         let x: CGFloat, y: CGFloat
-        /// On a 390-point-wide screen; scaled with the width.
+        /// As the mock draws it on a 390-point-wide screen; see placed(_:in:).
         let size: CGFloat
         let tilt: Double
         /// Further back: a touch soft and faded, as in the mock.
@@ -67,20 +67,38 @@ struct FloatingThings: View {
         Thing(emoji: "💳", x: 0.962, y: 0.42, size: 49, tilt: 12),
     ]
 
+    /// The mock's sizes, drawn smaller. At full size on a phone the things
+    /// crowded DiPo and ran off the edges, so the screen read as zoomed in
+    /// (build 189).
+    static let calm: CGFloat = 0.8
+    /// The least room between a thing and the screen's side, in points.
+    static let margin: CGFloat = 10
+
+    /// Where a thing is drawn in a space of this size, and how big. The
+    /// sizes follow the width up to the mock's 390 points and no further,
+    /// and every thing is pulled in until it is whole on the screen.
+    static func placed(_ t: Thing, in size: CGSize) -> (center: CGPoint, side: CGFloat) {
+        let side = t.size * min(size.width / 390, 1) * calm
+        // A tilted glyph is wider than it is set; 0.6 of its size covers it.
+        let inset = side * 0.6 + margin
+        let x = min(max(t.x * size.width, inset), size.width - inset)
+        return (CGPoint(x: x, y: t.y * size.height), side)
+    }
+
     let things: [Thing]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lifted = false
 
     var body: some View {
         GeometryReader { g in
-            let k = g.size.width / 390
             // The band above the buttons is never the whole screen's height.
             let shown = g.size.height < Self.short && g.size.height > Self.bandHeight
                 ? things.indices.filter { !things[$0].tallOnly } : Array(things.indices)
             ForEach(shown, id: \.self) { i in
                 let t = things[i]
+                let at = Self.placed(t, in: g.size)
                 Text(t.emoji)
-                    .font(.system(size: t.size * k))
+                    .font(.system(size: at.side))
                     .rotationEffect(.degrees(t.tilt))
                     .blur(radius: t.far ? 1.2 : 0)
                     .opacity(t.far ? 0.92 : 1)
@@ -91,7 +109,7 @@ struct FloatingThings: View {
                                    .repeatForever(autoreverses: true)
                                    .delay(Double(i % 5) * 0.18),
                                value: lifted)
-                    .position(x: t.x * g.size.width, y: t.y * g.size.height)
+                    .position(at.center)
             }
         }
         .onAppear { if !reduceMotion { lifted = true } }

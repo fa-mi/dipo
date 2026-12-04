@@ -22,15 +22,15 @@ struct SplashView: View {
             VStack(spacing: 0) {
                 Spacer()
 
-                WelcomeMascot(size: 112)
+                WelcomeMascot(size: 96)
                     .scaleEffect(mascotScale)
                     .opacity(mascotOpacity)
 
-                Spacer().frame(height: 22)
+                Spacer().frame(height: 18)
 
                 VStack(spacing: 8) {
                     Text("DiPo")
-                        .font(.system(size: 42, weight: .bold))
+                        .font(.system(size: 36, weight: .bold))
                         .tracking(-0.8)
                         .foregroundStyle(AppTheme.textPrimary)
                     Text(loc("auth.tagline"))
