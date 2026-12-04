@@ -152,14 +152,6 @@ struct HomeView: View {
             .first
     }
 
-    /// Net worth aggregates data from two Royal-only features — savings goals
-    /// and debt tracking. The chip had no entitlement check at all, so a user
-    /// who lapsed from Royal (or restored a backup made on Royal) kept seeing
-    /// both figures spelled out. Require access to BOTH sources it reads.
-    private var canSeeNetWorth: Bool {
-        premiumMgr.canAccess(.savingsGoals) && premiumMgr.canAccess(.smartDebt)
-    }
-
     /// Net worth and its parts (DiPo/NetWorth.swift), the same figure the web
     /// dashboard prints.
     private func recomputeNetWorth() {
@@ -539,13 +531,11 @@ struct HomeView: View {
                                 moneyTop
                                 flowCard
                                 standingCard
-                                netWorthCard
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
                             VStack(spacing: 0) {
                                 dipoSection(.row)
                                 attentionCards
-                                filterBar
                                 transactionsCard
                             }
                             // DiPo's line starts level with the header beside it.
@@ -570,8 +560,6 @@ struct HomeView: View {
                                     moneyTop
                                     flowCard
                                     standingCard
-                                    netWorthCard
-                                    filterBar
                                     transactionsCard
                                 }
                                 Spacer(minLength: 120)
@@ -725,8 +713,9 @@ struct HomeView: View {
     //
     // One column on a phone, in this order: the picture with the header and
     // DiPo on it, what needs attention, the money, this period, how long it
-    // lasts and the ladder, net worth, the list. The streak's week and today's
-    // missions are a sheet from the header's flame. Two columns where two
+    // lasts and the ladder, the list. The streak's week and today's missions
+    // are a sheet from the header's flame; the category filter is a menu on
+    // the list; net worth is in Wallet. Two columns where two
     // phone columns fit (the Duo opened and turned): where the money stands
     // on the left, what needs doing and what moved on the right.
 
@@ -947,77 +936,13 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private var netWorthCard: some View {
-        // Net Worth — cash minus liabilities. Only shown when the
-        // user actually has liabilities (credit cards / debts),
-        // otherwise it's just the cash total again.
-        if worth.liabilities > 0.5 && canSeeNetWorth && !hideAll {
-            let netWorth = worth.total
-            let fmt = { (v: Double) in CurrencyManager.shared.formatted(v, currency: CurrencyManager.shared.preferredCurrency) }
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 10) {
-                    Image(systemName: "chart.pie.fill").font(.system(.footnote)).foregroundStyle(AppTheme.purple)
-                    Text(loc("home.net_worth")).font(.system(.caption, weight: .medium)).foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    Text((netWorth < 0 ? "-" : "") + fmt(Swift.abs(netWorth)))
-                        .font(.system(.subheadline, weight: .bold))
-                        .foregroundStyle(netWorth >= 0 ? AppTheme.textPrimary : AppTheme.red)
-                        // Roll the digits when a transaction
-                        // moves this. Seeing the figure change
-                        // is what links the action just taken
-                        // to its effect on net worth.
-                        .contentTransition(.numericText())
-                        .animation(.easeOut(duration: 0.45), value: netWorth)
-                }
-                // Spell out the arithmetic — a bare "net worth"
-                // figure (especially a negative one) is alarming
-                // and unreadable without its parts.
-                Text(worth.goals > 0.5
-                     ? String(format: loc("home.net_worth_breakdown_savings"),
-                              fmt(worth.balance), fmt(worth.goals), fmt(worth.liabilities))
-                     : String(format: loc("home.net_worth_breakdown"),
-                              fmt(worth.balance), fmt(worth.liabilities)))
-                    .font(.system(.caption2))
-                    .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
-                // Investments live in their own menu, so name their
-                // share of net worth here rather than leaving the
-                // total unexplained.
-                if worth.investments > 0.5 {
-                    Text(String(format: loc("invest.networth_line"), fmt(worth.investments)))
-                        .font(.system(.caption2, weight: .medium))
-                        .foregroundStyle(AppTheme.accent)
-                }
-                if worth.assets > 0.5 {
-                    Text(String(format: loc("asset.networth_line"), fmt(worth.assets)))
-                        .font(.system(.caption2, weight: .medium))
-                        .foregroundStyle(AppTheme.teal)
-                }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 11)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-            .padding(.horizontal, 22).padding(.top, 12)
-            .opacity(contentAppeared ? 1 : 0)
-        }
-    }
-
-    private var filterBar: some View {
-        // Category filter — grid on iPad, scroll on iPhone
-        CategoryFilterBar(selectedFilter: $categoryFilter)
-            .padding(.horizontal, 22)
-            .padding(.top, 14)
-            .opacity(contentAppeared ? 1 : 0)
-            .offset(y: contentAppeared ? 0 : 20)
-            .animation(AppMotion.appear, value: contentAppeared)
-    }
-
     private var transactionsCard: some View {
         TransactionSection(
             transactions: selectedCardTransactions,
             cards: queriedCards,
             categoryFilter: categoryFilter,
             onClearFilter: { withAnimation { categoryFilter = nil } },
+            onFilter: { category in withAnimation(.spring(response: 0.3)) { categoryFilter = category } },
             sourceCard: selectedCard,
             onOpenSearch: { HapticManager.shared.tap(); showSearch = true }
         )

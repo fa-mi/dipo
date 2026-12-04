@@ -1,115 +1,7 @@
 import SwiftUI
 import SwiftData
 
-// Moved out of HomeView.swift, unchanged. The filterable transaction list on Home.
-
-// MARK: - Quick Actions
-
-struct CategoryFilterBar: View {
-    @Binding var selectedFilter: TxCategory?
-    @State private var expanded = false
-
-    // Derive directly from TxCategory so labels auto-localize.
-    // Only the subset relevant to expense/home-screen filtering.
-    private let filterCategories: [TxCategory] = [
-        .shopping, .food, .travel, .bills,
-        .transport, .health, .commitment, .investment, .debtPayment, .salary, .other
-    ]
-    /// Shown before "See all": the five most used, then a "More" tile.
-    private static let collapsedCount = 5
-
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 6)
-
-    /// Collapsed, an active filter beyond the first five still shows, in
-    /// place of the fifth, so the selection is never hidden.
-    private var visible: [TxCategory] {
-        guard !expanded else { return filterCategories }
-        var first = Array(filterCategories.prefix(Self.collapsedCount))
-        if let f = selectedFilter, !first.contains(f) { first[first.count - 1] = f }
-        return first
-    }
-
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Text(loc("home.categories"))
-                    .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Spacer()
-                Button {
-                    HapticManager.shared.tap()
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { expanded.toggle() }
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(loc(expanded ? "home.see_less" : "home.see_all"))
-                        Image(systemName: "chevron.right")
-                            .imageScale(.small)
-                            .rotationEffect(.degrees(expanded ? 90 : 0))
-                    }
-                    .font(.system(.footnote, weight: .semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                }
-                .buttonStyle(.plain)
-            }
-
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(visible, id: \.self) { cat in filterButton(cat) }
-                if !expanded { moreTile }
-            }
-        }
-        .padding(14)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
-    }
-
-    private var moreTile: some View {
-        Button {
-            HapticManager.shared.tap()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { expanded = true }
-        } label: {
-            tile(icon: "ellipsis", tint: AppTheme.textSecondary, label: loc("home.more"), active: false)
-        }
-        .buttonStyle(ScaleButtonStyle())
-    }
-
-    @ViewBuilder
-    private func filterButton(_ cat: TxCategory) -> some View {
-        let isActive = selectedFilter == cat
-        Button {
-            HapticManager.shared.tap()
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                selectedFilter = isActive ? nil : cat
-            }
-        } label: {
-            tile(icon: cat.icon, tint: cat.color, label: cat.shortLabel, active: isActive)
-        }
-        .buttonStyle(ScaleButtonStyle())
-        .accessibilityAddTraits(isActive ? .isSelected : [])
-    }
-
-    /// The category's glyph in its own hue, its name under it. Nothing sits
-    /// behind it but a disc of that hue on the one chosen, so the fill means
-    /// something: it is the filter that is on.
-    private func tile(icon: String, tint: Color, label: String, active: Bool) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(.title3, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 46, height: 46)
-                .background {
-                    if active { Circle().fill(tint.opacity(0.2)) }
-                }
-                .scaleEffect(active ? 1.06 : 1)
-            Text(label)
-                .font(.system(size: 11, weight: active ? .semibold : .regular))
-                .foregroundStyle(active ? tint : AppTheme.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-    }
-}
-
+// Moved out of HomeView.swift. The filterable transaction list on Home.
 
 // MARK: - Transaction Section (grouped by date)
 
@@ -118,6 +10,10 @@ struct TransactionSection: View {
     let cards: [BankCard]
     var categoryFilter: TxCategory? = nil
     var onClearFilter: (() -> Void)? = nil
+    /// Chooses the category filter from the menu by the list's title, or
+    /// none. It was a grid of category tiles above the list, a whole card
+    /// on Home for something used now and then (.mock/home-calm.html).
+    var onFilter: ((TxCategory?) -> Void)? = nil
     /// The card every row here belongs to. Home feeds this section a single
     /// card's transactions, so the owner is known up front — it used to be
     /// recovered by scanning every card's entire history instead.
@@ -126,6 +22,12 @@ struct TransactionSection: View {
     /// user reaches anything older.
     var onOpenSearch: (() -> Void)? = nil
     @State private var showAll        = false
+
+    /// The categories the menu offers: the ones spending and pay fall into.
+    static let filterCategories: [TxCategory] = [
+        .shopping, .food, .travel, .bills,
+        .transport, .health, .commitment, .investment, .debtPayment, .salary, .other
+    ]
     /// Which way the money moved: everything, out, in, or between own cards.
     @State private var kind: Kind = .all
     enum Kind: CaseIterable { case all, outgoing, incoming, transfer
@@ -270,6 +172,30 @@ struct TransactionSection: View {
         return out
     }
 
+    /// The category filter, as a menu with the chosen one ticked. The glyph
+    /// takes the category's colour while a filter is on; the line under the
+    /// title names it and clears it.
+    private func filterMenu(_ onFilter: @escaping (TxCategory?) -> Void) -> some View {
+        Menu {
+            Picker(loc("home.filter_category"),
+                   selection: Binding(get: { categoryFilter }, set: { HapticManager.shared.tap(); onFilter($0) })) {
+                Label(loc("home.all_categories"), systemImage: "square.grid.2x2").tag(TxCategory?.none)
+                ForEach(Self.filterCategories, id: \.self) { category in
+                    Label(category.displayLabel, systemImage: category.icon).tag(TxCategory?.some(category))
+                }
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.system(.footnote, weight: .semibold))
+                .foregroundStyle(categoryFilter?.color ?? AppTheme.textSecondary)
+                .frame(width: 32, height: 32)
+                .background(AppTheme.cardMid, in: Circle())
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel(loc("home.filter_category"))
+        .accessibilityValue(categoryFilter?.displayLabel ?? loc("home.all_categories"))
+    }
+
     /// All · Out · In · Transfer, as one capsule control. The chosen one is
     /// an ink pill: green is kept for the one action, the add button.
     private var kindPicker: some View {
@@ -369,6 +295,7 @@ struct TransactionSection: View {
                     .font(.system(.body, weight: .bold)).foregroundStyle(AppTheme.textPrimary)
                 Spacer()
                 HStack(spacing: 10) {
+                    if let onFilter { filterMenu(onFilter) }
                     if let onOpenSearch {
                         Button {
                             onOpenSearch()

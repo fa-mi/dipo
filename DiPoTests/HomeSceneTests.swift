@@ -273,6 +273,32 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertTrue(header.contains(".layoutPriority(1)"))
     }
 
+    /// The category filter is a menu on the list's title, not a grid of
+    /// tiles over it, and net worth sits in Wallet under the accounts: Home
+    /// keeps to the money to spend now.
+    func testTheFilterIsAMenuAndNetWorthIsInWallet() throws {
+        let home = try file("HomeView.swift")
+        XCTAssertFalse(home.contains("CategoryFilterBar("))
+        XCTAssertFalse(home.contains("home.net_worth"))
+        XCTAssertTrue(home.contains("onFilter:"))
+        XCTAssertTrue(try file("DiPo/HomeTransactions.swift").contains("Menu {"))
+        XCTAssertTrue(try file("CardManagementView.swift").contains("WalletNetWorth(cards: vm.cards)"))
+        let offered = TransactionSection.filterCategories
+        XCTAssertEqual(Set(offered).count, offered.count, "each category once")
+        XCTAssertTrue(offered.contains(.food) && offered.contains(.salary))
+    }
+
+    /// Wallet shows net worth only where it says something the pockets
+    /// don't (there are debts) and to whom it may (Royal's goals and debts).
+    func testNetWorthShowsWithDebtsAndAccess() {
+        var parts = NetWorthParts()
+        parts.balance = 1_000
+        XCTAssertFalse(WalletNetWorth.shows(parts, canSee: true), "no debts: only the cash total again")
+        parts.liabilities = 400
+        XCTAssertTrue(WalletNetWorth.shows(parts, canSee: true))
+        XCTAssertFalse(WalletNetWorth.shows(parts, canSee: false))
+    }
+
     /// The night's tree showed only its dark trunk (the crown is the hill's
     /// own colour), a black bar under DiPo's bubble. The picture has no tree.
     func testTheSceneHasNoTree() throws {
@@ -282,7 +308,7 @@ final class HomeSceneTests: XCTestCase {
     // MARK: Words
 
     func testEveryNewStringIsInBothLanguages() {
-        let keys = ["streak.title", "streak.days", "streak.day_one", "streak.a11y", "streak.a11y_week", "streak.a11y_open",
+        let keys = ["streak.title", "streak.days", "streak.day_one", "streak.a11y", "streak.a11y_week", "streak.a11y_open", "home.filter_category", "home.all_categories",
                     "mission.title", "mission.sub", "mission.progress", "mission.log", "mission.log_start",
                     "mission.log_keep", "mission.log_kept", "mission.bill", "mission.due_today",
                     "mission.due_tomorrow", "mission.due_in", "mission.emoney", "mission.emoney_how",
