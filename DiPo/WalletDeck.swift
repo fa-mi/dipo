@@ -54,6 +54,8 @@ enum WalletDeckLayout {
     static let shrink: CGFloat = 0.035
     /// How far a tapped card lifts from its slot before it comes out.
     static let lift: CGFloat = 24
+    /// The bar over the deck: the pocket's name and Done.
+    static let barHeight: CGFloat = 44
     /// The front card's top, under the bar with Done.
     static let top: CGFloat = 52 + edge * CGFloat(edges)
     /// The gap between the front card and its panel.
@@ -173,24 +175,12 @@ struct WalletDeckOverlay: View {
                         .accessibilityHidden(true)
                 }
 
-                HStack {
-                    Spacer()
-                    Button {
-                        HapticManager.shared.tap()
-                        onClose()
-                    } label: {
-                        Text(loc("common.done"))
-                            .font(.system(.callout, weight: .semibold))
-                            .foregroundStyle(AppTheme.accent)
-                            .padding(.horizontal, 22)
-                            .frame(height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                .frame(width: geo.size.width)
-                .opacity(backdrop)
-                .zIndex(110)
+                WalletDeckBar(title: deck.kind.title, onClose: onClose)
+                    .frame(width: home.width > 0 ? home.width : geo.size.width - 44,
+                           height: WalletDeckLayout.barHeight)
+                    .offset(x: home.width > 0 ? home.minX : 22)
+                    .opacity(backdrop)
+                    .zIndex(110)
 
                 WalletCardPanel(card: deck.selected, onEdit: onEdit, onDelete: onDelete,
                                 drag: $panelDrag, onClose: onClose)
@@ -207,6 +197,44 @@ struct WalletDeckOverlay: View {
     private func frame(of card: BankCard, index: Int, selectedIndex: Int, home: CGRect) -> CGRect {
         if let f = deck.frames[card.id] { return f }
         return home.offsetBy(dx: 0, dy: CGFloat(index - selectedIndex) * 64)
+    }
+}
+
+// MARK: - The bar over the deck
+
+/// The pocket's name and Done, over the cards and lined up with their edges.
+/// Done was a bare word floating in the corner: it is a pill now, like the
+/// buttons iOS puts in a bar, and it keeps the green the app's other Done
+/// buttons have. The name says which pocket is open while its face is away.
+struct WalletDeckBar: View {
+    let title: String
+    var onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.system(.headline))
+                .foregroundStyle(AppTheme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Button {
+                HapticManager.shared.tap()
+                onClose()
+            } label: {
+                Text(loc("common.done"))
+                    .font(.system(.callout, weight: .semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .padding(.horizontal, 16)
+                    .frame(height: 34)
+                    .background(AppTheme.cardMid, in: Capsule())
+                    // The pill is 34 high; the tap reaches the bar's 44.
+                    .frame(height: WalletDeckLayout.barHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(ScaleButtonStyle())
+        }
     }
 }
 
