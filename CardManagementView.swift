@@ -189,18 +189,91 @@ struct CardListView: View {
     @State private var showTransfer        = false
     @State private var showPaywall = false
     @State private var pm = PremiumManager.shared
-    /// The card pulled out of the pocket, shown in its sheet.
-    @State private var openCard: BankCard? = nil
     @State private var deletingCard: BankCard? = nil
+    /// The card pulled out of its pocket, at the front of the pocket's other
+    /// cards, with its panel under it (WalletDeck.swift).
+    @State private var deck: WalletDeck? = nil
+    /// Where the pocket's cards are on the page, for the deck to start from.
+    @State private var geometry = WalletGeometry()
+    // The deck's motion, each 0 or 1 and animated (WalletDeckOverlay).
+    @State private var deckProgress: CGFloat = 0
+    @State private var deckLift: CGFloat = 0
+    @State private var deckPanel: CGFloat = 0
+    @State private var deckBackdrop: CGFloat = 0
+    @State private var deckFace: CGFloat = 0
+    @State private var deckFront = false
+    @State private var deckClosing = false
+    @State private var panelDrag: CGFloat = 0
+    /// How far a pull past the top of the page spreads the pocket's cards.
+    @State private var stretch: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showEMoney = false
     /// The "tap a card" line under the pocket stays until a card is opened.
     @AppStorage("wallet_card_opened") private var openedACard = false
 
-    /// Closes the card's sheet, then runs `go`: edit and delete open sheets
-    /// of their own, which cannot rise while the card's is still up.
-    private func afterClosingCard(_ go: @escaping () -> Void) {
-        openCard = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: go)
+    /// Pulls a card out of its pocket: it lifts from its slot, then comes to
+    /// the front at the top of the page while the pocket's other cards close
+    /// up behind it, and its panel rises under it.
+    private func openDeck(_ card: BankCard) {
+        guard deck == nil else { return }
+        HapticManager.shared.tap()
+        openedACard = true
+        let kind = WalletPocketKind.of(card)
+        let cards = WalletPocketKind.groups(vm.cards).first { $0.kind == kind }?.cards ?? [card]
+        let measured = geometry.cards[card.id] != nil
+        deckProgress = 0; deckLift = 0; deckPanel = 0; deckBackdrop = 0; deckFace = 0
+        deckFront = false; deckClosing = false; panelDrag = 0
+        deck = WalletDeck(kind: kind, cards: cards, selected: card,
+                          frames: geometry.cards, face: geometry.faces[kind])
+        // One pass with the deck drawn where the pocket's cards are, then
+        // the motion from there.
+        DispatchQueue.main.async {
+            guard !reduceMotion, measured else {
+                // The lift goes with the rest, so the card moves straight to
+                // its place without first rising from its slot.
+                deckFront = true
+                withAnimation(.easeInOut(duration: 0.22)) {
+                    deckProgress = 1; deckLift = 1; deckPanel = 1; deckBackdrop = 1; deckFace = 1
+                }
+                return
+            }
+            withAnimation(.easeOut(duration: 0.12)) {
+                deckLift = 1
+            } completion: {
+                deckFront = true
+                withAnimation(WalletDeckLayout.open) { deckProgress = 1 }
+                withAnimation(WalletDeckLayout.open.delay(0.1)) { deckPanel = 1 }
+                withAnimation(.easeOut(duration: 0.3)) { deckBackdrop = 1 }
+                withAnimation(.easeInOut(duration: 0.25).delay(0.08)) { deckFace = 1 }
+            }
+        }
+    }
+
+    /// Puts the card back: its panel drops, the cards spread back into the
+    /// pocket with a little bounce and the card slides into its slot. Then
+    /// runs `then`, for edit and delete, whose sheets open once it is back.
+    private func closeDeck(then: (() -> Void)? = nil) {
+        guard deck != nil, deckProgress == 1, !deckClosing else { return }
+        deckClosing = true
+        HapticManager.shared.select()
+        let plain = reduceMotion
+        withAnimation(.easeIn(duration: 0.2)) { deckPanel = 0; panelDrag = 0 }
+        withAnimation(.easeInOut(duration: 0.22)) { deckFace = 0 }
+        withAnimation(.easeInOut(duration: 0.3).delay(plain ? 0 : 0.08)) { deckBackdrop = 0 }
+        if !plain {
+            // Behind the cards in front of it again as it nears its slot,
+            // so it slides into the pocket rather than over it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) { deckFront = false }
+        }
+        withAnimation(plain ? .easeInOut(duration: 0.22) : WalletDeckLayout.close,
+                      completionCriteria: .logicallyComplete) {
+            deckProgress = 0; deckLift = 0
+        } completion: {
+            deck = nil
+            deckFront = false
+            deckClosing = false
+            then?()
+        }
     }
 
     /// Same cascade CardDetailRow used to perform. A card's salary schedules,
@@ -329,10 +402,10 @@ struct CardListView: View {
                     // opens it. The pockets pad themselves, so a swipe runs
                     // edge to edge.
                     if !vm.cards.isEmpty {
-                        WalletPockets(cards: vm.cards) { card in
-                            HapticManager.shared.tap()
-                            openedACard = true
-                            openCard = card
+                        WalletPockets(cards: vm.cards, stretch: stretch,
+                                      hiddenIDs: Set(deck?.cards.map(\.id) ?? []),
+                                      geometry: geometry) { card in
+                            openDeck(card)
                         }
                         .padding(.top, 18)
                         if !openedACard {
@@ -364,6 +437,13 @@ struct CardListView: View {
                 // the column would otherwise stretch to the panel.
                 .phoneWidthCapped()
                 .containerRelativeFrame(.horizontal)
+            }
+            // Pulled down past its top, the page stretches the pocket: the
+            // cards spread with the pull, and close up as it springs back.
+            .onScrollGeometryChange(for: CGFloat.self) { geo in
+                max(0, -(geo.contentOffset.y + geo.contentInsets.top))
+            } action: { _, pull in
+                stretch = reduceMotion ? 0 : WalletDeckLayout.stretch(fromPull: pull)
             }
 
             // Empty state
@@ -404,6 +484,24 @@ struct CardListView: View {
                 }
             }
         }
+        .overlay {
+            if let deck {
+                WalletDeckOverlay(deck: deck, progress: deckProgress, lift: deckLift, panel: deckPanel,
+                                  backdrop: deckBackdrop, face: deckFace, front: deckFront,
+                                  panelDrag: $panelDrag,
+                                  onClose: { closeDeck() },
+                                  onEdit: { closeDeck { editingCard = deck.selected } },
+                                  onDelete: { closeDeck { deletingCard = deck.selected } })
+            }
+        }
+        .coordinateSpace(.named(WalletGeometry.space))
+        // Leaving the page puts the card back at once, so the Wallet isn't
+        // found with a card out on return.
+        .onDisappear {
+            deck = nil
+            deckProgress = 0; deckLift = 0; deckPanel = 0; deckBackdrop = 0; deckFace = 0
+            deckFront = false; deckClosing = false; panelDrag = 0
+        }
         .sheet(isPresented: $showEMoney) {
             EMoneySheet()
                 .presentationDetents([.large])
@@ -413,15 +511,6 @@ struct CardListView: View {
         }
         .sheet(isPresented: $showAddCard) {
             CardFormSheet(vm: vm, editCard: nil)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(AppTheme.bg)
-                .preferredColorScheme(appColorScheme())
-        }
-        .sheet(item: $openCard) { card in
-            WalletCardSheet(card: card,
-                            onEdit: { afterClosingCard { editingCard = card } },
-                            onDelete: { afterClosingCard { deletingCard = card } })
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(AppTheme.bg)
