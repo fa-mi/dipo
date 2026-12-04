@@ -119,6 +119,12 @@ struct HomeView: View {
     /// Flagged money in this period, added to the flow card's budget.
     @State private var flowExtra: Double = 0
     @State private var showAllAttention = false
+    /// The ladder read from the records, for the standing card under the
+    /// period card (MoneyRunway.swift). Refreshed on save, like net worth.
+    @State private var standing: LadderResult? = nil
+    /// What paying every credit card off today would take, in the preferred
+    /// currency: taken off the cash before counting the days it lasts.
+    @State private var cardBillsNow: Double = 0
     @State private var headerAppeared    = false
     @State private var contentAppeared   = false
     // Memoized Smart-Budget analyses. Each engine iterates ALL transactions
@@ -152,6 +158,21 @@ struct HomeView: View {
                                    debts: activeDebts, installments: installments,
                                    currency: CurrencyManager.shared.preferredCurrency)
         if parts != worth { worth = parts }
+    }
+
+    /// The ladder and the credit cards' bills, for the standing card.
+    private func recomputeStanding() {
+        let currency = CurrencyManager.shared.preferredCurrency
+        let ladder = FinancialLadder.evaluate(.gather(cards: queriedCards, debts: activeDebts,
+                                                      holdings: investmentHoldings, goals: activeGoals,
+                                                      salaries: salarySchedules, currency: currency,
+                                                      installments: installments))
+        let bills = queriedCards.filter(\.isCreditCard).reduce(0.0) {
+            $0 + CurrencyManager.shared.convert($1.bill(installments).bill,
+                                                from: $1.resolvedCurrency, to: currency)
+        }
+        if ladder != standing { standing = ladder }
+        if bills != cardBillsNow { cardBillsNow = bills }
     }
 
     // Transactions for the currently selected card only
@@ -507,6 +528,7 @@ struct HomeView: View {
                                 homeHeader
                                 moneyTop
                                 flowCard
+                                standingCard
                                 netWorthCard
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
@@ -533,6 +555,7 @@ struct HomeView: View {
                             } else {
                                 attentionCards
                                 if !pageIsShort { flowCard }
+                                standingCard
                                 netWorthCard
                                 filterBar
                                 transactionsCard
@@ -589,7 +612,7 @@ struct HomeView: View {
         // Recompute memoized insights only when their inputs actually change —
         // not on every render. Keeps Home smooth as transactions pile up.
         .onChange(of: totalTxCount)            { _, _ in recomputeHomeInsights(); recomputeMonthFlow() }
-        .onStoreChange(perform: recomputeNetWorth)
+        .onStoreChange { recomputeNetWorth(); recomputeStanding() }
         // Editing an existing amount changes no COUNT, so the tx-count trigger
         // above misses it — the card face would move while income/expense sat
         // on a stale figure. The balance is already computed each body pass, so
@@ -801,6 +824,28 @@ struct HomeView: View {
             .opacity(contentAppeared ? 1 : 0)
             .offset(y: contentAppeared ? 0 : 18)
             .animation(AppMotion.appear, value: contentAppeared)
+    }
+
+    /// How long the money lasts at the usual spending, and the step on the
+    /// ladder; opens the ladder (MoneyRunway.swift).
+    @ViewBuilder
+    private var standingCard: some View {
+        if let ladder = standing {
+            let reading = MoneyRunway.read(cash: ladder.inputs.cash, cardBills: cardBillsNow,
+                                           monthlySpending: ladder.inputs.monthlyConsumption)
+            let toPayday = nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }
+            HomeStandingCard(runway: reading,
+                             payday: reading.flatMap { MoneyRunway.payday($0, daysToPayday: toPayday) },
+                             ladder: ladder,
+                             currency: CurrencyManager.shared.preferredCurrency,
+                             hidden: hideAll,
+                             onOpen: { vm.open(PlanRoute.ladder) })
+                .padding(.horizontal, 22)
+                .padding(.top, 12)
+                .opacity(contentAppeared ? 1 : 0)
+                .offset(y: contentAppeared ? 0 : 18)
+                .animation(AppMotion.appear, value: contentAppeared)
+        }
     }
 
     @ViewBuilder
