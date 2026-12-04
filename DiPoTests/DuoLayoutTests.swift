@@ -57,15 +57,18 @@ final class DuoLayoutTests: XCTestCase {
         XCTAssertFalse(EnvironmentValues().pageIsShort)
     }
 
-    /// On a short page the period card comes straight after the cards, and
-    /// only once.
-    func testHomePutsThePeriodCardUnderTheCardsOnAShortPage() throws {
+    /// The period card comes straight after the cards, in both layouts and
+    /// on every page, and once in each. (It used to move up only on a short
+    /// page; since the picture, streak and missions went above the money,
+    /// the two sit together everywhere.)
+    func testHomePutsThePeriodCardUnderTheCards() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let home = try String(contentsOf: root.appendingPathComponent("HomeView.swift"), encoding: .utf8)
         let lines = home.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-        let cards = try XCTUnwrap(lines.firstIndex(of: "if hasCards { moneyTop }"))
-        XCTAssertEqual(lines[cards + 1], "if hasCards && pageIsShort { flowCard }")
-        XCTAssertTrue(home.contains("if !pageIsShort { flowCard }"))
+        let cards = lines.indices.filter { lines[$0] == "moneyTop" }
+        XCTAssertEqual(cards.count, 2, "one column and two columns")
+        for i in cards { XCTAssertEqual(lines[i + 1], "flowCard") }
+        XCTAssertEqual(lines.filter { $0 == "flowCard" }.count, 2)
         let tabs = try String(contentsOf: root.appendingPathComponent("MainTabView.swift"), encoding: .utf8)
         XCTAssertTrue(tabs.contains(".environment(\\.pageIsShort, AppLayout.isShortPage(pageHeight))"))
     }

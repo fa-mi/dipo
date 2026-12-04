@@ -80,6 +80,7 @@ struct EMoneySheet: View {
                 case .read(let read, let tag):
                     HapticManager.shared.success()
                     readAt = .now
+                    HomeMissions.noteEMoneyRead()   // Home's mission is done for today
                     asNew = false
                     chosen = initialCard(for: read)
                     picked = chosen.map { startingPicks(read, $0) } ?? []
