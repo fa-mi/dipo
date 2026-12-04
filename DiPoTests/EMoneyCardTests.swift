@@ -224,6 +224,111 @@ final class EMoneyCardTests: XCTestCase {
         XCTAssertNil(read)
     }
 
+    /// A DESFire card that remembers which application is selected, as a
+    /// Brizzi does: the same ReadRecords answers differently in each.
+    @MainActor
+    private final class DesfireCard: APDUChannel {
+        /// Per application (its three AID bytes in hex), command prefix to answer.
+        let apps: [String: [(String, String)]]
+        var current = ""
+        var sent: [String] = []
+        init(_ apps: [String: [(String, String)]]) { self.apps = apps }
+
+        func send(_ apdu: APDU) async throws -> APDUResponse {
+            let cmd = EMoneyCardReader.hex(apdu.bytes)
+            sent.append(cmd)
+            var answer = "6A82"
+            if apdu.cla == 0x90, apdu.ins == 0x5A {
+                let aid = EMoneyCardReader.hex(apdu.data)
+                if apps[aid] != nil { current = aid; answer = "9100" } else { answer = "91A0" }
+            } else if apdu.cla == 0x90 {
+                answer = apps[current]?.first { cmd.hasPrefix($0.0) }?.1 ?? "919D"
+            }
+            let bytes = ScriptedCard.bytes(answer)
+            return APDUResponse(data: Array(bytes.dropLast(2)), sw1: bytes[bytes.count - 2], sw2: bytes[bytes.count - 1])
+        }
+    }
+
+    /// The layout tapMoney reads: the date first, then the time, both BCD,
+    /// and the balance the entry left at bytes 26 to 29.
+    private func brizziRecord(_ date: Date, amount: Int, topUp: Bool, after: Int) -> String {
+        let c = EMoneyCardReader.wib.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        func bcd(_ v: Int) -> UInt8 { UInt8((v / 10) << 4 | (v % 10)) }
+        var rec = [UInt8](repeating: 0, count: 32)
+        rec[16] = bcd(c.day!); rec[17] = bcd(c.month!); rec[18] = bcd(c.year! - 2000)
+        rec[19] = bcd(c.hour!); rec[20] = bcd(c.minute!); rec[21] = bcd(c.second!)
+        rec[22] = topUp ? 0xEC : 0xEB
+        rec[23] = UInt8(amount & 0xFF); rec[24] = UInt8(amount >> 8 & 0xFF); rec[25] = UInt8(amount >> 16 & 0xFF)
+        for i in 0..<4 { rec[26 + i] = UInt8(after >> (8 * i) & 0xFF) }
+        return EMoneyCardReader.hex(rec)
+    }
+
+    /// The card from the report: application 000001 answers, its value file
+    /// refuses to be read without BRI's key (91 9D), and the log is in
+    /// application 000002. The balance comes from the newest entry.
+    func testABrizziThatLocksItsValueGivesTheBalanceItsLogLeft() async {
+        let card = DesfireCard([
+            "010000": [("906C", "919D"), ("90BB", "919D")],
+            "020000": [("90BB00000701",
+                        brizziRecord(wib(2026, 12, 2, 12, 30), amount: 15_000, topUp: false, after: 85_000)
+                        + brizziRecord(wib(2026, 11, 28, 10), amount: 100_000, topUp: true, after: 100_000)
+                        + "9100")],
+        ])
+        let (read, _) = await EMoneyCardReader.read(card, first: .brizzi, now: now)
+        XCTAssertEqual(read?.issuer, .brizzi)
+        XCTAssertEqual(read?.balance, 85_000)
+        XCTAssertEqual(read?.history.map(\.amount), [15_000, 100_000])
+        XCTAssertEqual(read?.history.map(\.kind), [.payment, .topUp])
+        XCTAssertEqual(read?.history.first?.date, wib(2026, 12, 2, 12, 30))
+        // Read-only: it selected, read and asked, and never authenticated.
+        XCTAssertFalse(card.sent.contains { $0.hasPrefix("900A") || $0.hasPrefix("901A") || $0.hasPrefix("90AA") })
+    }
+
+    /// Entries whose balances don't follow from one another are not a
+    /// balance: the entries are still shown, the balance is left unknown.
+    func testALogThatContradictsItselfGivesNoBalance() async {
+        let card = DesfireCard([
+            "010000": [("90BB00000701",
+                        brizziRecord(wib(2026, 12, 2, 12), amount: 15_000, topUp: false, after: 700_000)
+                        + brizziRecord(wib(2026, 11, 28, 10), amount: 100_000, topUp: true, after: 100_000)
+                        + "9100")],
+        ])
+        let (read, _) = await EMoneyCardReader.read(card, first: .brizzi, now: now)
+        XCTAssertEqual(read?.issuer, .brizzi)
+        XCTAssertNil(read?.balance)
+        XCTAssertEqual(read?.history.count, 2)
+    }
+
+    /// A card that keeps its application as 000016 is read the same way.
+    func testTheOtherBrizziApplication() async {
+        let card = DesfireCard([
+            "160000": [("906C0000010000", le(42_000, 4) + "9100")],
+        ])
+        let (read, _) = await EMoneyCardReader.read(card, first: .brizzi, now: now)
+        XCTAssertEqual(read?.balance, 42_000)
+    }
+
+    /// Time first in plain bytes (10:11:12 on 2 December 2026) also reads as
+    /// a date first (10 November 2012, 02:12:26). The reading that dates the
+    /// entry nearer today wins.
+    func testAnAmbiguousDateTakesTheRecentReading() {
+        var rec = [UInt8](repeating: 0, count: 32)
+        rec[16] = 10; rec[17] = 11; rec[18] = 12
+        rec[19] = 2; rec[20] = 12; rec[21] = 26
+        rec[22] = 0xEB; rec[23] = 0x98; rec[24] = 0x3A
+        let records = EMoneyCardReader.brizziRecords(rec, now: now)
+        XCTAssertEqual(records.first?.entry.date, wib(2026, 12, 2, 10, 11, 12))
+        XCTAssertEqual(records.first?.entry.amount, 15_000)
+    }
+
+    /// The number is kept only when it reads as sixteen digits of a Brizzi.
+    func testTheBrizziNumber() {
+        XCTAssertEqual(EMoneyCardReader.brizziNumber([0x60, 0x13, 0x50, 0x00, 0x00, 0x00, 0x12, 0x34]),
+                       "6013500000001234")
+        XCTAssertNil(EMoneyCardReader.brizziNumber([0x12, 0x34, 0x56, 0x78, 0x90, 0x12, 0x34, 0x56]))
+        XCTAssertNil(EMoneyCardReader.brizziNumber([0x60, 0x13, 0xAB, 0x00, 0x00, 0x00, 0x12, 0x34]))
+    }
+
     // MARK: JakCard
 
     func testJakCardBalance() async {
