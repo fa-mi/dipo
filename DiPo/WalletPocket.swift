@@ -8,8 +8,10 @@ import SwiftUI
 // printed on the pocket itself, so the total has a place of its own rather than
 // riding on one card's face.
 //
-// Tapping a card pulls it out: its whole face, what can be done with it, and
-// its latest entries, in a sheet (`WalletCardSheet`).
+// Tapping a card pulls it out: it comes to the front of its pocket's cards at
+// the top of the page, with what can be done with it and its latest entries on
+// a panel under it (`WalletDeck.swift`). Pulling the Wallet page down past its
+// top stretches the pocket: its cards spread with the pull and close up again.
 //
 // There are two pockets, swiped between: one for conventional banks, one for
 // digital banks and e-wallets (`WalletPockets`). The pocket is dark leather in
@@ -67,6 +69,12 @@ struct WalletPocketGroup: Identifiable {
 /// the other held five.
 struct WalletPockets: View {
     let cards: [BankCard]
+    /// How far a pull past the top of the page spreads the cards.
+    var stretch: CGFloat = 0
+    /// Cards drawn elsewhere for now: out of the pocket, in the deck.
+    var hiddenIDs: Set<UUID> = []
+    /// Where the cards and the pocket's face are, for the deck to start from.
+    var geometry: WalletGeometry? = nil
     var onOpen: (BankCard) -> Void
 
     /// The pocket in front. Nil until the first swipe or tap: the first one.
@@ -108,7 +116,8 @@ struct WalletPockets: View {
                 // Top-aligned, right under the names.
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(groups) { group in
-                        WalletPocket(cards: group.cards, onOpen: onOpen)
+                        WalletPocket(cards: group.cards, kind: group.kind, stretch: stretch,
+                                     hiddenIDs: hiddenIDs, geometry: geometry, onOpen: onOpen)
                             .padding(.horizontal, 22)
                             .containerRelativeFrame(.horizontal)
                             .scrollTransition(.interactive, axis: .horizontal) { content, phase in
@@ -136,7 +145,8 @@ struct WalletPockets: View {
             .scrollTargetBehavior(.paging)
             .scrollIndicators(.hidden)
             .scrollPosition(id: $shown)
-            .scrollDisabled(groups.count < 2)
+            // Still while a card is out: the deck starts from this pocket.
+            .scrollDisabled(groups.count < 2 || !hiddenIDs.isEmpty)
             .padding(.top, -Self.shadowRoom.top)
             .padding(.bottom, -Self.shadowRoom.bottom)
         }
@@ -181,6 +191,10 @@ struct WalletPockets: View {
 
 struct WalletPocket: View {
     let cards: [BankCard]
+    var kind: WalletPocketKind = .conventional
+    var stretch: CGFloat = 0
+    var hiddenIDs: Set<UUID> = []
+    var geometry: WalletGeometry? = nil
     var onOpen: (BankCard) -> Void
 
     /// How much of each card shows above the next one. Scaled with the text
@@ -199,7 +213,11 @@ struct WalletPocket: View {
     /// How far the cards sink into a pocket that is sliding away.
     static let sink: CGFloat = 26
 
-    private var stackHeight: CGFloat { CGFloat(max(cards.count - 1, 0)) * strip + front }
+    /// A pull spreads the cards and pushes the pocket's face down with them,
+    /// so the stack is taller by the whole stretch (none for one card).
+    private var stackHeight: CGFloat {
+        CGFloat(max(cards.count - 1, 0)) * strip + front + (cards.count > 1 ? stretch : 0)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -212,7 +230,16 @@ struct WalletPocket: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .buttonStyle(.plain)
-                    .offset(y: CGFloat(i) * strip)
+                    // Where the deck picks it up from, if it is opened.
+                    // Measured inside the offset, which moves it without
+                    // moving its layout: outside, it would read its slot as
+                    // the top of the stack.
+                    .onGeometryChange(for: CGRect.self) { proxy in
+                        proxy.frame(in: .named(WalletGeometry.space))
+                    } action: { geometry?.cards[card.id] = $0 }
+                    .offset(y: CGFloat(i) * strip
+                            + WalletDeckLayout.stretchOffset(of: i, count: cards.count, stretch: stretch))
+                    .opacity(hiddenIDs.contains(card.id) ? 0 : 1)
                     .zIndex(Double(i))
                 }
             }
@@ -228,6 +255,9 @@ struct WalletPocket: View {
             .mask { Rectangle().padding(.horizontal, -24).padding(.top, -24) }
 
             WalletPocketFace(totals: Self.totals(of: cards, preferred: CurrencyManager.shared.preferredCurrency))
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    proxy.frame(in: .named(WalletGeometry.space))
+                } action: { geometry?.faces[kind] = $0 }
                 .padding(.top, -Self.dip)
         }
         // The lining, behind the cards from just under the first one's name
@@ -498,252 +528,5 @@ enum WalletCardFace {
             }
         }
         .foregroundStyle(.white)
-    }
-}
-
-// MARK: - A card, pulled out
-
-/// One card out of the pocket: its whole face, what can be done with it, and
-/// its latest entries.
-struct WalletCardSheet: View {
-    @Bindable var card: BankCard
-    var onEdit: () -> Void
-    var onDelete: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var sb = SmartBudgetManager.shared
-    @State private var showMatchBalance = false
-    @State private var showEMoney = false
-
-    /// Entries on the sheet's page.
-    static let entries = 5
-
-    private var network: CardNetwork { CardNetwork.detect(from: card.cardNumber) }
-    private var isMain: Bool { WalletCardFace.isMain(card, sb) }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    face
-                    actions.padding(.top, 18)
-                    page.padding(.top, 22)
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 4)
-                .padding(.bottom, 32)
-                .containerRelativeFrame(.horizontal)
-            }
-            .background(AppTheme.bg)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.bg, for: .navigationBar)
-            .doneToolbar { dismiss() }
-        }
-        .sheet(isPresented: $showMatchBalance) {
-            MatchBalanceSheet(card: card)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(AppTheme.bg)
-                .preferredColorScheme(appColorScheme())
-        }
-        .sheet(isPresented: $showEMoney) {
-            EMoneySheet(target: card)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(AppTheme.bg)
-                .preferredColorScheme(appColorScheme())
-        }
-    }
-
-    // MARK: The face
-
-    private var face: some View {
-        ZStack(alignment: .topLeading) {
-            WalletCardFace.gradient(for: card)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
-                    WalletCardFace.header(card, isMain: isMain, figures: false)
-                    if !card.isDigitalWallet && network != .unknown {
-                        CardNetworkLogo(network: network)
-                            .scaleEffect(0.9, anchor: .topTrailing)
-                            .accessibilityLabel(network.name)
-                    }
-                }
-                Spacer(minLength: 8)
-                Text(WalletCardFace.amountLabel(card))
-                    .font(.system(.footnote))
-                    .foregroundStyle(.white.opacity(0.78))
-                Text(WalletCardFace.amount(card))
-                    .font(.system(.title, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                    .padding(.top, 1)
-                if card.isCreditCard && card.creditLimit > 0 && !card.isHidden { limitBar.padding(.top, 10) }
-            }
-            .padding(16)
-        }
-        .aspectRatio(WalletPocketCard.aspect, contentMode: .fit)
-        .clipShape(WalletCardFace.shape)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// How much of the limit is used: the figure a credit card's bill means
-    /// nothing without. Past 70% it turns red, the instalment simulator's rule.
-    private var limitBar: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.25))
-                    Capsule().fill(card.creditUtilization > 0.7 ? AppTheme.red : .white)
-                        .frame(width: g.size.width * card.creditUtilization)
-                }
-            }
-            .frame(height: 6)
-            Text(String(format: loc("wallet.limit_share"),
-                        Int((card.creditUtilization * 100).rounded()),
-                        CurrencyManager.shared.formatted(card.creditLimit, currency: card.resolvedCurrency)))
-                .font(.system(.caption))
-                .foregroundStyle(.white.opacity(0.85))
-                .lineLimit(1).minimumScaleFactor(0.8)
-        }
-    }
-
-    // MARK: What can be done with it
-
-    private var actions: some View {
-        HStack(alignment: .top, spacing: 0) {
-            // The star and the match are a cash account's: a credit card's
-            // figure is a bill, not a balance to read off a bank app.
-            if !card.isCreditCard {
-                if isMain {
-                    // A status, not a button: there is nothing left to decide.
-                    actionLabel("star.fill", loc("main.badge"), tint: AppTheme.accent)
-                        .accessibilityLabel(loc("main.is_main"))
-                } else {
-                    Button {
-                        HapticManager.shared.success()
-                        withAnimation(AppMotion.move) { MainCard.set(card) }
-                    } label: {
-                        actionLabel("star", loc("wallet.act_main"))
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .accessibilityLabel(loc("main.make_main"))
-                }
-                Button {
-                    HapticManager.shared.tap()
-                    showMatchBalance = true
-                } label: {
-                    actionLabel("equal.circle", loc("wallet.act_match"))
-                }
-                .buttonStyle(ScaleButtonStyle())
-                .accessibilityLabel(loc("match.title"))
-            }
-            // An e-money card is read off the card itself, by holding it to
-            // the phone: its balance and what was paid with it.
-            if EMoneyIssuer.of(card) != nil, EMoneyScanner.isAvailable {
-                Button {
-                    HapticManager.shared.tap()
-                    showEMoney = true
-                } label: {
-                    actionLabel("wave.3.right", loc("emoney.act_read"))
-                }
-                .buttonStyle(ScaleButtonStyle())
-            }
-            Button {
-                HapticManager.shared.tap()
-                onEdit()
-            } label: {
-                actionLabel("pencil", loc("common.edit"))
-            }
-            .buttonStyle(ScaleButtonStyle())
-            Button {
-                HapticManager.shared.warning()
-                onDelete()
-            } label: {
-                actionLabel("trash", loc("common.delete"), tint: AppTheme.red, label: AppTheme.red)
-            }
-            .buttonStyle(ScaleButtonStyle())
-        }
-    }
-
-    /// A glyph over its name, and nothing behind them: the row is the
-    /// card's toolbar, not four more things to look at.
-    private func actionLabel(_ icon: String, _ title: String, tint: Color = AppTheme.textPrimary,
-                             label: Color = AppTheme.textSecondary) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(.title3))
-                .foregroundStyle(tint)
-                .frame(height: 28)
-            Text(title)
-                .font(.system(.caption))
-                .foregroundStyle(label)
-                .lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
-    }
-
-    // MARK: The page
-
-    private var page: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(loc("wallet.recent"))
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(AppTheme.textPrimary)
-            if card.isHidden {
-                note(loc("wallet.recent_hidden"))
-            } else {
-                let rows = WalletCard.latest(card.transactions, limit: Self.entries)
-                if rows.isEmpty {
-                    note(loc("wallet.no_recent"))
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { i, tx in
-                            if i > 0 { Rectangle().fill(AppTheme.cardMid).frame(height: 1) }
-                            entry(tx)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-                }
-            }
-        }
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .font(.system(.footnote))
-            .foregroundStyle(AppTheme.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-    }
-
-    /// One line of the page: what, when, and how much in or out.
-    private func entry(_ tx: TxRecord) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(tx.name)
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(1)
-                Text(WalletCard.dayLabel(tx.date))
-                    .font(.system(.caption))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Text(WalletCard.amountText(tx, cardCurrency: card.resolvedCurrency))
-                .font(.system(.subheadline, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(tx.amount >= 0 ? AppTheme.green : AppTheme.textPrimary)
-                .lineLimit(1).fixedSize()
-        }
-        .padding(.vertical, 11)
-        .accessibilityElement(children: .combine)
     }
 }
