@@ -92,6 +92,27 @@ enum WalletDeckLayout {
     static let close = Animation.spring(response: 0.46, dampingFraction: 0.62)
 }
 
+/// Reads how far a scroll view is pulled down past its top. Scroll geometry
+/// is iOS 18's; on an older iOS nothing is read and the pocket doesn't
+/// stretch, which it does without. The app targets iOS 26, but the iOS 17
+/// probe in CI keeps older phones possible.
+struct WalletPullReader: ViewModifier {
+    var onPull: (CGFloat) -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self) { geo in
+                max(0, -(geo.contentOffset.y + geo.contentInsets.top))
+            } action: { _, pull in
+                onPull(pull)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 // MARK: - The deck over the Wallet page
 
 struct WalletDeckOverlay: View {

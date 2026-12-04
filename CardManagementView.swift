@@ -440,11 +440,9 @@ struct CardListView: View {
             }
             // Pulled down past its top, the page stretches the pocket: the
             // cards spread with the pull, and close up as it springs back.
-            .onScrollGeometryChange(for: CGFloat.self) { geo in
-                max(0, -(geo.contentOffset.y + geo.contentInsets.top))
-            } action: { _, pull in
+            .modifier(WalletPullReader { pull in
                 stretch = reduceMotion ? 0 : WalletDeckLayout.stretch(fromPull: pull)
-            }
+            })
 
             // Empty state
             if vm.cards.isEmpty {
