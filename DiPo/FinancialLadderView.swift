@@ -106,7 +106,8 @@ struct FinancialLadderCard: View {
 }
 
 /// Five segments, one per rung: filled when done, part-filled by progress.
-private struct LadderSegments: View {
+/// Also on Home's standing card (MoneyRunway.swift).
+struct LadderSegments: View {
     let result: LadderResult
     var body: some View {
         HStack(spacing: 4) {
