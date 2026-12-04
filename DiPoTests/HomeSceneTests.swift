@@ -237,10 +237,52 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertTrue(plan.contains("vm.planPath.append(PlanRoute.ladder)"), "Plan still opens the ladder")
     }
 
+    // MARK: The first screen
+
+    private func file(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// The money comes straight after the picture (and the one attention
+    /// slot). In build 189 the streak and the missions were two cards above
+    /// it, so the first screen held no money at all. They open from the
+    /// flame now, and neither layout lists them on the page.
+    func testTheMoneyComesFirst() throws {
+        let home = try file("HomeView.swift")
+        let phone = home.components(separatedBy: "homeScene\n").dropFirst().first?
+            .components(separatedBy: "Spacer(minLength: 120)").first ?? ""
+        let order = ["attentionCards", "moneyTop", "flowCard", "standingCard", "transactionsCard"]
+        let at = order.map { phone.range(of: $0)?.lowerBound }
+        XCTAssertFalse(at.contains(nil), "the phone column lists \(order)")
+        XCTAssertEqual(at.compactMap { $0 }, at.compactMap { $0 }.sorted(), "in this order")
+        XCTAssertFalse(home.contains("StreakCard("), "the streak's week is in the flame's sheet")
+        XCTAssertFalse(home.contains("MissionsCard("), "the missions are in the flame's sheet")
+        XCTAssertTrue(home.contains("TodaySheet(days: homeDays, missions: homeMissions"))
+        // With the missions off the page, DiPo says the bill on it again.
+        XCTAssertTrue(home.contains("bill: dipoBill,"))
+    }
+
+    /// The flame is a button that opens the sheet, its figure is never cut
+    /// short ("🔥 …" in build 189), and it greys until today is accounted for.
+    func testTheFlameOpensTodayAndShowsItsFigure() throws {
+        let header = try file("DiPo/HomeCards.swift")
+        XCTAssertTrue(header.contains("onStreak()"))
+        XCTAssertTrue(header.contains(".fixedSize()"))
+        XCTAssertTrue(header.contains(".grayscale(todayDone ? 0 : 1)"))
+        XCTAssertTrue(header.contains(".layoutPriority(1)"))
+    }
+
+    /// The night's tree showed only its dark trunk (the crown is the hill's
+    /// own colour), a black bar under DiPo's bubble. The picture has no tree.
+    func testTheSceneHasNoTree() throws {
+        XCTAssertFalse(try file("DiPo/HomeScene.swift").contains("tree("))
+    }
+
     // MARK: Words
 
     func testEveryNewStringIsInBothLanguages() {
-        let keys = ["streak.title", "streak.days", "streak.day_one", "streak.a11y", "streak.a11y_week",
+        let keys = ["streak.title", "streak.days", "streak.day_one", "streak.a11y", "streak.a11y_week", "streak.a11y_open",
                     "mission.title", "mission.sub", "mission.progress", "mission.log", "mission.log_start",
                     "mission.log_keep", "mission.log_kept", "mission.bill", "mission.due_today",
                     "mission.due_tomorrow", "mission.due_in", "mission.emoney", "mission.emoney_how",

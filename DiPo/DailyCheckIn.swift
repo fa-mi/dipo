@@ -133,7 +133,7 @@ struct DiPoHomeSection: View {
     var awake = true
     /// In the scene: how tall he stands; smaller on a short page.
     var figure: CGFloat = 132
-    /// The days as Home's streak card and missions need them, handed up
+    /// The days as the flame, its sheet and the missions need them, handed up
     /// whenever they change, so the ledger is read here only.
     var onDays: ((HomeDays) -> Void)? = nil
 
@@ -207,7 +207,7 @@ struct DiPoHomeSection: View {
         }
     }
 
-    /// The days for the streak card and missions. Worked out from one read
+    /// The days for the flame, its sheet and the missions. Worked out from one read
     /// of the ledger.
     private var days: HomeDays {
         _ = refreshedAt   // the day may have changed while the app slept
@@ -219,8 +219,8 @@ struct DiPoHomeSection: View {
     }
 
     private var nudges: [DiPoNudge] {
-        // On the scene the streak has its own card and a pill in the header,
-        // so he doesn't open with it as well.
+        // On the scene the streak is the flame in the header, so he doesn't
+        // open with it as well.
         DiPoNudge.all(unread: unread, checkIn: asking,
                       streak: greeting && style == .row ? streak : 0,
                       bill: bill, daysToPayday: daysToPayday, payDate: payDate,

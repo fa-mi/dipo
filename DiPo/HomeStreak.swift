@@ -166,3 +166,31 @@ private struct StreakDot: View {
             .foregroundStyle(ink)
     }
 }
+
+// MARK: - The flame's sheet
+
+/// The streak's week and today's missions, opened from the flame in Home's
+/// header. They were two cards above the money (builds 188 and 189) and
+/// filled the first screen; the flame already says the streak, so the rest
+/// waits behind it, as a streak app keeps its calendar behind its flame
+/// (.mock/home-calm.html).
+struct TodaySheet: View {
+    let days: HomeDays
+    let missions: [HomeMission]
+    var onOpen: (HomeMission.Kind) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                StreakCard(days: days)
+                if !missions.isEmpty {
+                    MissionsCard(missions: missions, onOpen: onOpen)
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 24)
+            .padding(.bottom, 30)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+}
