@@ -12,9 +12,11 @@ import SwiftUI
 // the web open on one picture. It is that ground in both themes, as a card
 // face is: a pale field in light mode was the one place the two disagreed.
 //
-// One surface only: the Statistics hero, the screen's focal point. Anything
-// that carries a figure stays a flat colour — a bar or a tile reads faster
-// flat, and when every card glows none of them stands out.
+// One surface inside the app: the Statistics hero, the screen's focal point.
+// Anything that carries a figure stays a flat colour — a bar or a tile reads
+// faster flat, and when every card glows none of them stands out. Before the
+// app, the splash and the welcome open on the same field (WelcomeHero.swift):
+// they carry no figure, and they are the first picture of DiPo.
 //
 // Static, where the web's drifts. A field that moves keeps the GPU awake for
 // as long as the screen is open, on phones that are mostly not new ones.
