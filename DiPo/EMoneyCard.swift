@@ -178,6 +178,9 @@ struct EMoneyRead: Equatable {
     var history: [EMoneyEntry] = []
     /// Each command and answer, for the card report.
     var log: [String] = []
+    /// The card said what it is, but keeps its balance and its log behind
+    /// the bank's key: nothing more can be read from it.
+    var locked = false
 }
 
 // MARK: Reading
@@ -345,9 +348,10 @@ enum EMoneyCardReader {
     // still gives its log, and each entry carries the balance it left, so
     // the newest entry says what is on the card. The layout and the order
     // of the applications follow the open-source tapMoney reader
-    // (github.com/machfudn/tapMoney), rewritten. Nothing here authenticates:
-    // without BRI's key a card that keeps its log locked as well stays
-    // unread, and the report says so.
+    // (github.com/machfudn/tapMoney), rewritten. Nothing here authenticates,
+    // and nothing ever will: the key is BRI's. A card that keeps its log
+    // locked as well (91 AE in every application, from a second report)
+    // gives only its name and number, and the sheet says it is locked.
 
     /// Its applications, as DESFire sends an AID: three bytes, low first.
     static let brizziApps: [[UInt8]] = [[0x01, 0x00, 0x00], [0x16, 0x00, 0x00]]
@@ -374,38 +378,40 @@ enum EMoneyCardReader {
         guard let base else { return nil }
         var read = EMoneyRead(issuer: .brizzi)
 
-        // The number: data file 0, the 16 digits at bytes 3 to 10.
+        // The number: data file 0, "BRI" and then the 16 digits at bytes 3
+        // to 10. The file is free to read, so it says what the card is even
+        // when everything else on it is locked.
+        var saysBRI = false
         if let r = await send(APDU(cla: 0x90, ins: 0xBD, p1: 0, p2: 0,
                                    data: [0x00, 0, 0, 0, 0x17, 0, 0], le: 0), ch, &log),
-           r.desfireOK, r.data.count >= 11 {
-            read.number = brizziNumber(Array(r.data[3...10]))
+           r.desfireOK {
+            saysBRI = r.data.starts(with: brizziMark)
+            if r.data.count >= 11 { read.number = brizziNumber(Array(r.data[3...10])) }
         }
 
-        // The balance, from the value file when the card lets it be read.
-        for file in brizziFiles {
-            guard let r = await send(APDU(cla: 0x90, ins: 0x6C, p1: 0, p2: 0, data: [file], le: 0), ch, &log)
-            else { break }
-            if r.desfireOK, r.data.count >= 4,
-               let v = plausibleBalance(Double(int(r.data[0...3].reversed()))) {
-                read.balance = v
-                break
-            }
-        }
-
-        // The log: the application already selected first, then the others.
+        // Each application in turn, the one already selected first: the
+        // balance from a value file the card lets be read without a key, and
+        // the log. Cards differ in which application holds which, so a card
+        // whose 000001 refuses is still asked in 000002 and 000003.
         var raw: [UInt8] = []
-        logs: for (n, aid) in ([base] + brizziLogApps).enumerated() {
+        apps: for (n, aid) in ([base] + brizziLogApps).enumerated() {
             if n > 0 {
                 let selected = await desfireSelect(aid, ch, &log)
-                if !selected { continue logs }
+                if !selected { continue apps }
             }
-            for file in brizziLogFiles {
-                let bytes = await desfireRecords(file, ch, &log)
-                if !bytes.isEmpty, !brizziRecords(bytes, now: now).isEmpty {
-                    raw = bytes
-                    break logs
+            if read.balance == nil {
+                read.balance = await desfireBalance(ch, &log)
+            }
+            if raw.isEmpty {
+                for file in brizziLogFiles {
+                    let bytes = await desfireRecords(file, ch, &log)
+                    if !bytes.isEmpty, !brizziRecords(bytes, now: now).isEmpty {
+                        raw = bytes
+                        break
+                    }
                 }
             }
+            if read.balance != nil && !raw.isEmpty { break apps }
         }
         let records = brizziRecords(raw, now: now)
         read.history = believable(records.map(\.entry), now: now)
@@ -413,8 +419,31 @@ enum EMoneyCardReader {
 
         // Claimed as a Brizzi only when it said something a Brizzi says: an
         // office or campus DESFire card can carry an application 000001 too.
-        guard read.balance != nil || !read.history.isEmpty else { return nil }
+        // One that names itself but locks the rest is still a Brizzi, and
+        // the sheet says it is locked rather than that it is unknown.
+        if read.balance == nil && read.history.isEmpty {
+            guard saysBRI || read.number != nil else { return nil }
+            read.locked = true
+        }
         return read
+    }
+
+    /// "BRI", at the start of a Brizzi's data file 0.
+    static let brizziMark: [UInt8] = [0x42, 0x52, 0x49]
+
+    /// The balance from the selected application's value files, asked with
+    /// GetValue and no key: a file that needs one answers 91 9D or 91 AE and
+    /// is passed over.
+    static func desfireBalance(_ ch: APDUChannel, _ log: inout [String]) async -> Double? {
+        for file in brizziFiles {
+            guard let r = await send(APDU(cla: 0x90, ins: 0x6C, p1: 0, p2: 0, data: [file], le: 0), ch, &log)
+            else { return nil }
+            if r.desfireOK, r.data.count >= 4,
+               let v = plausibleBalance(Double(int(r.data[0...3].reversed()))) {
+                return v
+            }
+        }
+        return nil
     }
 
     /// Every record of a file, in as many frames as the card sends.
@@ -721,6 +750,7 @@ enum EMoneyWallet {
             lines.append("card: \(read.issuer.rawValue)")
             lines.append("balance: \(read.balance.map { String(Int($0)) } ?? "unknown")")
             lines.append("history: \(read.history.count)")
+            if read.locked { lines.append("locked: yes") }
         } else {
             lines.append("card: not recognised")
         }
