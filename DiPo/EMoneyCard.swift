@@ -336,22 +336,92 @@ enum EMoneyCardReader {
     }
 
     // MARK: BRI Brizzi (MIFARE DESFire)
+    //
+    // Brizzi is a MIFARE DESFire card, spoken to in DESFire's own commands
+    // wrapped in ISO 7816 (CLA 90). Its applications are 000001 (some cards
+    // carry it as 000016) and 000002/000003. The balance is a value file,
+    // but not every card lets it be read without BRI's key: a card from a
+    // report answered GetValue with 91 9D (permission denied). Such a card
+    // still gives its log, and each entry carries the balance it left, so
+    // the newest entry says what is on the card. The layout and the order
+    // of the applications follow the open-source tapMoney reader
+    // (github.com/machfudn/tapMoney), rewritten. Nothing here authenticates:
+    // without BRI's key a card that keeps its log locked as well stays
+    // unread, and the report says so.
+
+    /// Its applications, as DESFire sends an AID: three bytes, low first.
+    static let brizziApps: [[UInt8]] = [[0x01, 0x00, 0x00], [0x16, 0x00, 0x00]]
+    /// Where the log may live, after the application already selected.
+    static let brizziLogApps: [[UInt8]] = [[0x02, 0x00, 0x00], [0x03, 0x00, 0x00]]
+    static let brizziFiles: [UInt8] = [0x00, 0x01, 0x02, 0x03]
+    static let brizziLogFiles: [UInt8] = [0x01, 0x00, 0x02, 0x03]
+
+    static func desfireSelect(_ aid: [UInt8], _ ch: APDUChannel, _ log: inout [String]) async -> Bool {
+        guard let r = await send(APDU(cla: 0x90, ins: 0x5A, p1: 0, p2: 0, data: aid, le: 0), ch, &log) else {
+            return false
+        }
+        return r.desfireOK || r.ok
+    }
 
     static func brizzi(_ ch: APDUChannel, _ log: inout [String], _ now: Date) async -> EMoneyRead? {
-        // DESFire's own commands, wrapped: select application 000001, then
-        // read value file 0 (the balance, four bytes little-endian).
-        guard let sel = await send(APDU(cla: 0x90, ins: 0x5A, p1: 0, p2: 0, data: [0x01, 0x00, 0x00], le: 0), ch, &log),
-              sel.desfireOK || sel.ok,
-              let value = await send(APDU(cla: 0x90, ins: 0x6C, p1: 0, p2: 0, data: [0x00], le: 0), ch, &log),
-              value.desfireOK, value.data.count >= 4 else { return nil }
+        var base: [UInt8]?
+        for aid in brizziApps {
+            if await desfireSelect(aid, ch, &log) {
+                base = aid
+                break
+            }
+        }
+        guard let base else { return nil }
         var read = EMoneyRead(issuer: .brizzi)
-        read.balance = plausibleBalance(Double(int(value.data[0...3].reversed())))
 
-        // The log, record file 1, 32 bytes a record, in as many frames as it
-        // takes: time and date as plain bytes (HH MM SS, DD MM YY), the kind
-        // (EC or ED is a top-up), the amount little-endian.
+        // The number: data file 0, the 16 digits at bytes 3 to 10.
+        if let r = await send(APDU(cla: 0x90, ins: 0xBD, p1: 0, p2: 0,
+                                   data: [0x00, 0, 0, 0, 0x17, 0, 0], le: 0), ch, &log),
+           r.desfireOK, r.data.count >= 11 {
+            read.number = brizziNumber(Array(r.data[3...10]))
+        }
+
+        // The balance, from the value file when the card lets it be read.
+        for file in brizziFiles {
+            guard let r = await send(APDU(cla: 0x90, ins: 0x6C, p1: 0, p2: 0, data: [file], le: 0), ch, &log)
+            else { break }
+            if r.desfireOK, r.data.count >= 4,
+               let v = plausibleBalance(Double(int(r.data[0...3].reversed()))) {
+                read.balance = v
+                break
+            }
+        }
+
+        // The log: the application already selected first, then the others.
         var raw: [UInt8] = []
-        var frame = await send(APDU(cla: 0x90, ins: 0xBB, p1: 0, p2: 0, data: [0x01, 0, 0, 0, 0, 0, 0], le: 0), ch, &log)
+        logs: for (n, aid) in ([base] + brizziLogApps).enumerated() {
+            if n > 0 {
+                let selected = await desfireSelect(aid, ch, &log)
+                if !selected { continue logs }
+            }
+            for file in brizziLogFiles {
+                let bytes = await desfireRecords(file, ch, &log)
+                if !bytes.isEmpty, !brizziRecords(bytes, now: now).isEmpty {
+                    raw = bytes
+                    break logs
+                }
+            }
+        }
+        let records = brizziRecords(raw, now: now)
+        read.history = believable(records.map(\.entry), now: now)
+        if read.balance == nil { read.balance = brizziBalance(records) }
+
+        // Claimed as a Brizzi only when it said something a Brizzi says: an
+        // office or campus DESFire card can carry an application 000001 too.
+        guard read.balance != nil || !read.history.isEmpty else { return nil }
+        return read
+    }
+
+    /// Every record of a file, in as many frames as the card sends.
+    static func desfireRecords(_ file: UInt8, _ ch: APDUChannel, _ log: inout [String]) async -> [UInt8] {
+        var raw: [UInt8] = []
+        var frame = await send(APDU(cla: 0x90, ins: 0xBB, p1: 0, p2: 0, data: [file, 0, 0, 0, 0, 0, 0], le: 0),
+                               ch, &log)
         var frames = 0
         while let f = frame, f.desfireOK || f.desfireMore, frames < 32 {
             raw += f.data
@@ -359,18 +429,86 @@ enum EMoneyCardReader {
             guard f.desfireMore else { break }
             frame = await send(APDU(cla: 0x90, ins: 0xAF, p1: 0, p2: 0, le: 0), ch, &log)
         }
-        var entries: [EMoneyEntry] = []
-        if raw.count % 32 == 0 {
-            for start in stride(from: 0, to: raw.count, by: 32) {
-                let rec = Array(raw[start..<(start + 32)])
-                guard let date = plainDate(day: rec[19], month: rec[20], year: rec[21],
-                                           hour: rec[16], minute: rec[17], second: rec[18]) else { continue }
-                let kind: EMoneyEntry.Kind = (rec[22] == 0xEC || rec[22] == 0xED) ? .topUp : .payment
-                entries.append(EMoneyEntry(id: 0, date: date, amount: Double(int(rec[23...25].reversed())), kind: kind))
+        return raw
+    }
+
+    /// The card's 16 digits, kept only when they read as a Brizzi number.
+    static func brizziNumber(_ bytes: [UInt8]) -> String? {
+        guard let digits = bcd(bytes), digits.count == 16,
+              digits.hasPrefix("6013") || digits.hasPrefix("5221") else { return nil }
+        return digits
+    }
+
+    struct BrizziRecord: Equatable {
+        var entry: EMoneyEntry
+        /// What the card held after it, when the record keeps that.
+        var balanceAfter: Double?
+    }
+
+    /// The log's 32-byte records. Byte 22 is the kind (EC, ED or 02 is a
+    /// top-up), 23–25 the amount and 26–29 the balance after it, both low
+    /// byte first. Bytes 16–21 are the date and the time, but cards differ in
+    /// which comes first and whether the digits are BCD or plain bytes, so
+    /// all four readings are tried and the one that dates most entries,
+    /// most recently, is kept.
+    static func brizziRecords(_ raw: [UInt8], now: Date) -> [BrizziRecord] {
+        guard raw.count >= 32, raw.count % 32 == 0 else { return [] }
+        let recs = stride(from: 0, to: raw.count, by: 32).map { Array(raw[$0..<($0 + 32)]) }
+        let latest = now.addingTimeInterval(86_400)
+
+        typealias Reading = ([UInt8]) -> Date?
+        let readings: [Reading] = [
+            { r in bcdDate(day: r[16], month: r[17], year: r[18], hour: r[19], minute: r[20], second: r[21]) },
+            { r in plainDate(day: r[16], month: r[17], year: r[18], hour: r[19], minute: r[20], second: r[21]) },
+            { r in plainDate(day: r[19], month: r[20], year: r[21], hour: r[16], minute: r[17], second: r[18]) },
+            { r in bcdDate(day: r[19], month: r[20], year: r[21], hour: r[16], minute: r[17], second: r[18]) },
+        ]
+        var best: [Date?] = []
+        var bestScore = (count: 0, newest: Date.distantPast)
+        for reading in readings {
+            let dates = recs.map { r -> Date? in
+                guard let d = reading(r), d >= earliest, d <= latest else { return nil }
+                return d
+            }
+            let valid = dates.compactMap { $0 }
+            let score = (count: valid.count, newest: valid.max() ?? .distantPast)
+            if score.count > bestScore.count
+                || (score.count == bestScore.count && score.count > 0 && score.newest > bestScore.newest) {
+                best = dates
+                bestScore = score
             }
         }
-        read.history = believable(entries, now: now)
-        return read
+        guard bestScore.count > 0 else { return [] }
+
+        var out: [BrizziRecord] = []
+        for (r, date) in zip(recs, best) {
+            guard let date else { continue }
+            let amount = Double(int(r[23...25].reversed()))
+            guard amount >= 1 else { continue }
+            let kind: EMoneyEntry.Kind = [0xEC, 0xED, 0x02].contains(r[22]) ? .topUp : .payment
+            let after = plausibleBalance(Double(int(r[26...29].reversed())))
+                ?? plausibleBalance(Double(int(r[26...28].reversed())))
+            out.append(BrizziRecord(entry: EMoneyEntry(id: 0, date: date, amount: amount, kind: kind),
+                                    balanceAfter: after))
+        }
+        return out.sorted { $0.entry.date > $1.entry.date }
+    }
+
+    /// What the newest entry left on the card. Not believed when every entry
+    /// says zero (a card that keeps no balance in its log), nor when the
+    /// entries contradict each other: each one should be the one before it,
+    /// less a payment or plus a top-up.
+    static func brizziBalance(_ records: [BrizziRecord]) -> Double? {
+        let withBalance = records.filter { $0.balanceAfter != nil }
+        guard let newest = withBalance.first?.balanceAfter,
+              withBalance.contains(where: { ($0.balanceAfter ?? 0) >= 1 }) else { return nil }
+        if withBalance.count >= 2 {
+            let agree = zip(withBalance, withBalance.dropFirst()).contains { newer, older in
+                abs((older.balanceAfter ?? 0) + newer.entry.signed - (newer.balanceAfter ?? 0)) < 1
+            }
+            guard agree else { return nil }
+        }
+        return newest
     }
 
     // MARK: JakCard
