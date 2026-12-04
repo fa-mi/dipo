@@ -9,42 +9,29 @@ struct SplashView: View {
     @State private var mascotScale: CGFloat = 0.7
     @State private var mascotOpacity: Double = 0
     @State private var textOpacity: Double = 0
-    @State private var glowRadius: CGFloat = 0
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            // The Statistics hero's ground and glow, as the welcome after it
+            // (DiPo/WelcomeHero.swift).
+            WelcomeGround()
 
             VStack(spacing: 0) {
                 Spacer()
 
-                // Mascot — .screen blend removes the PNG's black bg against our black canvas
-                Image("DiPoMascot")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 280)
-                    .blendMode(.screen)
+                WelcomeMascot(size: 200)
                     .scaleEffect(mascotScale)
                     .opacity(mascotOpacity)
 
-                Spacer().frame(height: 16)
+                Spacer().frame(height: 22)
 
-                // Brand text
                 VStack(spacing: 8) {
                     Text("DiPo")
                         .font(.system(size: 42, weight: .bold, design: .rounded))
-                        .foregroundStyle(LinearGradient(
-                            colors: [.green, .yellow],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        ))
+                        .foregroundStyle(AppTheme.textPrimary)
                     Text(loc("auth.tagline"))
                         .font(.system(.callout, weight: .medium))
-                        .foregroundStyle(LinearGradient(
-                            colors: [.white, .gray,],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        ))
+                        .foregroundStyle(AppTheme.textSecondary)
                         .tracking(1.5)
                 }
                 .opacity(textOpacity)
@@ -52,6 +39,7 @@ struct SplashView: View {
                 Spacer()
             }
         }
+        .environment(\.colorScheme, .dark)
         .onAppear {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.65).delay(0.1)) {
                 mascotScale = 1
@@ -59,9 +47,6 @@ struct SplashView: View {
             }
             withAnimation(.easeOut(duration: 0.6).delay(0.4)) {
                 textOpacity = 1
-            }
-            withAnimation(.easeOut(duration: 1.4).delay(0.1)) {
-                glowRadius = 340
             }
         }
     }
@@ -101,7 +86,6 @@ struct SetupView: View {
 
 struct SocialLoginView: View {
     @Bindable var authVM: AuthViewModel
-    @Environment(\.colorScheme) private var colorScheme
     @State private var appeared    = false
     @State private var isLoading   = false
     @State private var errorMsg: String? = nil
@@ -110,44 +94,31 @@ struct SocialLoginView: View {
 
     var body: some View {
         ZStack {
-            AppTheme.bg.ignoresSafeArea()
+            // The welcome: the Statistics hero's ground and glow, the things
+            // money goes on floating round DiPo (DiPo/WelcomeHero.swift).
+            WelcomeGround()
 
             VStack(spacing: 0) {
-                Spacer()
+                ZStack {
+                    FloatingThings(things: FloatingThings.welcome)
+                        .opacity(appeared ? 1 : 0)
+                        .animation(.easeOut(duration: 0.8), value: appeared)
 
-                // Logo + hero
-                VStack(spacing: 0) {
-                    // Mascot with glow
-                    ZStack {
-
-                        Image("DiPoMascot")
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 180, height: 180)
-                            .clipShape(Circle())
-                            .blendMode(colorScheme == .dark ? .screen : .multiply)
+                    // On a short screen (an SE) DiPo makes room for the words.
+                    ViewThatFits(in: .vertical) {
+                        VStack(spacing: 20) {
+                            WelcomeMascot()
+                                .scaleEffect(appeared ? 1 : 0.6)
+                                .opacity(appeared ? 1 : 0)
+                                .animation(AppMotion.appear, value: appeared)
+                            welcomeWords
+                        }
+                        welcomeWords
                     }
-                    .scaleEffect(appeared ? 1 : 0.6)
-                    .opacity(appeared ? 1 : 0)
-                    .animation(AppMotion.appear, value: appeared)
-
-                    VStack(spacing: 8) {
-                        Text(loc("auth.welcome"))
-                            .font(.system(.title, design: .rounded, weight: .bold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text(loc("auth.subtitle"))
-                            .font(.system(.subheadline))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3)
-                    }
-                    .opacity(appeared ? 1 : 0)
-                    .offset(y: appeared ? 0 : 16)
-                    .animation(AppMotion.appear, value: appeared)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 70)
                 }
-                .padding(.horizontal, 32)
-
-                Spacer()
+                .frame(maxHeight: .infinity)
 
                 // Buttons
                 VStack(spacing: 14) {
@@ -275,12 +246,20 @@ struct SocialLoginView: View {
                 .offset(y: appeared ? 0 : 24)
                 .animation(AppMotion.appear, value: appeared)
 
-                Spacer(minLength: 48)
+                Spacer().frame(height: 28)
             }
         }
+        .environment(\.colorScheme, .dark)
         .onAppear {
             withAnimation(.spring(response: 0.6).delay(0.1)) { appeared = true }
         }
+    }
+
+    private var welcomeWords: some View {
+        WelcomeHeadline()
+            .opacity(appeared ? 1 : 0)
+            .offset(y: appeared ? 0 : 16)
+            .animation(AppMotion.appear, value: appeared)
     }
 }
 

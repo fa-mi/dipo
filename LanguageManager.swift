@@ -407,6 +407,10 @@ final class LanguageManager {
         // Auth
         "auth.tagline":          "Digital Pocket ID",
         "auth.welcome":          "Welcome to DiPo",
+        "welcome.title_1":       "Meet DiPo,",
+        "welcome.title_2":       "your money, neatly kept",
+        "welcome.title_3":       "until payday.",
+        "welcome.sub":           "Log spending by voice, from a receipt photo, or by tapping an e-money card.",
         "auth.subtitle":         "Sign in to save your subscription\nand access your account anywhere",
         "auth.apple":            "Continue with Apple",
         "auth.google":           "Continue with Google",
@@ -3741,6 +3745,10 @@ final class LanguageManager {
         // Auth
         "auth.tagline":          "Digital Pocket ID",
         "auth.welcome":          "Selamat Datang di DiPo",
+        "welcome.title_1":       "Kenalan dengan DiPo,",
+        "welcome.title_2":       "uangmu tercatat rapi",
+        "welcome.title_3":       "sampai gajian.",
+        "welcome.sub":           "Catat belanja dengan suara, foto struk, atau tempel kartu e-money.",
         "auth.subtitle":         "Masuk untuk menghubungkan langganan\ndan akses akun dimana saja",
         "auth.apple":            "Lanjut dengan Apple",
         "auth.google":           "Lanjut dengan Google",
