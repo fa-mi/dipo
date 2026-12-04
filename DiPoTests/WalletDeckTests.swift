@@ -75,11 +75,20 @@ final class WalletDeckTests: XCTestCase {
         XCTAssertEqual(WalletDeckLayout.stretchOffset(of: 0, count: 1, stretch: 90), 0)
     }
 
+    /// The bar over the deck keeps a full tap target and sits above the
+    /// highest edge, so Done never covers a card.
+    func testTheBarFitsAboveTheDeck() {
+        XCTAssertGreaterThanOrEqual(WalletDeckLayout.barHeight, 44)
+        let highest = WalletDeckLayout.spot(of: 0, selected: 4, count: 5)
+        XCTAssertLessThanOrEqual(WalletDeckLayout.barHeight, highest.y)
+    }
+
     /// The panel's words, in both languages.
     func testThePanelsWordsInBothLanguages() {
         let keys = ["common.done", "a11y.close", "wallet.recent", "wallet.recent_hidden",
                     "wallet.no_recent", "wallet.act_main", "wallet.act_match", "main.make_main",
-                    "main.is_main", "match.title", "emoney.act_read", "common.edit", "common.delete"]
+                    "main.is_main", "match.title", "emoney.act_read", "common.edit", "common.delete",
+                    "wallet.pocket_conventional", "wallet.pocket_digital"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys { XCTAssertNotEqual(loc(key), key, "\(key) in \(language)") }

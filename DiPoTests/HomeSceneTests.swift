@@ -196,6 +196,26 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertLessThan(LadderTrack.reach(first), 0.25)
     }
 
+    /// The ladder is drawn once, on Home's standing card. Plan drew it a
+    /// second time; it keeps a row that opens the full ladder.
+    func testTheLadderIsDrawnOnce() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let fm = FileManager.default
+        var drawn: [String] = []
+        for dir in [root, root.appendingPathComponent("DiPo")] {
+            for name in try fm.contentsOfDirectory(atPath: dir.path) where name.hasSuffix(".swift") {
+                let text = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
+                for line in text.components(separatedBy: "\n") {
+                    let code = line.components(separatedBy: "//").first ?? line
+                    if code.contains("LadderTrack(result:") { drawn.append(name) }
+                }
+            }
+        }
+        XCTAssertEqual(drawn, ["MoneyRunway.swift"])
+        let plan = try String(contentsOf: root.appendingPathComponent("PlanView.swift"), encoding: .utf8)
+        XCTAssertTrue(plan.contains("vm.planPath.append(PlanRoute.ladder)"), "Plan still opens the ladder")
+    }
+
     // MARK: Words
 
     func testEveryNewStringIsInBothLanguages() {

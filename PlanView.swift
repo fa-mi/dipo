@@ -36,15 +36,13 @@ struct PlanView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         header
                         // Free for everyone: knowing what to do next with money
-                        // is the point of DiPo, not a premium extra.
-                        Button {
-                            HapticManager.shared.tap()
-                            vm.planPath.append(PlanRoute.ladder)
-                        } label: {
-                            FinancialLadderCard(result: ladder ?? computeLadder(),
-                                                currency: CurrencyManager.shared.preferredCurrency)
+                        // is the point of DiPo, not a premium extra. One row,
+                        // like the features below it: the ladder itself is
+                        // drawn on Home's standing card, and drawing it here
+                        // too only repeated it.
+                        ListSection {
+                            ladderRow
                         }
-                        .buttonStyle(.plain)
                         section(loc("plan.section_month")) {
                             row(.budget, icon: "chart.pie.fill", tint: AppTheme.accent,
                                 title: loc("profile.budget"), status: budgetStatus,
@@ -280,6 +278,20 @@ struct PlanView: View {
         } label: {
             PlanRowLabel(icon: icon, tint: tint, title: title, status: status,
                          lockedPlan: locked ? feature?.requiredPlan : nil)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// The step the user is on, in words; the full ladder is a tap away.
+    private var ladderRow: some View {
+        let result = ladder ?? computeLadder()
+        return Button {
+            HapticManager.shared.tap()
+            vm.planPath.append(PlanRoute.ladder)
+        } label: {
+            PlanRowLabel(icon: (result.current ?? .future).icon, tint: AppTheme.accent,
+                         title: loc("ladder.title"), status: LadderCopy.cardSubtitle(result),
+                         lockedPlan: nil)
         }
         .buttonStyle(.plain)
     }

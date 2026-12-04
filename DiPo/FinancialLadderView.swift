@@ -62,67 +62,7 @@ enum LadderCopy {
     }
 }
 
-// MARK: - Plan tab card
-
-/// The ladder at a glance: which step the user is on and the one figure that
-/// matters for it. Opens the full ladder.
-struct FinancialLadderCard: View {
-    let result: LadderResult
-    let currency: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                // No tile behind it, like every row below the card.
-                ListIcon(name: (result.current ?? .future).icon, tint: AppTheme.accent)
-                    .frame(width: ListRowMetrics.icon)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(loc("ladder.title"))
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(LadderCopy.cardSubtitle(result))
-                        .font(.system(.caption))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(.caption, weight: .semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-            LadderSegments(result: result)
-            Text(LadderCopy.detail(result.current ?? .future, result, currency: currency))
-                .font(.system(.footnote))
-                .foregroundStyle(AppTheme.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.leading)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Five segments, one per rung: filled when done, part-filled by progress.
-struct LadderSegments: View {
-    let result: LadderResult
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(result.rungs) { r in
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(AppTheme.cardMid)
-                        Capsule().fill(AppTheme.accent)
-                            .frame(width: g.size.width * (r.done ? 1 : max(0, min(r.progress, 1))))
-                    }
-                }
-                .frame(height: 6)
-            }
-        }
-    }
-}
+// MARK: - The track
 
 /// The five steps as a track with a stop for each, the ladder read as a
 /// level: a done step is a green tick, the current one is ringed, the rest
