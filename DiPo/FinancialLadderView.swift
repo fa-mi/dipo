@@ -106,7 +106,6 @@ struct FinancialLadderCard: View {
 }
 
 /// Five segments, one per rung: filled when done, part-filled by progress.
-/// Also on Home's standing card (MoneyRunway.swift).
 struct LadderSegments: View {
     let result: LadderResult
     var body: some View {
@@ -120,6 +119,93 @@ struct LadderSegments: View {
                     }
                 }
                 .frame(height: 6)
+            }
+        }
+    }
+}
+
+/// The five steps as a track with a stop for each, the ladder read as a
+/// level: a done step is a green tick, the current one is ringed, the rest
+/// wait in grey, and the green line reaches the current stop and on toward
+/// the next as far as its progress. Each stop is named underneath. On Home's
+/// standing card (MoneyRunway.swift); the subtitle above it says the step in
+/// words, so the track itself is hidden from VoiceOver.
+struct LadderTrack: View {
+    let result: LadderResult
+    private static let stop: CGFloat = 24
+
+    var body: some View {
+        VStack(spacing: 6) {
+            GeometryReader { g in
+                let count = CGFloat(max(result.rungs.count, 1))
+                let column = g.size.width / count
+                let from = column / 2
+                let length = max(0, g.size.width - column)
+                ZStack(alignment: .topLeading) {
+                    Capsule().fill(AppTheme.cardMid)
+                        .frame(width: length, height: 4)
+                        .offset(x: from, y: (Self.stop - 4) / 2)
+                    Capsule().fill(AppTheme.accent)
+                        .frame(width: length * Self.reach(result), height: 4)
+                        .offset(x: from, y: (Self.stop - 4) / 2)
+                    ForEach(Array(result.rungs.enumerated()), id: \.element.id) { i, rung in
+                        LadderStop(rung: rung, current: rung.step == result.current)
+                            .frame(width: Self.stop, height: Self.stop)
+                            .offset(x: column * (CGFloat(i) + 0.5) - Self.stop / 2)
+                    }
+                }
+            }
+            .frame(height: Self.stop)
+            HStack(spacing: 0) {
+                ForEach(result.rungs) { rung in
+                    let here = rung.step == result.current
+                    Text(rung.step.shortTitle)
+                        .font(.system(.caption2, weight: here ? .semibold : .regular))
+                        .foregroundStyle(here ? AppTheme.textPrimary : AppTheme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// How far along the line the green reaches, 0…1: up to the current
+    /// stop, then toward the next by the current step's progress. The last
+    /// step has no next stop, so the line ends at it.
+    static func reach(_ r: LadderResult) -> CGFloat {
+        let last = CGFloat(r.rungs.count - 1)
+        guard last > 0 else { return 0 }
+        guard let current = r.current else { return 1 }
+        let at = CGFloat(current.rawValue - 1)
+        let along = at < last ? CGFloat(max(0, min(r.rung(current).progress, 1))) : 0
+        return min(1, (at + along) / last)
+    }
+}
+
+private struct LadderStop: View {
+    let rung: LadderRung
+    let current: Bool
+
+    var body: some View {
+        ZStack {
+            if rung.done {
+                Circle().fill(AppTheme.accent)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(AppTheme.onVividFill)
+            } else if current {
+                Circle().fill(AppTheme.cardDark)
+                Circle().strokeBorder(AppTheme.accent, lineWidth: 2.5)
+                Text(verbatim: "\(rung.step.rawValue)")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(AppTheme.textPrimary)
+            } else {
+                Circle().fill(AppTheme.cardMid)
+                Text(verbatim: "\(rung.step.rawValue)")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
     }

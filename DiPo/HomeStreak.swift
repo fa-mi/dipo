@@ -1,0 +1,168 @@
+import SwiftUI
+
+// MARK: - The logging streak on Home
+//
+// "Rantai catatan": how many days in a row are accounted for, and this week
+// day by day. Read from the daily check-in (DailyCheckIn.swift): a day counts
+// once something was logged on it or the user said nothing was spent. No
+// points and no gems: the figure is the user's own record. Approved in
+// .mock/desain-referensi.html (B and C).
+
+/// What Home's top needs to know about the days. Worked out by DiPo's
+/// section, which already reads the ledger for the check-in, and handed up,
+/// so the ledger is read once.
+struct HomeDays: Equatable {
+    var streak = 0
+    var today: DayKnowledge = .unknown
+    var week: [StreakWeek.Day] = []
+}
+
+enum StreakWeek {
+    enum State: Equatable {
+        /// Something was logged, or the user said nothing was spent.
+        case done
+        /// Today, not accounted for yet.
+        case open
+        /// A day this week that went by unaccounted for.
+        case missed
+        /// Still to come.
+        case ahead
+    }
+
+    struct Day: Equatable, Identifiable {
+        let key: String
+        /// "Mon", "Sen".
+        let label: String
+        let number: Int
+        let state: State
+        let isToday: Bool
+        var id: String { key }
+    }
+
+    /// This week, Monday first, in the app's language.
+    static func days(now: Date = .now, logged: Set<String>, answered: Set<String>,
+                     calendar: Calendar = .current,
+                     locale: Locale = LanguageManager.shared.currentLocale) -> [Day] {
+        var cal = calendar
+        cal.firstWeekday = 2
+        let today = cal.startOfDay(for: now)
+        let start = cal.dateInterval(of: .weekOfYear, for: today)?.start ?? today
+        let names = DateFormatter()
+        names.calendar = cal
+        names.locale = locale
+        names.timeZone = cal.timeZone
+        names.dateFormat = "EEE"
+        var out: [Day] = []
+        for i in 0..<7 {
+            guard let d = cal.date(byAdding: .day, value: i, to: start) else { continue }
+            let accounted = DailyCheckIn.knowledge(of: d, logged: logged, answered: answered,
+                                                   calendar: cal) != .unknown
+            let isToday = cal.isDate(d, inSameDayAs: today)
+            let state: State
+            if isToday {
+                state = accounted ? .done : .open
+            } else if d < today {
+                state = accounted ? .done : .missed
+            } else {
+                state = .ahead
+            }
+            out.append(Day(key: DailyCheckIn.key(d, calendar: cal), label: names.string(from: d),
+                           number: cal.component(.day, from: d), state: state, isToday: isToday))
+        }
+        return out
+    }
+
+    /// "12 days", "1 day".
+    static func length(_ n: Int) -> String {
+        n == 1 ? loc("streak.day_one") : String(format: loc("streak.days"), n)
+    }
+
+    /// The picture beside the figure: a sprout before the first day, a flame
+    /// while it grows, a medal from a full week on.
+    static func badge(_ n: Int) -> String {
+        switch n {
+        case 7...: return "🏅"
+        case 1...: return "🔥"
+        default:   return "🌱"
+        }
+    }
+}
+
+/// The streak and this week, Monday to Sunday. A day accounted for is a
+/// green tick (progress, which is what green is for), today is ringed until
+/// it is, a day that slipped by is a grey circle, and days to come are just
+/// their date.
+struct StreakCard: View {
+    let days: HomeDays
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(loc("streak.title"))
+                        .font(.system(.caption, weight: .medium))
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Text(StreakWeek.length(days.streak))
+                        .font(.system(.title2, design: .rounded, weight: .bold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .contentTransition(.numericText())
+                        .animation(.easeOut(duration: 0.4), value: days.streak)
+                }
+                Spacer(minLength: 8)
+                Text(verbatim: StreakWeek.badge(days.streak))
+                    .font(.system(size: 34))
+                    .accessibilityHidden(true)
+            }
+            HStack(spacing: 0) {
+                ForEach(days.week) { day in
+                    VStack(spacing: 6) {
+                        Text(day.label)
+                            .font(.system(.caption2, weight: day.isToday ? .bold : .medium))
+                            .foregroundStyle(day.isToday ? AppTheme.textPrimary : AppTheme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        StreakDot(day: day)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(format: loc("streak.a11y_week"),
+                                       days.week.filter { $0.state == .done }.count))
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+    }
+}
+
+private struct StreakDot: View {
+    let day: StreakWeek.Day
+
+    var body: some View {
+        ZStack {
+            switch day.state {
+            case .done:
+                Circle().fill(AppTheme.accent)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(AppTheme.onVividFill)
+            case .open:
+                Circle().strokeBorder(AppTheme.accent, lineWidth: 2)
+                number(AppTheme.textPrimary)
+            case .missed:
+                Circle().fill(AppTheme.cardMid)
+                number(AppTheme.textSecondary)
+            case .ahead:
+                number(AppTheme.textSecondary)
+            }
+        }
+        .frame(width: 30, height: 30)
+    }
+
+    private func number(_ ink: Color) -> some View {
+        Text(verbatim: "\(day.number)")
+            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+            .foregroundStyle(ink)
+    }
+}

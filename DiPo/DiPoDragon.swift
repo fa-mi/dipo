@@ -249,9 +249,14 @@ struct DiPoDragonView: View {
     var line: String = ""
     /// How long the bubble takes to type the line, so he nods for that long.
     var talkSeconds: Double = 0
+    /// False stops drawing him: a SceneKit view draws every frame while it
+    /// plays, so Home pauses him once he is scrolled away or covered.
+    var playing = true
+    /// Done just after the hop a tap makes him do; nil only hops.
+    var onTap: (() -> Void)? = nil
 
     var body: some View {
-        DiPoDragonScene(mood: mood, line: line, talkSeconds: talkSeconds)
+        DiPoDragonScene(mood: mood, line: line, talkSeconds: talkSeconds, playing: playing, onTap: onTap)
     }
 }
 
@@ -259,11 +264,14 @@ private struct DiPoDragonScene: UIViewRepresentable {
     var mood: DiPoMood
     var line: String
     var talkSeconds: Double
+    var playing: Bool
+    var onTap: (() -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(rig: DiPoDragonRig()) }
 
     func makeUIView(context: Context) -> UIView {
         let rig = context.coordinator.rig
+        context.coordinator.onTap = onTap
         guard rig.hasModel else {
             let image = UIImageView(image: UIImage(named: "DiPoMascot"))
             image.contentMode = .scaleAspectFit
@@ -276,7 +284,7 @@ private struct DiPoDragonScene: UIViewRepresentable {
         view.backgroundColor = .clear
         view.antialiasingMode = .multisampling4X
         view.preferredFramesPerSecond = 30
-        view.isPlaying = true
+        view.isPlaying = playing
         view.isAccessibilityElement = true
         view.accessibilityLabel = loc("mascot.a11y")
         view.accessibilityTraits = .image
@@ -286,6 +294,10 @@ private struct DiPoDragonScene: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         let c = context.coordinator
+        c.onTap = onTap
+        if let scene = view as? SCNView, scene.isPlaying != playing {
+            scene.isPlaying = playing
+        }
         guard line != c.lastLine else { return }
         c.lastLine = line
         c.rig.react(mood)
@@ -296,11 +308,16 @@ private struct DiPoDragonScene: UIViewRepresentable {
     final class Coordinator: NSObject {
         let rig: DiPoDragonRig
         var lastLine = ""
+        var onTap: (() -> Void)?
         init(rig: DiPoDragonRig) { self.rig = rig }
 
         @objc func tapped() {
             HapticManager.shared.tap()
             rig.bounce()
+            // A beat later, so the hop is seen before a sheet covers him.
+            if let onTap {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { onTap() }
+            }
         }
     }
 }

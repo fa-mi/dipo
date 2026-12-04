@@ -122,6 +122,22 @@ struct DiPoHomeSection: View {
     var onAction: (DiPoNudge.Action) -> Void
     /// Royal gets to know DiPo better: interest guesses and ideas.
     var isRoyal = false
+    /// The row under the accounts, or DiPo on the hills at the top of Home
+    /// (HomeScene.swift) with his line in a bubble.
+    var style: Style = .row
+    /// In the scene: where the money stands, said when there is nothing to
+    /// remind (HomeMoneyLine). Nil when balances are hidden.
+    var moneyLine: String? = nil
+    /// In the scene: false while he is scrolled away or covered, so the 3D
+    /// figure stops drawing.
+    var awake = true
+    /// In the scene: how tall he stands; smaller on a short page.
+    var figure: CGFloat = 132
+    /// The days as Home's streak card and missions need them, handed up
+    /// whenever they change, so the ledger is read here only.
+    var onDays: ((HomeDays) -> Void)? = nil
+
+    enum Style { case row, scene }
 
     /// Every account's recent rows, read here rather than handed in. A day
     /// counts as logged when anything was recorded, whichever card paid.
@@ -151,9 +167,16 @@ struct DiPoHomeSection: View {
 
     init(unread: Int, bill: DiPoNudge.Bill?, daysToPayday: Int?, payDate: Date?,
          assetCheck: [String] = [], isRoyal: Bool = false,
+         style: Style = .row, moneyLine: String? = nil, awake: Bool = true,
+         figure: CGFloat = 132, onDays: ((HomeDays) -> Void)? = nil,
          onAskDiPo: @escaping () -> Void, onAction: @escaping (DiPoNudge.Action) -> Void) {
         self.assetCheck = assetCheck
         self.isRoyal = isRoyal
+        self.style = style
+        self.moneyLine = moneyLine
+        self.awake = awake
+        self.figure = figure
+        self.onDays = onDays
         self.unread = unread
         self.bill = bill
         self.daysToPayday = daysToPayday
@@ -184,23 +207,51 @@ struct DiPoHomeSection: View {
         }
     }
 
+    /// The days for the streak card and missions. Worked out from one read
+    /// of the ledger.
+    private var days: HomeDays {
+        _ = refreshedAt   // the day may have changed while the app slept
+        let logged = self.logged
+        let answered = self.answered
+        return HomeDays(streak: DailyCheckIn.streak(logged: logged, answered: answered),
+                        today: DailyCheckIn.knowledge(of: .now, logged: logged, answered: answered),
+                        week: StreakWeek.days(logged: logged, answered: answered))
+    }
+
+    private var nudges: [DiPoNudge] {
+        // On the scene the streak has its own card and a pill in the header,
+        // so he doesn't open with it as well.
+        DiPoNudge.all(unread: unread, checkIn: asking,
+                      streak: greeting && style == .row ? streak : 0,
+                      bill: bill, daysToPayday: daysToPayday, payDate: payDate,
+                      interestGuess: interestGuess, interestTip: interestTip?.preset,
+                      customInterestTip: interestTip?.custom,
+                      assetCheck: assetCheck)
+    }
+
+    private func handle(_ action: DiPoNudge.Action) {
+        switch action {
+        case .checkIn: askingNow = true
+        case .streak:  withAnimation(.spring(response: 0.35)) { greeting = false }
+        case .interestGuess(let interest): askingInterest = interest
+        default:       onAction(action)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch style {
+        case .row:
+            DiPoHomeRow(nudges: nudges, status: status, onAskDiPo: onAskDiPo, onNudge: handle)
+        case .scene:
+            DiPoSceneRow(nudges: nudges, status: status, money: moneyLine, awake: awake,
+                         figure: figure, onAskDiPo: onAskDiPo, onNudge: handle)
+        }
+    }
+
     var body: some View {
-        DiPoHomeRow(
-            nudges: DiPoNudge.all(unread: unread, checkIn: asking, streak: greeting ? streak : 0,
-                                  bill: bill, daysToPayday: daysToPayday, payDate: payDate,
-                                  interestGuess: interestGuess, interestTip: interestTip?.preset,
-                                  customInterestTip: interestTip?.custom,
-                                  assetCheck: assetCheck),
-            status: status,
-            onAskDiPo: onAskDiPo,
-            onNudge: { action in
-                switch action {
-                case .checkIn: askingNow = true
-                case .streak:  withAnimation(.spring(response: 0.35)) { greeting = false }
-                case .interestGuess(let interest): askingInterest = interest
-                default:       onAction(action)
-                }
-            })
+        content
+        .onChange(of: days, initial: true) { _, now in onDays?(now) }
         .confirmationDialog(loc("checkin.ask_title"), isPresented: $askingNow, titleVisibility: .visible) {
             Button(loc("checkin.none")) {
                 HapticManager.shared.success()

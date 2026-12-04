@@ -85,6 +85,14 @@ struct HomeView: View {
     @AppStorage(HomePrefs.hideBalancesKey) private var hideBalances = false
     /// DiPo's asset price reminder, left for a month once seen.
     @AppStorage(AssetMarketCheck.snoozeKey) private var assetCheckSnoozedUntil: Double = 0
+    /// When an e-money card was last read, for today's missions.
+    @AppStorage(HomeMissions.emoneyReadKey) private var emoneyReadAt: Double = 0
+    /// The streak, today and this week, handed up by DiPo's section.
+    @State private var homeDays = HomeDays()
+    /// DiPo on the scene is on screen; off, the 3D figure stops drawing.
+    @State private var dipoOnScreen = true
+    /// The e-money card a mission is reading.
+    @State private var emoneyTarget: BankCard?
 
     @State private var showSearch           = false
     @State private var showNotifications    = false
@@ -533,7 +541,9 @@ struct HomeView: View {
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
                             VStack(spacing: 0) {
-                                dipoSection
+                                dipoSection(.row)
+                                streakCard
+                                missionsCard
                                 attentionCards
                                 filterBar
                                 transactionsCard
@@ -545,26 +555,31 @@ struct HomeView: View {
                         .padding(.bottom, 40)
                         .frame(maxWidth: .infinity)
                     } else {
+                        // The picture first, with the header and DiPo on it;
+                        // then the streak, the ladder and today's missions;
+                        // then the money, as before (.mock/desain-referensi.html).
                         VStack(spacing: 0) {
-                            homeHeader
-                            if hasCards { moneyTop }
-                            if hasCards && pageIsShort { flowCard }
-                            dipoSection
-                            if !hasCards {
-                                noCardState
-                            } else {
-                                attentionCards
-                                if !pageIsShort { flowCard }
-                                standingCard
-                                netWorthCard
-                                filterBar
-                                transactionsCard
+                            homeScene
+                            VStack(spacing: 0) {
+                                if !hasCards {
+                                    noCardState
+                                } else {
+                                    attentionCards
+                                    streakCard
+                                    standingCard
+                                    missionsCard
+                                    moneyTop
+                                    flowCard
+                                    netWorthCard
+                                    filterBar
+                                    transactionsCard
+                                }
+                                Spacer(minLength: 120)
                             }
-                            Spacer(minLength: 120)
+                            // Centred AND capped. Without the cap the column simply
+                            // stretched to 626 pt on the Duo's inner display.
+                            .phoneWidthCapped()
                         }
-                        // Centred AND capped. Without the cap the column simply
-                        // stretched to 626 pt on the Duo's inner display.
-                        .phoneWidthCapped()
                     }
                 }
                 // Pin the column to the scroll view's OWN width. Under iOS 26 a
@@ -708,14 +723,16 @@ struct HomeView: View {
 
     // MARK: Sections
     //
-    // One column on a phone, in this order: header, money, DiPo, what needs
-    // attention, this period, net worth, the list. Two columns where two
+    // One column on a phone, in this order: the picture with the header and
+    // DiPo on it, what needs attention, the streak, the ladder, today's
+    // missions, the money, this period, net worth, the list. Two columns where two
     // phone columns fit (the Duo opened and turned): where the money stands
     // on the left, what needs doing and what moved on the right.
 
     private var homeHeader: some View {
         // Header always visible
-        HomeHeader(vm: vm, showSearch: $showSearch, showNotifications: $showNotifications)
+        HomeHeader(vm: vm, showSearch: $showSearch, showNotifications: $showNotifications,
+                   streak: hasCards ? homeDays.streak : 0)
             .id(Self.topAnchor)
             .padding(.horizontal, 22)
             .padding(.top, 18)
@@ -724,16 +741,38 @@ struct HomeView: View {
             .animation(AppMotion.appear, value: headerAppeared)
     }
 
-    private var dipoSection: some View {
+    /// The header and DiPo on the picture (HomeScene.swift). The picture
+    /// spans the page; what stands on it keeps to the phone column.
+    private var homeScene: some View {
+        VStack(spacing: 0) {
+            homeHeader
+            dipoSection(.scene)
+        }
+        .padding(.bottom, 14)
+        .phoneWidthCapped()
+        .background(alignment: .bottom) {
+            HomeSceneBackdrop()
+                .padding(.top, -HomeSceneBackdrop.overhang)
+        }
+        .modifier(OnScreenReader { dipoOnScreen = $0 })
+    }
+
+    private func dipoSection(_ style: DiPoHomeSection.Style) -> some View {
         // DiPo's one line: reminds about unread notifications, a
         // bill falling due and payday, and opens Ask DiPo when his
-        // face is tapped.
+        // face is tapped. On the scene the bill is one of today's
+        // missions instead, so it isn't said twice.
         DiPoHomeSection(unread: NotificationManager.shared.unreadCount,
-                        bill: dipoBill,
+                        bill: style == .scene && hasCards ? nil : dipoBill,
                         daysToPayday: nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) },
                         payDate: nearestSalary.map { SalaryDateEngine.nextPayDate(dayOfMonth: $0.dayOfMonth) },
                         assetCheck: dipoAssetCheck,
                         isRoyal: dipoIsRoyal,
+                        style: style,
+                        moneyLine: dipoMoneyLine,
+                        awake: dipoOnScreen && !showAskDiPo,
+                        figure: pageIsShort ? 108 : 132,
+                        onDays: { homeDays = $0 },
                         onAskDiPo: { askDiPoPrompt = nil; showAskDiPo = true },
                         onAction: { action in
                             switch action {
@@ -752,10 +791,71 @@ struct HomeView: View {
                                 showAskDiPo = true
                             }
                         })
-            .padding(.horizontal, 22)
-            .padding(.top, hasCards ? 14 : 12)
+            .padding(.leading, 22)
+            .padding(.trailing, style == .scene ? 10 : 22)
+            // On the scene, a band of sky between the header and DiPo
+            // holds the moon (or the sun).
+            .padding(.top, style == .scene ? 30 : (hasCards ? 14 : 12))
             .opacity(headerAppeared ? 1 : 0)
             .animation(AppMotion.appear, value: headerAppeared)
+    }
+
+    /// Days in a row accounted for, and this week (HomeStreak.swift).
+    private var streakCard: some View {
+        StreakCard(days: homeDays)
+            .padding(.horizontal, 22)
+            .padding(.top, 6)
+            .opacity(contentAppeared ? 1 : 0)
+            .offset(y: contentAppeared ? 0 : 18)
+            .animation(AppMotion.appear, value: contentAppeared)
+    }
+
+    /// Today's missions, from the user's own records (HomeMissions.swift).
+    private var missionsCard: some View {
+        MissionsCard(missions: homeMissions, onOpen: openMission)
+            .padding(.horizontal, 22)
+            .padding(.top, 12)
+            .opacity(contentAppeared ? 1 : 0)
+            .offset(y: contentAppeared ? 0 : 18)
+            .animation(AppMotion.appear, value: contentAppeared)
+            .sheet(item: $emoneyTarget) { card in
+                EMoneySheet(target: card)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(AppTheme.bg)
+                    .preferredColorScheme(appColorScheme())
+            }
+    }
+
+    /// An e-money card the phone can read, if the wallet has one.
+    private var emoneyCard: BankCard? {
+        guard EMoneyScanner.isAvailable else { return nil }
+        return queriedCards.first { EMoneyIssuer.of($0) != nil }
+    }
+
+    private var homeMissions: [HomeMission] {
+        HomeMissions.list(days: homeDays, bill: dipoBill, hasEMoneyCard: emoneyCard != nil,
+                          emoneyLastRead: emoneyReadAt > 0 ? Date(timeIntervalSince1970: emoneyReadAt) : nil)
+    }
+
+    private func openMission(_ kind: HomeMission.Kind) {
+        switch kind {
+        case .log:    NotificationCenter.default.post(name: .requestOpenAddTransaction, object: nil)
+        case .bill:   vm.open(PlanRoute.bills)
+        case .emoney: emoneyTarget = emoneyCard
+        }
+    }
+
+    /// What DiPo says on the scene when he has nothing to remind: the money
+    /// and whether it lasts until payday. Nothing while any balance is hidden.
+    private var dipoMoneyLine: String? {
+        guard hasCards, !hideBalances, !vm.cards.contains(where: { $0.isHidden }) else { return nil }
+        let currency = CurrencyManager.shared.preferredCurrency
+        let reading = standing.flatMap { MoneyRunway.read(cash: $0.inputs.cash, cardBills: cardBillsNow,
+                                                          monthlySpending: $0.inputs.monthlyConsumption) }
+        let toPayday = nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }
+        return HomeMoneyLine.text(total: CurrencyManager.shared.formatted(worth.balance, currency: currency),
+                                  payday: reading.flatMap { MoneyRunway.payday($0, daysToPayday: toPayday) })
     }
 
     private var noCardState: some View {

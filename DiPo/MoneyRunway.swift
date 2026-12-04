@@ -180,7 +180,8 @@ struct HomeStandingCard: View {
                     .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(AppTheme.textSecondary)
             }
-            LadderSegments(result: ladder)
+            LadderTrack(result: ladder)
+                .padding(.top, 2)
         }
     }
 }

@@ -26,6 +26,17 @@ enum LadderStep: Int, CaseIterable, Identifiable {
         }
     }
 
+    /// One or two words, under the step's stop on Home's track.
+    var shortTitle: String {
+        switch self {
+        case .spending:  return loc("ladder.short.spending")
+        case .debt:      return loc("ladder.short.debt")
+        case .emergency: return loc("ladder.short.emergency")
+        case .investing: return loc("ladder.short.investing")
+        case .future:    return loc("ladder.short.future")
+        }
+    }
+
     /// Why this rung comes where it does — the literacy part.
     var why: String {
         switch self {

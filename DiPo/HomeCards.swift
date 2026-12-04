@@ -7,6 +7,9 @@ struct HomeHeader: View {
     let vm: AppViewModel
     @Binding var showSearch: Bool
     @Binding var showNotifications: Bool
+    /// Days in a row accounted for (HomeStreak.swift); a flame and the
+    /// figure beside the buttons from the first day.
+    var streak: Int = 0
     private var notifMgr: NotificationManager { NotificationManager.shared }
 
     /// Decoded once and held — not re-decoded on every body pass.
@@ -107,7 +110,21 @@ struct HomeHeader: View {
 
             Spacer(minLength: 8)
 
-            HStack(spacing: 14) {
+            HStack(spacing: streak > 0 ? 10 : 14) {
+                if streak > 0 {
+                    HStack(spacing: 4) {
+                        Text(verbatim: "🔥")
+                            .font(.system(.subheadline))
+                        Text(verbatim: "\(streak)")
+                            .font(.system(.subheadline, weight: .bold).monospacedDigit())
+                            .foregroundStyle(AppTheme.textPrimary)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 34)
+                    .background(AppTheme.cardDark, in: Capsule())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(format: loc("streak.a11y"), StreakWeek.length(streak)))
+                }
                 Button { HapticManager.shared.tap(); showSearch = true } label: {
                     ZStack {
                         Circle().fill(AppTheme.cardDark).frame(width: 42, height: 42)

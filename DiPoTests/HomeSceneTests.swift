@@ -1,0 +1,216 @@
+import XCTest
+@testable import DiPo
+
+/// The top of Home: the streak's week, today's missions, DiPo's line about
+/// the money and the ladder's track.
+@MainActor
+final class HomeSceneTests: XCTestCase {
+
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Jakarta")!
+        return c
+    }
+
+    /// Thursday 3 December 2026, mid-morning.
+    private var thursday: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 10))!
+    }
+
+    private func key(_ day: Int, month: Int = 12) -> String {
+        DailyCheckIn.key(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!,
+                         calendar: calendar)
+    }
+
+    // MARK: The week
+
+    /// Monday to Sunday: logged days ticked, today open until it is
+    /// accounted for, the rest of the week still to come.
+    func testTheWeekRunsMondayToSundayWithTodayOpen() {
+        let week = StreakWeek.days(now: thursday, logged: [key(30, month: 11), key(1), key(2)], answered: [],
+                                   calendar: calendar, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(week.count, 7)
+        XCTAssertEqual(week.map(\.number), [30, 1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(week.map(\.state), [.done, .done, .done, .open, .ahead, .ahead, .ahead])
+        XCTAssertEqual(week.map(\.isToday), [false, false, false, true, false, false, false])
+        XCTAssertEqual(week.first?.label, "Mon")
+        XCTAssertEqual(week.last?.label, "Sun")
+    }
+
+    /// A day the user said nothing was spent counts like a logged one; a day
+    /// that went by unaccounted for is missed; today logged is done.
+    func testAnsweredDaysCountAndUnaccountedOnesAreMissed() {
+        let week = StreakWeek.days(now: thursday, logged: [key(2), key(3)], answered: [key(1)],
+                                   calendar: calendar, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(Array(week.map(\.state).prefix(4)), [.missed, .done, .done, .done])
+    }
+
+    /// The week starts on Monday whatever the phone's calendar says, and the
+    /// days are named in the app's language.
+    func testTheWeekStartsOnMondayInIndonesianToo() {
+        var sundayFirst = calendar
+        sundayFirst.firstWeekday = 1
+        let week = StreakWeek.days(now: thursday, logged: [], answered: [],
+                                   calendar: sundayFirst, locale: Locale(identifier: "id_ID"))
+        XCTAssertEqual(week.first?.number, 30)
+        XCTAssertEqual(week.first?.label, "Sen")
+        XCTAssertEqual(week.last?.label, "Min")
+    }
+
+    func testTheStreakIsSaidInDays() {
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertEqual(StreakWeek.length(1), "1 day")
+            XCTAssertEqual(StreakWeek.length(12), "12 days")
+        }
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertEqual(StreakWeek.length(12), "12 hari")
+        }
+        XCTAssertEqual(StreakWeek.badge(0), "🌱")
+        XCTAssertEqual(StreakWeek.badge(3), "🔥")
+        XCTAssertEqual(StreakWeek.badge(7), "🏅")
+    }
+
+    // MARK: Missions
+
+    private func bill(_ daysLeft: Int) -> DiPoNudge.Bill {
+        DiPoNudge.Bill(label: "Listrik", amount: "Rp 350.000", daysLeft: daysLeft, autoRecord: false)
+    }
+
+    /// Logging today is always a mission; it is done once today is
+    /// accounted for, either way.
+    func testLoggingTodayIsAlwaysAMission() {
+        LanguageManager.shared.withLanguage(.english) {
+            let open = HomeMissions.list(days: HomeDays(streak: 4, today: .unknown), bill: nil,
+                                         hasEMoneyCard: false, emoneyLastRead: nil, now: thursday, calendar: calendar)
+            XCTAssertEqual(open.map(\.kind), [.log])
+            XCTAssertEqual(open[0].state, .open)
+            XCTAssertEqual(open[0].detail, "Streak so far: 4 days")
+
+            let fresh = HomeMissions.list(days: HomeDays(streak: 0, today: .unknown), bill: nil,
+                                          hasEMoneyCard: false, emoneyLastRead: nil, now: thursday, calendar: calendar)
+            XCTAssertEqual(fresh[0].detail, loc("mission.log_start"))
+
+            let logged = HomeMissions.list(days: HomeDays(streak: 5, today: .logged), bill: nil,
+                                           hasEMoneyCard: false, emoneyLastRead: nil, now: thursday, calendar: calendar)
+            XCTAssertEqual(logged[0].state, .done)
+            XCTAssertEqual(logged[0].detail, "Streak kept: 5 days")
+
+            let empty = HomeMissions.list(days: HomeDays(streak: 5, today: .confirmedEmpty), bill: nil,
+                                          hasEMoneyCard: false, emoneyLastRead: nil, now: thursday, calendar: calendar)
+            XCTAssertEqual(empty[0].state, .done)
+            XCTAssertEqual(empty[0].detail, loc("checkin.confirmed"))
+        }
+    }
+
+    private func missions(_ b: DiPoNudge.Bill) -> [HomeMission] {
+        HomeMissions.list(days: HomeDays(), bill: b, hasEMoneyCard: false, emoneyLastRead: nil,
+                          now: thursday, calendar: calendar)
+    }
+
+    /// A bill joins within three days of falling due, orange from the day
+    /// before; further off it isn't today's business.
+    func testABillJoinsWithinThreeDays() {
+        LanguageManager.shared.withLanguage(.english) {
+            let tomorrow = missions(bill(1))
+            XCTAssertEqual(tomorrow.map(\.kind), [.log, .bill])
+            XCTAssertEqual(tomorrow[1].title, "Pay Listrik")
+            XCTAssertEqual(tomorrow[1].detail, "Due tomorrow · Rp 350.000")
+            XCTAssertEqual(tomorrow[1].state, .attention)
+            XCTAssertEqual(missions(bill(0))[1].state, .attention)
+            XCTAssertEqual(missions(bill(3))[1].state, .open)
+            XCTAssertEqual(missions(bill(3))[1].detail, "Due in 3 days · Rp 350.000")
+            XCTAssertEqual(missions(bill(4)).map(\.kind), [.log])
+        }
+    }
+
+    /// An e-money card is due a read once a week: never read or a week ago
+    /// is a mission, read today is a done one, in between there is none.
+    func testAnEMoneyCardIsDueAReadOnceAWeek() {
+        let day: (Int) -> Date = { self.calendar.date(byAdding: .day, value: -$0, to: self.thursday)! }
+        XCTAssertEqual(HomeMissions.emoneyState(lastRead: nil, now: thursday, calendar: calendar), .open)
+        XCTAssertEqual(HomeMissions.emoneyState(lastRead: day(0), now: thursday, calendar: calendar), .done)
+        XCTAssertNil(HomeMissions.emoneyState(lastRead: day(3), now: thursday, calendar: calendar))
+        XCTAssertEqual(HomeMissions.emoneyState(lastRead: day(7), now: thursday, calendar: calendar), .open)
+
+        LanguageManager.shared.withLanguage(.english) {
+            let none = HomeMissions.list(days: HomeDays(), bill: nil, hasEMoneyCard: false,
+                                         emoneyLastRead: nil, now: thursday, calendar: calendar)
+            XCTAssertFalse(none.contains { $0.kind == .emoney }, "no e-money card, no mission")
+            let read = HomeMissions.list(days: HomeDays(today: .logged), bill: bill(1), hasEMoneyCard: true,
+                                         emoneyLastRead: day(0), now: thursday, calendar: calendar)
+            XCTAssertEqual(read.map(\.kind), [.log, .bill, .emoney])
+            XCTAssertEqual(HomeMissions.progress(read), "2 of 3 done")
+        }
+    }
+
+    /// A read from the e-money sheet is what marks the mission done.
+    func testTheSheetNotesARead() {
+        let defaults = UserDefaults.standard
+        let before = defaults.object(forKey: HomeMissions.emoneyReadKey)
+        defer { defaults.set(before, forKey: HomeMissions.emoneyReadKey) }
+        HomeMissions.noteEMoneyRead(thursday)
+        XCTAssertEqual(defaults.double(forKey: HomeMissions.emoneyReadKey), thursday.timeIntervalSince1970)
+    }
+
+    // MARK: DiPo's line
+
+    func testDiPoSaysWhereTheMoneyStands() {
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .covered), "Rp 100 left, enough until payday.")
+            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .short(4)),
+                           "Rp 100 left. It may run out 4 days before payday.")
+            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .short(1)),
+                           "Rp 100 left. It may run out a day before payday.")
+            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: nil), "You have Rp 100 now.")
+        }
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .covered), "Sisa Rp 100, aman sampai gajian.")
+        }
+    }
+
+    // MARK: The ladder's track
+
+    /// The green reaches the current stop and on toward the next by that
+    /// step's progress; all done fills the line.
+    func testTheTrackReachesTheCurrentStep() {
+        var i = LadderInputs()
+        i.monthlyIncome = 4_000_000
+        i.monthlyConsumption = 3_200_000
+        i.monthlyEssentials = 2_400_000
+        i.cash = 3_000_000
+        i.liquidHoldings = 1_320_000
+        let emergency = FinancialLadder.evaluate(i)
+        XCTAssertEqual(emergency.current, .emergency)
+        XCTAssertEqual(LadderTrack.reach(emergency), (2 + 0.6) / 4, accuracy: 0.001)
+
+        i.cash = 6_000_000
+        i.investedMonthly = 400_000
+        i.pensionValue = 1_000_000
+        let done = FinancialLadder.evaluate(i)
+        XCTAssertNil(done.current)
+        XCTAssertEqual(LadderTrack.reach(done), 1)
+
+        i.monthlyConsumption = 4_500_000
+        let first = FinancialLadder.evaluate(i)
+        XCTAssertEqual(first.current, .spending)
+        XCTAssertLessThan(LadderTrack.reach(first), 0.25)
+    }
+
+    // MARK: Words
+
+    func testEveryNewStringIsInBothLanguages() {
+        let keys = ["streak.title", "streak.days", "streak.day_one", "streak.a11y", "streak.a11y_week",
+                    "mission.title", "mission.sub", "mission.progress", "mission.log", "mission.log_start",
+                    "mission.log_keep", "mission.log_kept", "mission.bill", "mission.due_today",
+                    "mission.due_tomorrow", "mission.due_in", "mission.emoney", "mission.emoney_how",
+                    "mission.emoney_done", "mission.a11y_done", "mission.a11y_open",
+                    "scene.money", "scene.money_safe", "scene.money_short", "scene.money_short_one",
+                    "ladder.short.spending", "ladder.short.debt", "ladder.short.emergency",
+                    "ladder.short.investing", "ladder.short.future"]
+        for language in [LanguageManager.Language.english, .indonesian] {
+            LanguageManager.shared.withLanguage(language) {
+                for key in keys { XCTAssertNotEqual(loc(key), key, "\(key) in \(language)") }
+            }
+        }
+    }
+}
