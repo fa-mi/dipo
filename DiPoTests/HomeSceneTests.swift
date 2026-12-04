@@ -102,14 +102,15 @@ final class HomeSceneTests: XCTestCase {
         }
     }
 
+    private func missions(_ b: DiPoNudge.Bill) -> [HomeMission] {
+        HomeMissions.list(days: HomeDays(), bill: b, hasEMoneyCard: false, emoneyLastRead: nil,
+                          now: thursday, calendar: calendar)
+    }
+
     /// A bill joins within three days of falling due, orange from the day
     /// before; further off it isn't today's business.
     func testABillJoinsWithinThreeDays() {
         LanguageManager.shared.withLanguage(.english) {
-            func missions(_ b: DiPoNudge.Bill) -> [HomeMission] {
-                HomeMissions.list(days: HomeDays(), bill: b, hasEMoneyCard: false, emoneyLastRead: nil,
-                                  now: thursday, calendar: calendar)
-            }
             let tomorrow = missions(bill(1))
             XCTAssertEqual(tomorrow.map(\.kind), [.log, .bill])
             XCTAssertEqual(tomorrow[1].title, "Pay Listrik")
