@@ -93,6 +93,8 @@ struct HomeView: View {
     @State private var dipoOnScreen = true
     /// The e-money card a mission is reading.
     @State private var emoneyTarget: BankCard?
+    /// The streak's week and today's missions, opened from the flame.
+    @State private var showToday = false
 
     @State private var showSearch           = false
     @State private var showNotifications    = false
@@ -148,14 +150,6 @@ struct HomeView: View {
             .sorted { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth)
                     < SalaryDateEngine.daysUntilPay(dayOfMonth: $1.dayOfMonth) }
             .first
-    }
-
-    /// Net worth aggregates data from two Royal-only features — savings goals
-    /// and debt tracking. The chip had no entitlement check at all, so a user
-    /// who lapsed from Royal (or restored a backup made on Royal) kept seeing
-    /// both figures spelled out. Require access to BOTH sources it reads.
-    private var canSeeNetWorth: Bool {
-        premiumMgr.canAccess(.savingsGoals) && premiumMgr.canAccess(.smartDebt)
     }
 
     /// Net worth and its parts (DiPo/NetWorth.swift), the same figure the web
@@ -537,15 +531,11 @@ struct HomeView: View {
                                 moneyTop
                                 flowCard
                                 standingCard
-                                netWorthCard
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
                             VStack(spacing: 0) {
                                 dipoSection(.row)
-                                streakCard
-                                missionsCard
                                 attentionCards
-                                filterBar
                                 transactionsCard
                             }
                             // DiPo's line starts level with the header beside it.
@@ -556,8 +546,10 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity)
                     } else {
                         // The picture first, with the header and DiPo on it;
-                        // then the streak, the ladder and today's missions;
-                        // then the money, as before (.mock/desain-referensi.html).
+                        // then the money, straight away. The streak and
+                        // today's missions open from the flame in the header
+                        // (.mock/home-calm.html): as two cards above the money
+                        // they filled the first screen (build 189).
                         VStack(spacing: 0) {
                             homeScene
                             VStack(spacing: 0) {
@@ -565,13 +557,9 @@ struct HomeView: View {
                                     noCardState
                                 } else {
                                     attentionCards
-                                    streakCard
-                                    standingCard
-                                    missionsCard
                                     moneyTop
                                     flowCard
-                                    netWorthCard
-                                    filterBar
+                                    standingCard
                                     transactionsCard
                                 }
                                 Spacer(minLength: 120)
@@ -724,21 +712,42 @@ struct HomeView: View {
     // MARK: Sections
     //
     // One column on a phone, in this order: the picture with the header and
-    // DiPo on it, what needs attention, the streak, the ladder, today's
-    // missions, the money, this period, net worth, the list. Two columns where two
+    // DiPo on it, what needs attention, the money, this period, how long it
+    // lasts and the ladder, the list. The streak's week and today's missions
+    // are a sheet from the header's flame; the category filter is a menu on
+    // the list; net worth is in Wallet. Two columns where two
     // phone columns fit (the Duo opened and turned): where the money stands
     // on the left, what needs doing and what moved on the right.
 
     private var homeHeader: some View {
         // Header always visible
         HomeHeader(vm: vm, showSearch: $showSearch, showNotifications: $showNotifications,
-                   streak: hasCards ? homeDays.streak : 0)
+                   streak: hasCards ? homeDays.streak : 0,
+                   todayDone: homeDays.today != .unknown,
+                   onStreak: { showToday = true })
             .id(Self.topAnchor)
             .padding(.horizontal, 22)
             .padding(.top, 18)
             .opacity(headerAppeared ? 1 : 0)
             .offset(y: headerAppeared ? 0 : -16)
             .animation(AppMotion.appear, value: headerAppeared)
+            // The flame's sheet, and the e-money reader one of its missions
+            // opens. Here rather than on the page's long chain of modifiers,
+            // which the type checker already struggles with.
+            .sheet(isPresented: $showToday) {
+                TodaySheet(days: homeDays, missions: homeMissions, onOpen: openMission)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(AppTheme.bg)
+                    .preferredColorScheme(appColorScheme())
+            }
+            .sheet(item: $emoneyTarget) { card in
+                EMoneySheet(target: card)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(AppTheme.bg)
+                    .preferredColorScheme(appColorScheme())
+            }
     }
 
     /// The header and DiPo on the picture (HomeScene.swift). The picture
@@ -760,10 +769,10 @@ struct HomeView: View {
     private func dipoSection(_ style: DiPoHomeSection.Style) -> some View {
         // DiPo's one line: reminds about unread notifications, a
         // bill falling due and payday, and opens Ask DiPo when his
-        // face is tapped. On the scene the bill is one of today's
-        // missions instead, so it isn't said twice.
+        // face is tapped. The bill is a mission too, but the missions
+        // sit in the flame's sheet now, so DiPo says it on the page.
         DiPoHomeSection(unread: NotificationManager.shared.unreadCount,
-                        bill: style == .scene && hasCards ? nil : dipoBill,
+                        bill: dipoBill,
                         daysToPayday: nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) },
                         payDate: nearestSalary.map { SalaryDateEngine.nextPayDate(dayOfMonth: $0.dayOfMonth) },
                         assetCheck: dipoAssetCheck,
@@ -800,33 +809,6 @@ struct HomeView: View {
             .animation(AppMotion.appear, value: headerAppeared)
     }
 
-    /// Days in a row accounted for, and this week (HomeStreak.swift).
-    private var streakCard: some View {
-        StreakCard(days: homeDays)
-            .padding(.horizontal, 22)
-            .padding(.top, 6)
-            .opacity(contentAppeared ? 1 : 0)
-            .offset(y: contentAppeared ? 0 : 18)
-            .animation(AppMotion.appear, value: contentAppeared)
-    }
-
-    /// Today's missions, from the user's own records (HomeMissions.swift).
-    private var missionsCard: some View {
-        MissionsCard(missions: homeMissions, onOpen: openMission)
-            .padding(.horizontal, 22)
-            .padding(.top, 12)
-            .opacity(contentAppeared ? 1 : 0)
-            .offset(y: contentAppeared ? 0 : 18)
-            .animation(AppMotion.appear, value: contentAppeared)
-            .sheet(item: $emoneyTarget) { card in
-                EMoneySheet(target: card)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(AppTheme.bg)
-                    .preferredColorScheme(appColorScheme())
-            }
-    }
-
     /// An e-money card the phone can read, if the wallet has one.
     private var emoneyCard: BankCard? {
         guard EMoneyScanner.isAvailable else { return nil }
@@ -838,11 +820,17 @@ struct HomeView: View {
                           emoneyLastRead: emoneyReadAt > 0 ? Date(timeIntervalSince1970: emoneyReadAt) : nil)
     }
 
+    /// A mission from the flame's sheet: the sheet closes, then the mission
+    /// opens. Opening while it covered the page left the next sheet with
+    /// nowhere to show.
     private func openMission(_ kind: HomeMission.Kind) {
-        switch kind {
-        case .log:    NotificationCenter.default.post(name: .requestOpenAddTransaction, object: nil)
-        case .bill:   vm.open(PlanRoute.bills)
-        case .emoney: emoneyTarget = emoneyCard
+        showToday = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            switch kind {
+            case .log:    NotificationCenter.default.post(name: .requestOpenAddTransaction, object: nil)
+            case .bill:   vm.open(PlanRoute.bills)
+            case .emoney: emoneyTarget = emoneyCard
+            }
         }
     }
 
@@ -948,77 +936,13 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private var netWorthCard: some View {
-        // Net Worth — cash minus liabilities. Only shown when the
-        // user actually has liabilities (credit cards / debts),
-        // otherwise it's just the cash total again.
-        if worth.liabilities > 0.5 && canSeeNetWorth && !hideAll {
-            let netWorth = worth.total
-            let fmt = { (v: Double) in CurrencyManager.shared.formatted(v, currency: CurrencyManager.shared.preferredCurrency) }
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 10) {
-                    Image(systemName: "chart.pie.fill").font(.system(.footnote)).foregroundStyle(AppTheme.purple)
-                    Text(loc("home.net_worth")).font(.system(.caption, weight: .medium)).foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    Text((netWorth < 0 ? "-" : "") + fmt(Swift.abs(netWorth)))
-                        .font(.system(.subheadline, weight: .bold))
-                        .foregroundStyle(netWorth >= 0 ? AppTheme.textPrimary : AppTheme.red)
-                        // Roll the digits when a transaction
-                        // moves this. Seeing the figure change
-                        // is what links the action just taken
-                        // to its effect on net worth.
-                        .contentTransition(.numericText())
-                        .animation(.easeOut(duration: 0.45), value: netWorth)
-                }
-                // Spell out the arithmetic — a bare "net worth"
-                // figure (especially a negative one) is alarming
-                // and unreadable without its parts.
-                Text(worth.goals > 0.5
-                     ? String(format: loc("home.net_worth_breakdown_savings"),
-                              fmt(worth.balance), fmt(worth.goals), fmt(worth.liabilities))
-                     : String(format: loc("home.net_worth_breakdown"),
-                              fmt(worth.balance), fmt(worth.liabilities)))
-                    .font(.system(.caption2))
-                    .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
-                // Investments live in their own menu, so name their
-                // share of net worth here rather than leaving the
-                // total unexplained.
-                if worth.investments > 0.5 {
-                    Text(String(format: loc("invest.networth_line"), fmt(worth.investments)))
-                        .font(.system(.caption2, weight: .medium))
-                        .foregroundStyle(AppTheme.accent)
-                }
-                if worth.assets > 0.5 {
-                    Text(String(format: loc("asset.networth_line"), fmt(worth.assets)))
-                        .font(.system(.caption2, weight: .medium))
-                        .foregroundStyle(AppTheme.teal)
-                }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 11)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-            .padding(.horizontal, 22).padding(.top, 12)
-            .opacity(contentAppeared ? 1 : 0)
-        }
-    }
-
-    private var filterBar: some View {
-        // Category filter — grid on iPad, scroll on iPhone
-        CategoryFilterBar(selectedFilter: $categoryFilter)
-            .padding(.horizontal, 22)
-            .padding(.top, 14)
-            .opacity(contentAppeared ? 1 : 0)
-            .offset(y: contentAppeared ? 0 : 20)
-            .animation(AppMotion.appear, value: contentAppeared)
-    }
-
     private var transactionsCard: some View {
         TransactionSection(
             transactions: selectedCardTransactions,
             cards: queriedCards,
             categoryFilter: categoryFilter,
             onClearFilter: { withAnimation { categoryFilter = nil } },
+            onFilter: { category in withAnimation(.spring(response: 0.3)) { categoryFilter = category } },
             sourceCard: selectedCard,
             onOpenSearch: { HapticManager.shared.tap(); showSearch = true }
         )

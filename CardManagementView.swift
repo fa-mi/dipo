@@ -422,6 +422,9 @@ struct CardListView: View {
                                 .padding(.horizontal, 22)
                                 .padding(.top, 12)
                         }
+                        // Cash and savings minus debts; moved here from Home.
+                        WalletNetWorth(cards: vm.cards)
+                            .padding(.horizontal, 22)
                     }
 
                     // Rekening Bersama: shared wallets, and invitations to one.

@@ -23,7 +23,6 @@ final class HomeMinimalTests: XCTestCase {
         ("SetupSalaryBanner", "DiPo/HomeBanners.swift"),
         ("PinnedGoalBanner", "DiPo/HomeBanners.swift"),
         ("NegativeBalanceBanner", "DiPo/HomeBanners.swift"),
-        ("CategoryFilterBar", "DiPo/HomeTransactions.swift"),
         ("TxRow", "DiPo/HomeTransactions.swift"),
     ]
 

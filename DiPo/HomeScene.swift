@@ -81,7 +81,6 @@ struct HomeSceneBackdrop: View {
                        with: .color(.black))
         }
         hills(&c, w: w, b: b, back: AppTheme.flowMoss, mid: AppTheme.flowPine.opacity(0.55))
-        tree(&c, w: w, b: b, trunk: AppTheme.flowGround, crown: AppTheme.flowMoss, leaf: AppTheme.flowMoss)
         ground(&c, w: w, b: b)
     }
 
@@ -104,7 +103,6 @@ struct HomeSceneBackdrop: View {
         cloud(&c, at: CGPoint(x: w * 0.14, y: overhang + 92), scale: 1)
         cloud(&c, at: CGPoint(x: w * 0.58, y: overhang - 12), scale: 0.75)
         hills(&c, w: w, b: b, back: AppTheme.flowWillow, mid: AppTheme.flowPine.opacity(0.75))
-        tree(&c, w: w, b: b, trunk: AppTheme.flowMoss, crown: AppTheme.accent, leaf: AppTheme.flowPine)
         ground(&c, w: w, b: b)
     }
 
@@ -140,14 +138,6 @@ struct HomeSceneBackdrop: View {
         near.addLine(to: p(0, 0))
         near.closeSubpath()
         c.fill(near, with: .color(mid))
-    }
-
-    /// A small tree low on the left, under DiPo's bubble.
-    private static func tree(_ c: inout GraphicsContext, w: CGFloat, b: CGFloat, trunk: Color, crown: Color, leaf: Color) {
-        let x = 26 * w / 390
-        c.fill(Path(CGRect(x: x - 2, y: b - 44, width: 4, height: 16)), with: .color(trunk))
-        c.fill(Path(ellipseIn: CGRect(x: x - 11, y: b - 61, width: 22, height: 22)), with: .color(crown))
-        c.fill(Path(ellipseIn: CGRect(x: x - 14, y: b - 53, width: 14, height: 14)), with: .color(leaf))
     }
 
     /// The nearest rise, in the page's own colour, so the picture ends in it.

@@ -10,6 +10,11 @@ struct HomeHeader: View {
     /// Days in a row accounted for (HomeStreak.swift); a flame and the
     /// figure beside the buttons from the first day.
     var streak: Int = 0
+    /// Today is logged, or the user said nothing was spent. Until then the
+    /// flame is grey, as a streak app's is: the one nudge the page needs.
+    var todayDone = true
+    /// Opens the streak's week and today's missions (TodaySheet).
+    var onStreak: () -> Void = {}
     private var notifMgr: NotificationManager { NotificationManager.shared }
 
     /// Decoded once and held — not re-decoded on every body pass.
@@ -110,18 +115,30 @@ struct HomeHeader: View {
 
             HStack(spacing: streak > 0 ? 10 : 14) {
                 if streak > 0 {
-                    HStack(spacing: 4) {
-                        Text(verbatim: "🔥")
-                            .font(.system(.subheadline))
-                        Text(verbatim: "\(streak)")
-                            .font(.system(.subheadline, weight: .bold).monospacedDigit())
-                            .foregroundStyle(AppTheme.textPrimary)
+                    Button { HapticManager.shared.tap(); onStreak() } label: {
+                        HStack(spacing: 4) {
+                            Text(verbatim: "🔥")
+                                .font(.system(.subheadline))
+                                .grayscale(todayDone ? 0 : 1)
+                                .opacity(todayDone ? 1 : 0.6)
+                            Text(verbatim: "\(streak)")
+                                .font(.system(.subheadline, weight: .bold).monospacedDigit())
+                                .foregroundStyle(AppTheme.textPrimary)
+                        }
+                        // The figure is never cut: build 189 showed "🔥 …"
+                        // where 109 should be. The name gives way instead.
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                        .frame(height: 34)
+                        .background(AppTheme.cardDark, in: Capsule())
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 10)
-                    .frame(height: 34)
-                    .background(AppTheme.cardDark, in: Capsule())
+                    .buttonStyle(ScaleButtonStyle())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(String(format: loc("streak.a11y"), StreakWeek.length(streak)))
+                    .accessibilityHint(loc("streak.a11y_open"))
+                    .accessibilityAddTraits(.isButton)
                 }
                 Button { HapticManager.shared.tap(); showSearch = true } label: {
                     ZStack {
@@ -159,6 +176,8 @@ struct HomeHeader: View {
                 .accessibilityValue(notifMgr.unreadCount > 0
                                     ? String(format: loc("a11y.unread_count"), notifMgr.unreadCount) : "")
             }
+            // The buttons keep their size; a long name is what shortens.
+            .layoutPriority(1)
         }
         .onAppear(perform: loadIdentity)
         // Every tab stays mounted, so `onAppear` fires once per launch. Editing

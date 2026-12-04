@@ -237,10 +237,78 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertTrue(plan.contains("vm.planPath.append(PlanRoute.ladder)"), "Plan still opens the ladder")
     }
 
+    // MARK: The first screen
+
+    private func file(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// The money comes straight after the picture (and the one attention
+    /// slot). In build 189 the streak and the missions were two cards above
+    /// it, so the first screen held no money at all. They open from the
+    /// flame now, and neither layout lists them on the page.
+    func testTheMoneyComesFirst() throws {
+        let home = try file("HomeView.swift")
+        let phone = home.components(separatedBy: "homeScene\n").dropFirst().first?
+            .components(separatedBy: "Spacer(minLength: 120)").first ?? ""
+        let order = ["attentionCards", "moneyTop", "flowCard", "standingCard", "transactionsCard"]
+        let at = order.map { phone.range(of: $0)?.lowerBound }
+        XCTAssertFalse(at.contains(nil), "the phone column lists \(order)")
+        XCTAssertEqual(at.compactMap { $0 }, at.compactMap { $0 }.sorted(), "in this order")
+        XCTAssertFalse(home.contains("StreakCard("), "the streak's week is in the flame's sheet")
+        XCTAssertFalse(home.contains("MissionsCard("), "the missions are in the flame's sheet")
+        XCTAssertTrue(home.contains("TodaySheet(days: homeDays, missions: homeMissions"))
+        // With the missions off the page, DiPo says the bill on it again.
+        XCTAssertTrue(home.contains("bill: dipoBill,"))
+    }
+
+    /// The flame is a button that opens the sheet, its figure is never cut
+    /// short ("🔥 …" in build 189), and it greys until today is accounted for.
+    func testTheFlameOpensTodayAndShowsItsFigure() throws {
+        let header = try file("DiPo/HomeCards.swift")
+        XCTAssertTrue(header.contains("onStreak()"))
+        XCTAssertTrue(header.contains(".fixedSize()"))
+        XCTAssertTrue(header.contains(".grayscale(todayDone ? 0 : 1)"))
+        XCTAssertTrue(header.contains(".layoutPriority(1)"))
+    }
+
+    /// The category filter is a menu on the list's title, not a grid of
+    /// tiles over it, and net worth sits in Wallet under the accounts: Home
+    /// keeps to the money to spend now.
+    func testTheFilterIsAMenuAndNetWorthIsInWallet() throws {
+        let home = try file("HomeView.swift")
+        XCTAssertFalse(home.contains("CategoryFilterBar("))
+        XCTAssertFalse(home.contains("home.net_worth"))
+        XCTAssertTrue(home.contains("onFilter:"))
+        XCTAssertTrue(try file("DiPo/HomeTransactions.swift").contains("Menu {"))
+        XCTAssertTrue(try file("CardManagementView.swift").contains("WalletNetWorth(cards: vm.cards)"))
+        let offered = TransactionSection.filterCategories
+        XCTAssertEqual(Set(offered).count, offered.count, "each category once")
+        XCTAssertTrue(offered.contains(.food) && offered.contains(.salary))
+    }
+
+    /// Wallet shows net worth only where it says something the pockets
+    /// don't (there are debts) and to whom it may (Royal's goals and debts).
+    func testNetWorthShowsWithDebtsAndAccess() {
+        var parts = NetWorthParts()
+        parts.balance = 1_000
+        XCTAssertFalse(WalletNetWorth.shows(parts, canSee: true), "no debts: only the cash total again")
+        parts.liabilities = 400
+        XCTAssertTrue(WalletNetWorth.shows(parts, canSee: true))
+        XCTAssertFalse(WalletNetWorth.shows(parts, canSee: false))
+    }
+
+    /// The night's tree showed only its dark trunk (the crown is the hill's
+    /// own colour), a black bar under DiPo's bubble. The picture has no tree.
+    func testTheSceneHasNoTree() throws {
+        XCTAssertFalse(try file("DiPo/HomeScene.swift").contains("tree("))
+    }
+
     // MARK: Words
 
     func testEveryNewStringIsInBothLanguages() {
-        let keys = ["streak.title", "streak.days", "streak.day_one", "streak.a11y", "streak.a11y_week",
+        let keys = ["streak.title", "streak.days", "streak.day_one", "streak.a11y", "streak.a11y_week", "streak.a11y_open", "home.filter_category", "home.all_categories",
                     "mission.title", "mission.sub", "mission.progress", "mission.log", "mission.log_start",
                     "mission.log_keep", "mission.log_kept", "mission.bill", "mission.due_today",
                     "mission.due_tomorrow", "mission.due_in", "mission.emoney", "mission.emoney_how",
