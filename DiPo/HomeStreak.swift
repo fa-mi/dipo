@@ -190,6 +190,10 @@ struct TodaySheet: View {
             .padding(.horizontal, 22)
             .padding(.top, 24)
             .padding(.bottom, 30)
+            // Pinned to the sheet's width, as every vertical scroll is
+            // (ScrollWidthTests): under iOS 26 the column could grow past it
+            // and slide sideways.
+            .containerRelativeFrame(.horizontal)
         }
         .scrollBounceBehavior(.basedOnSize)
     }
