@@ -98,6 +98,12 @@ struct AppTheme {
     static let royalGold      = Color(hex: "#C9A24D")   // hairline, darker stop
     static let royalGoldLight = Color(hex: "#F1DDA0")   // hairline, highlight
     static let royalGoldText  = Color(UIColor.adaptive(dark: "#E2C277", light: "#8E6A1F"))
+    // The Royal splash's metal, from ChatGPT's drawing (ADR-010, fa-mi/dipo-mcp):
+    // light at the top of a shape and deep at its foot, on the mark, the lit
+    // line and the pill. Drawn on the dark ground only; the pill's word in the
+    // light gold reads 10.9:1 there.
+    static let royalMetalLight = Color(hex: "#FDE06A")
+    static let royalMetalDeep  = Color(hex: "#D09224")
 
     // The Statistics headline's soft colour field (FlowField.swift), after the
     // "Flow" studies at feralui.dev/gradients: the Emerald preset by day, the

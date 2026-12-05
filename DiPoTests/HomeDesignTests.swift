@@ -86,16 +86,34 @@ final class HomeDesignTests: XCTestCase {
 
     // MARK: The logo
 
-    /// ChatGPT's mark fills its frame at its own proportions.
+    /// ChatGPT's mark fills its frame at its own proportions (100 by 90).
     func testTheMarkKeepsItsProportions() {
-        let box = DiPoMarkShape().path(in: CGRect(x: 0, y: 0, width: 57, height: 52.5)).boundingRect
-        XCTAssertEqual(box.minX, 0, accuracy: 0.6)
-        XCTAssertEqual(box.minY, 0, accuracy: 0.6)
-        XCTAssertEqual(box.width, 57, accuracy: 0.6)
-        XCTAssertEqual(box.height, 52.5, accuracy: 0.6)
-        let wide = DiPoMarkShape().path(in: CGRect(x: 0, y: 0, width: 200, height: 52.5)).boundingRect
-        XCTAssertEqual(wide.width, 57, accuracy: 0.6, "never stretched")
-        XCTAssertEqual(wide.midX, 100, accuracy: 0.6, "centred")
+        let box = DiPoMarkShape().path(in: CGRect(x: 0, y: 0, width: 100, height: 90)).boundingRect
+        XCTAssertEqual(box.minX, 0, accuracy: 0.5)
+        XCTAssertEqual(box.minY, 0, accuracy: 0.5)
+        XCTAssertEqual(box.width, 100, accuracy: 0.5)
+        XCTAssertEqual(box.height, 90, accuracy: 0.5)
+        let wide = DiPoMarkShape().path(in: CGRect(x: 0, y: 0, width: 300, height: 90)).boundingRect
+        XCTAssertEqual(wide.width, 100, accuracy: 0.5, "never stretched")
+        XCTAssertEqual(wide.midX, 150, accuracy: 0.5, "centred")
+    }
+
+    /// The half-moon sits on the left, from a little above the middle to the
+    /// foot; the D spans the whole height. Free colours them apart.
+    func testTheMarksPartsSitAsDrawn() {
+        let rect = CGRect(x: 0, y: 0, width: 100, height: 90)
+        let leaf = DiPoMarkShape(part: .leaf).path(in: rect).boundingRect
+        XCTAssertEqual(leaf.minX, 0, accuracy: 0.5)
+        XCTAssertEqual(leaf.maxX, 28.3, accuracy: 0.5)
+        XCTAssertEqual(leaf.minY, 36, accuracy: 0.5)
+        XCTAssertEqual(leaf.maxY, 90, accuracy: 0.5)
+        let bowl = DiPoMarkShape(part: .bowl).path(in: rect).boundingRect
+        XCTAssertEqual(bowl.minX, 7, accuracy: 0.5)
+        XCTAssertEqual(bowl.height, 90, accuracy: 0.5)
+        XCTAssertFalse(DiPoMarkShape(part: .bowl).path(in: rect).contains(CGPoint(x: 10, y: 60)),
+                       "the half-moon's place is not the D's")
+        XCTAssertTrue(DiPoMarkShape(part: .leaf).path(in: rect).contains(CGPoint(x: 10, y: 60)))
+        XCTAssertFalse(DiPoMarkShape().path(in: rect).contains(CGPoint(x: 55, y: 46)), "the counter is open")
     }
 
     // MARK: The brand's colour

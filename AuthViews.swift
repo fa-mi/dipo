@@ -6,52 +6,105 @@ import GoogleSignIn
 // MARK: - Splash
 
 struct SplashView: View {
-    @State private var mascotScale: CGFloat = 0.7
-    @State private var mascotOpacity: Double = 0
-    @State private var textOpacity: Double = 0
+    /// The plan of the last session, cached on this phone (PremiumManager
+    /// reads it when it starts); a new install opens on Free.
+    private let isRoyal = PremiumManager.shared.plan == .royal
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            // The welcome's picture (DiPo/WelcomeHero.swift), so the splash
-            // and the welcome after it are one picture.
-            WelcomeGround()
-            FloatingThings(things: FloatingThings.welcome)
-                .ignoresSafeArea()
-                .opacity(textOpacity)
+            // ChatGPT's splash (ADR-010, fa-mi/dipo-mcp desain/chatgpt/):
+            // the lit curves on the dark green ground, DiPo in the middle.
+            SplashGround(isRoyal: isRoyal)
 
-            VStack(spacing: 0) {
-                Spacer()
-
-                WelcomeMascot(size: 96)
-                    .scaleEffect(mascotScale)
-                    .opacity(mascotOpacity)
-
-                Spacer().frame(height: 18)
-
-                VStack(spacing: 8) {
-                    Text("DiPo")
-                        .font(.system(size: 36, weight: .bold))
-                        .tracking(-0.8)
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(loc("auth.tagline"))
-                        .font(.system(.callout, weight: .medium))
-                        .foregroundStyle(AppTheme.textPrimary.opacity(0.72))
-                }
-                .opacity(textOpacity)
-
-                Spacer()
+            Group {
+                if isRoyal { royal } else { free }
             }
+            .opacity(shown ? 1 : 0)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.94)
         }
         .environment(\.colorScheme, .dark)
         .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.65).delay(0.1)) {
-                mascotScale = 1
-                mascotOpacity = 1
-            }
-            withAnimation(.easeOut(duration: 0.6).delay(0.4)) {
-                textOpacity = 1
-            }
+            withAnimation(.easeOut(duration: 0.6).delay(0.1)) { shown = true }
         }
+    }
+
+    /// "DiPo" as drawn: bold, a touch tight, white on both plans.
+    private func wordmark(size: CGFloat) -> some View {
+        Text(verbatim: "DiPo")
+            .font(.system(size: size, weight: .bold))
+            .tracking(-0.5)
+            .foregroundStyle(.white)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Free: the mark, "DiPo", the tagline spaced out, then the green pill.
+    private var free: some View {
+        VStack(spacing: 0) {
+            SplashMark(isRoyal: false, height: 80)
+            wordmark(size: 58)
+                .padding(.top, 5)
+            Text(loc("auth.tagline"))
+                .font(.system(size: 17, weight: .medium))
+                .tracking(1.8)
+                .foregroundStyle(.white.opacity(0.9))
+            Text(loc("premium.plan.free"))
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(AppTheme.flowMint)
+                .padding(.horizontal, 24)
+                .frame(height: 32)
+                .background(Capsule().fill(AppTheme.accent.opacity(0.14)))
+                .overlay(Capsule().strokeBorder(AppTheme.accent, lineWidth: 1.5))
+                .shadow(color: AppTheme.accent.opacity(0.35), radius: 10)
+                .padding(.top, 20)
+        }
+        .offset(y: -8)
+    }
+
+    /// Royal: the gold mark, "DiPo", the crowned pill between two fine gold
+    /// lines, then the tagline.
+    private var royal: some View {
+        VStack(spacing: 0) {
+            SplashMark(isRoyal: true, height: 74)
+            wordmark(size: 56)
+                .padding(.top, 4)
+            HStack(spacing: 9) {
+                goldLine(fadingTo: .leading)
+                HStack(spacing: 5) {
+                    Image(systemName: "crown.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text(loc("premium.plan.royal"))
+                        .font(.system(size: 15, weight: .semibold))
+                }
+                .foregroundStyle(AppTheme.royalMetalLight)
+                .padding(.horizontal, 13)
+                .frame(height: 28)
+                .background(Capsule().fill(AppTheme.royalMetalDeep.opacity(0.10)))
+                .overlay(
+                    Capsule().strokeBorder(
+                        LinearGradient(colors: [AppTheme.royalMetalLight, AppTheme.royalMetalDeep],
+                                       startPoint: .top, endPoint: .bottom),
+                        lineWidth: 1.5))
+                goldLine(fadingTo: .trailing)
+            }
+            Text(loc("auth.tagline"))
+                .font(.system(size: 18, weight: .medium))
+                .tracking(0.3)
+                .foregroundStyle(.white.opacity(0.78))
+                .padding(.top, 8)
+        }
+        .offset(y: -24)
+    }
+
+    /// A fine gold line beside the Royal pill, fading out away from it.
+    private func goldLine(fadingTo end: UnitPoint) -> some View {
+        Rectangle()
+            .fill(LinearGradient(colors: [AppTheme.royalMetalDeep, AppTheme.royalMetalDeep.opacity(0)],
+                                 startPoint: end == .leading ? .trailing : .leading, endPoint: end))
+            .frame(width: 39, height: 1)
+            .accessibilityHidden(true)
     }
 }
 
