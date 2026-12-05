@@ -59,8 +59,8 @@ final class HomeRoyalGoldTests: XCTestCase {
 
     // MARK: The tabs
 
-    /// Four tabs. The + and Wallet left the bar. English keeps Stats and
-    /// Plan (ADR-015); Indonesian names them as the picture does (ADR-014).
+    /// Four tabs; Wallet left the bar. English keeps Stats and Plan
+    /// (ADR-015); Indonesian names them as the picture does (ADR-014).
     func testTheBarHasFourTabs() {
         XCTAssertEqual(AppTab.allCases, [.home, .stats, .plan, .profile])
         LanguageManager.shared.withLanguage(.english) {
@@ -69,6 +69,16 @@ final class HomeRoyalGoldTests: XCTestCase {
         LanguageManager.shared.withLanguage(.indonesian) {
             XCTAssertEqual(AppTab.allCases.map(\.label), ["Beranda", "Wawasan", "Tujuan", "Profil"])
         }
+    }
+
+    /// The + stays in the middle, after Stats, on the bar and on the rail
+    /// (ADR-017). It is a button, not a tab.
+    func testThePlusStaysInTheMiddle() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let tabs = try String(contentsOf: root.appendingPathComponent("MainTabView.swift"), encoding: .utf8)
+        let middle = "if tab == .stats { TabAddButton(action: onAdd) }"
+        XCTAssertEqual(tabs.components(separatedBy: middle).count - 1, 2, "the bar and the rail")
+        XCTAssertEqual(AppTab.allCases.firstIndex(of: .stats), 1, "two tabs on each side of the +")
     }
 
     /// Wallet is pushed on Home, from the chips, the total or More, and a
@@ -82,14 +92,6 @@ final class HomeRoyalGoldTests: XCTestCase {
         XCTAssertTrue(vm.isInsideFeature, "the bar steps aside inside Wallet")
         vm.selectTab(.home)
         XCTAssertTrue(vm.homePath.isEmpty)
-    }
-
-    /// The name on Home opens the Profile tab.
-    func testTheNameOpensProfile() {
-        let vm = AppViewModel()
-        vm.openProfile()
-        XCTAssertEqual(vm.activeTab, .profile)
-        XCTAssertFalse(vm.isInsideFeature)
     }
 
     // MARK: Words

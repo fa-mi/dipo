@@ -65,6 +65,22 @@ struct MainTabView: View {
         return vm.cards[min(vm.selectedCardIndex, vm.cards.count - 1)].resolvedCurrency
     }
 
+    /// The bar's + and the rail's: the add form over whichever tab is open,
+    /// as the + always did (ADR-017). With no account yet, the banner says
+    /// to add one first.
+    private func addFromBar() {
+        guard !vm.cards.isEmpty else {
+            HapticManager.shared.error()
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { showNoCardBanner = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                withAnimation { showNoCardBanner = false }
+            }
+            return
+        }
+        HapticManager.shared.success()
+        showAddSheet = true
+    }
+
     /// Same two gates the in-app scan entry applies. Skipping them here would
     /// open the scanner for someone with no card to save to, or for a
     /// non-Royal user whose scan dies at the last step.
@@ -100,7 +116,7 @@ struct MainTabView: View {
     private var core: some View {
         HStack(spacing: 0) {
             if usesRail {
-                TabRail(vm: vm, namespace: tabNS)
+                TabRail(vm: vm, namespace: tabNS, onAdd: addFromBar)
                     .padding(.leading, 12)
                     .padding(.vertical, 12)
                     .transition(.move(edge: .leading).combined(with: .opacity))
@@ -191,9 +207,32 @@ struct MainTabView: View {
         }
     }
 
-    /// The tabs' pages, with the bottom bar over them on a phone, and the
+    /// The tabs' pages, with the bottom bar under them on a phone, and the
     /// banners and toasts that sit above every tab.
     private var pages: some View {
+        ZStack(alignment: .bottom) {
+            tabPages
+            // Steps aside while a feature is pushed, so it never covers the
+            // bottom of a screen that was laid out as a full page. Never
+            // shown beside the rail, which stands clear of every page. Laid
+            // out inside the safe area, so its tabs sit above the home
+            // indicator and its ground runs on to the screen's edge.
+            if !usesRail && !vm.isInsideFeature {
+                CustomTabBar(vm: vm, namespace: tabNS, onAdd: addFromBar)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            // Confirmation toasts. Mounted here — above every tab, below every
+            // sheet — so one overlay serves the whole app and no screen has to
+            // own its own success UI.
+            ActionFeedbackOverlay()
+        }
+        // A keyboard comes up over the bar, as it always has, not under it.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+
+    /// Every tab's page, run down to the screen's bottom edge.
+    private var tabPages: some View {
         ZStack(alignment: .bottom) {
             ZStack {
                 ForEach(AppTab.allCases, id: \.self) { tab in
@@ -245,22 +284,9 @@ struct MainTabView: View {
                 .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
                 .overlay(RoundedRectangle(cornerRadius: AppRadius.md).stroke(AppTheme.accent.opacity(0.3), lineWidth: 1))
                 .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
-                .padding(.bottom, 100)
+                .padding(.bottom, 110)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-
-            // Steps aside while a feature is pushed, so it never covers the
-            // bottom of a screen that was laid out as a full page. Never
-            // shown beside the rail, which stands clear of every page.
-            if !usesRail && !vm.isInsideFeature {
-                CustomTabBar(vm: vm, namespace: tabNS)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-
-            // Confirmation toasts. Mounted here — above every tab, below every
-            // sheet — so one overlay serves the whole app and no screen has to
-            // own its own success UI.
-            ActionFeedbackOverlay()
         }
         .onGeometryChange(for: CGSize.self) { proxy in proxy.size } action: {
             pageWidth = $0.width
@@ -443,50 +469,65 @@ struct MainTabView: View {
 
 // MARK: - Custom Tab Bar
 
-/// ChatGPT's bar (ADR-014): four tabs on a rounded bar that floats above the
-/// page, the open one in the plan's colour over a soft glow of it.
+/// ChatGPT's four tabs (ADR-014), the open one in the plan's colour over a
+/// soft glow of it, on a bar docked to the bottom edge: Fahmi wanted no gap
+/// under it, where the floating bar let the page show through (ADR-016).
+/// The + stays in the middle, where everyone who used DiPo before knows it
+/// (ADR-017).
 struct CustomTabBar: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
+    var onAdd: () -> Void
     @Environment(\.brandTint) private var brand
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         HStack(spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                Button { vm.selectTab(tab) } label: {
-                    TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 60)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .background {
-                    if vm.activeTab == tab {
-                        RadialGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.22 : 0.16), brand.mark.opacity(0)],
-                                       center: .bottom, startRadius: 0, endRadius: 70)
-                            .matchedGeometryEffect(id: "tabGlow", in: namespace)
-                    }
-                }
+                tabButton(tab)
+                if tab == .stats { TabAddButton(action: onAdd) }
             }
         }
         .padding(.horizontal, 6)
-        .background(AppTheme.cardDark)
-        .clipShape(shape)
-        .overlay { shape.strokeBorder(AppTheme.textPrimary.opacity(scheme == .dark ? 0.08 : 0.06), lineWidth: 0.5) }
-        .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.10), radius: 16, y: 6)
+        .frame(maxWidth: .infinity)
+        .background {
+            AppTheme.cardDark
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(AppTheme.textPrimary.opacity(scheme == .dark ? 0.08 : 0.06))
+                        .frame(height: 0.5)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.activeTab)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 30)
+    }
+
+    private func tabButton(_ tab: AppTab) -> some View {
+        Button { vm.selectTab(tab) } label: {
+            TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
+                .frame(maxWidth: .infinity)
+                .frame(height: 60)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background {
+            // No taller than the bar, so the glow stays on it.
+            if vm.activeTab == tab {
+                RadialGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.22 : 0.16), brand.mark.opacity(0)],
+                               center: .bottom, startRadius: 0, endRadius: 60)
+                    .matchedGeometryEffect(id: "tabGlow", in: namespace)
+            }
+        }
     }
 }
 
 /// The tab bar stood on the leading edge, for a wide panel (see
-/// `MainTabView.usesRail`): the same tabs in the same order.
+/// `MainTabView.usesRail`): the same tabs in the same order, the + in the
+/// middle.
 struct TabRail: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
+    var onAdd: () -> Void
 
     var body: some View {
         VStack(spacing: 6) {
@@ -497,6 +538,7 @@ struct TabRail: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                if tab == .stats { TabAddButton(action: onAdd) }
             }
             Spacer(minLength: 0)
         }
@@ -507,6 +549,30 @@ struct TabRail: View {
                 .fill(AppTheme.cardDark)
                 .shadow(color: .black.opacity(0.3), radius: 20, x: 4)
         }
+    }
+}
+
+/// The + in the middle of the bar and the rail (ADR-017): the add form, in
+/// a square of the plan's colour, green for Free and gold for Royal, as it
+/// was before ADR-014. The bar's one filled thing, so it reads as the action.
+struct TabAddButton: View {
+    let action: () -> Void
+    @Environment(\.brandTint) private var brand
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(brand.onMark)
+                .frame(width: 48, height: 48)
+                .background(brand.mark, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                .shadow(color: brand.mark.opacity(0.35), radius: 6, y: 2)
+                .frame(maxWidth: .infinity)
+                .frame(height: 60)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel(loc("a11y.add_transaction"))
     }
 }
 

@@ -403,7 +403,14 @@ enum NotificationTx {
             return key
         }
         if !card.issuerID.isEmpty { return card.issuerID }
-        return firstIssuer(in: words(card.holderName).reversed(), brands: false)
+        return issuer(inName: card.holderName)
+    }
+
+    /// A bank or wallet written into a card's name, read from the end, where
+    /// the bank goes: "Fahmi Aquinas BRI" is BRI. Brand words that are
+    /// everyday words too (Dana Darurat) don't count.
+    static func issuer(inName name: String) -> String? {
+        firstIssuer(in: words(name).reversed(), brands: false)
     }
 
     /// The card a payment belongs to.

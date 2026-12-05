@@ -42,4 +42,22 @@ final class BankLogoTests: XCTestCase {
         XCTAssertNil(BankTile.logoKey(isWallet: false, wallet: "", issuer: ""))
         XCTAssertEqual(BankTile.logoKey(isWallet: false, wallet: "", issuer: "bri"), "bri")
     }
+
+    /// An account with no bank chosen wears the bank its name ends with, as
+    /// accounts from before the bank picker were named; a chosen bank or
+    /// wallet still wins, and a plain colour is no bank.
+    func testABankInTheNameGivesTheLogo() {
+        XCTAssertEqual(BankTile.logoKey(isWallet: false, wallet: "", issuer: "", holder: "Budi Santoso BRI"), "bri")
+        XCTAssertEqual(BankTile.logoKey(isWallet: false, wallet: "", issuer: "", holder: "Tabungan BCA"), "bca")
+        XCTAssertEqual(BankTile.logoKey(isWallet: false, wallet: "", issuer: "", holder: "Gaji Mandiri"), "mandiri")
+        XCTAssertEqual(BankTile.logoKey(isWallet: false, wallet: "", issuer: "neutral-2", holder: "Budi BCA"), "bca")
+        XCTAssertEqual(BankTile.logoKey(isWallet: false, wallet: "", issuer: "bni", holder: "Budi BCA"), "bni")
+        XCTAssertEqual(BankTile.logoKey(isWallet: true, wallet: "GoPay", issuer: "", holder: "Budi BCA"), "gopay")
+        XCTAssertNil(BankTile.logoKey(isWallet: false, wallet: "", issuer: "", holder: "Dana Darurat"),
+                     "an everyday word is not a bank")
+        XCTAssertNil(BankTile.logoKey(isWallet: false, wallet: "", issuer: "", holder: "Tabungan"))
+        for key in ["bri", "bca", "mandiri"] {
+            XCTAssertNotNil(UIImage(named: "bank-" + key), key)
+        }
+    }
 }
