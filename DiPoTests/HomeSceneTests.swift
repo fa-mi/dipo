@@ -177,7 +177,7 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertFalse(header.contains("HomeTierPill"), "the plan's pill left the header")
         XCTAssertFalse(header.contains("profileButton"), "Profile is a tab")
         XCTAssertTrue(header.contains("loc(\"home.greeting_sub\")"))
-        XCTAssertTrue(header.contains("vm.openProfile()"), "the name opens Profile")
+        XCTAssertFalse(header.contains("openProfile"), "the name opens nothing; Profile is its tab")
         XCTAssertFalse(header.contains("DiPoFace("))
         XCTAssertFalse(header.contains("Image(\"DiPoMascot\")"))
     }

@@ -57,32 +57,25 @@ struct HomeHeader: View {
                                     ? String(format: loc("a11y.unread_count"), notifMgr.unreadCount) : "")
             }
 
-            // The greeting, the name and one line under it. The name opens
-            // Profile, where it is changed.
-            Button {
-                HapticManager.shared.tap()
-                vm.openProfile()
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(greeting + ",")
-                        .font(.system(.body))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(name + " \u{1F44B}")
-                        .font(.system(.title, weight: .bold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Text(loc("home.greeting_sub"))
-                        .font(.system(.subheadline))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 4)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            // The greeting, the name and one line under it. Words only: the
+            // name opens nothing (Fahmi, after build 195); Profile is its tab.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(greeting + ",")
+                    .font(.system(.body))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Text(name + " \u{1F44B}")
+                    .font(.system(.title, weight: .bold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(loc("home.greeting_sub"))
+                    .font(.system(.subheadline))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
             }
-            .buttonStyle(ScaleButtonStyle())
-            .accessibilityHint(loc("tab.profile"))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
         .onAppear(perform: loadIdentity)
         // Every tab stays mounted, so `onAppear` fires once per launch. Editing

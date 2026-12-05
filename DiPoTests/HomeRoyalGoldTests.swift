@@ -84,14 +84,6 @@ final class HomeRoyalGoldTests: XCTestCase {
         XCTAssertTrue(vm.homePath.isEmpty)
     }
 
-    /// The name on Home opens the Profile tab.
-    func testTheNameOpensProfile() {
-        let vm = AppViewModel()
-        vm.openProfile()
-        XCTAssertEqual(vm.activeTab, .profile)
-        XCTAssertFalse(vm.isInsideFeature)
-    }
-
     // MARK: Words
 
     /// The range reads as drawn in English and in Indonesian's own letters.

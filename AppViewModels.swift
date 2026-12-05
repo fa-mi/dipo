@@ -75,10 +75,6 @@ final class AppViewModel {
         activeTab = tab
     }
 
-    func openProfile() {
-        activeTab = .profile
-    }
-
     /// Bumped to ask Profile for its sign-in sheet (ProfileView).
     var signInRequest = 0
 

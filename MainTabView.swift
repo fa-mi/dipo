@@ -191,9 +191,32 @@ struct MainTabView: View {
         }
     }
 
-    /// The tabs' pages, with the bottom bar over them on a phone, and the
+    /// The tabs' pages, with the bottom bar under them on a phone, and the
     /// banners and toasts that sit above every tab.
     private var pages: some View {
+        ZStack(alignment: .bottom) {
+            tabPages
+            // Steps aside while a feature is pushed, so it never covers the
+            // bottom of a screen that was laid out as a full page. Never
+            // shown beside the rail, which stands clear of every page. Laid
+            // out inside the safe area, so its tabs sit above the home
+            // indicator and its ground runs on to the screen's edge.
+            if !usesRail && !vm.isInsideFeature {
+                CustomTabBar(vm: vm, namespace: tabNS)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            // Confirmation toasts. Mounted here — above every tab, below every
+            // sheet — so one overlay serves the whole app and no screen has to
+            // own its own success UI.
+            ActionFeedbackOverlay()
+        }
+        // A keyboard comes up over the bar, as it always has, not under it.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+
+    /// Every tab's page, run down to the screen's bottom edge.
+    private var tabPages: some View {
         ZStack(alignment: .bottom) {
             ZStack {
                 ForEach(AppTab.allCases, id: \.self) { tab in
@@ -245,22 +268,9 @@ struct MainTabView: View {
                 .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
                 .overlay(RoundedRectangle(cornerRadius: AppRadius.md).stroke(AppTheme.accent.opacity(0.3), lineWidth: 1))
                 .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
-                .padding(.bottom, 100)
+                .padding(.bottom, 110)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-
-            // Steps aside while a feature is pushed, so it never covers the
-            // bottom of a screen that was laid out as a full page. Never
-            // shown beside the rail, which stands clear of every page.
-            if !usesRail && !vm.isInsideFeature {
-                CustomTabBar(vm: vm, namespace: tabNS)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-
-            // Confirmation toasts. Mounted here — above every tab, below every
-            // sheet — so one overlay serves the whole app and no screen has to
-            // own its own success UI.
-            ActionFeedbackOverlay()
         }
         .onGeometryChange(for: CGSize.self) { proxy in proxy.size } action: {
             pageWidth = $0.width
@@ -443,8 +453,9 @@ struct MainTabView: View {
 
 // MARK: - Custom Tab Bar
 
-/// ChatGPT's bar (ADR-014): four tabs on a rounded bar that floats above the
-/// page, the open one in the plan's colour over a soft glow of it.
+/// ChatGPT's four tabs (ADR-014), the open one in the plan's colour over a
+/// soft glow of it, on a bar docked to the bottom edge: Fahmi wanted no gap
+/// under it, where the floating bar let the page show through (ADR-016).
 struct CustomTabBar: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
@@ -452,7 +463,6 @@ struct CustomTabBar: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         HStack(spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 Button { vm.selectTab(tab) } label: {
@@ -472,13 +482,19 @@ struct CustomTabBar: View {
             }
         }
         .padding(.horizontal, 6)
-        .background(AppTheme.cardDark)
-        .clipShape(shape)
-        .overlay { shape.strokeBorder(AppTheme.textPrimary.opacity(scheme == .dark ? 0.08 : 0.06), lineWidth: 0.5) }
-        .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.10), radius: 16, y: 6)
+        // The open tab's glow stays on the bar.
+        .clipped()
+        .frame(maxWidth: .infinity)
+        .background {
+            AppTheme.cardDark
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(AppTheme.textPrimary.opacity(scheme == .dark ? 0.08 : 0.06))
+                        .frame(height: 0.5)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.activeTab)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 30)
     }
 }
 

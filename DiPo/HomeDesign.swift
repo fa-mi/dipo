@@ -466,8 +466,8 @@ struct HomeBalanceHero: View {
 
 /// An account's small logo: the bank's logo, or the e-wallet's or digital
 /// bank's app icon, from the asset catalogue as `bank-<key>`. An account with
-/// no picture (no issuer picked, "Other") shows its first letter on its own
-/// colours.
+/// no picture (no bank in its name either, "Other") shows its first letter on
+/// its own colours.
 struct BankTile: View {
     let card: BankCard
     let name: String
@@ -475,18 +475,28 @@ struct BankTile: View {
 
     /// The picture's key: the issuer's id for a bank, the wallet for an
     /// e-wallet. blu and Neo are listed as both and share one picture.
-    static func logoKey(isWallet: Bool, wallet: String, issuer: String) -> String? {
-        guard isWallet else { return issuer.isEmpty ? nil : issuer }
-        switch WalletProvider(rawValue: wallet) {
-        case .blu: return "blu"
-        case .neobank: return "neo"
-        case .other, nil: return nil
-        case let provider?: return provider.rawValue.lowercased()
+    /// With no bank chosen (or only a plain colour, `neutral-N`), the bank
+    /// written into the account's name, as on accounts from before the bank
+    /// picker: "Fahmi Aquinas BRI" wears BRI's logo, as Wallet already calls
+    /// it BRI (`distinctName`) and notifications already find it.
+    static func logoKey(isWallet: Bool, wallet: String, issuer: String, holder: String = "") -> String? {
+        let chosen: String?
+        if isWallet {
+            switch WalletProvider(rawValue: wallet) {
+            case .blu: chosen = "blu"
+            case .neobank: chosen = "neo"
+            case .other, nil: chosen = nil
+            case let provider?: chosen = provider.rawValue.lowercased()
+            }
+        } else {
+            chosen = issuer.isEmpty || issuer.hasPrefix("neutral-") ? nil : issuer
         }
+        return chosen ?? NotificationTx.issuer(inName: holder)
     }
 
     private var logo: UIImage? {
-        Self.logoKey(isWallet: card.isDigitalWallet, wallet: card.walletProvider, issuer: card.issuerID)
+        Self.logoKey(isWallet: card.isDigitalWallet, wallet: card.walletProvider,
+                     issuer: card.issuerID, holder: card.holderName)
             .flatMap { UIImage(named: "bank-" + $0) }
     }
 
