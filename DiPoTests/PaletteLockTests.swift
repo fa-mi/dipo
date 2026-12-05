@@ -78,6 +78,9 @@ final class PaletteLockTests: XCTestCase {
             // ADR-006: green text, and labels on gold.
             ("accentText",    AppTheme.accentText,    "#1DB87A", "#087D52"),
             ("onRoyalFill",   AppTheme.onRoyalFill,   "#0D1514", "#0D1514"),
+            // ADR-010: the Royal splash's metal.
+            ("royalMetalLight", AppTheme.royalMetalLight, "#FDE06A", "#FDE06A"),
+            ("royalMetalDeep",  AppTheme.royalMetalDeep,  "#D09224", "#D09224"),
         ]
 
         for (name, color, dark, light) in tokens {

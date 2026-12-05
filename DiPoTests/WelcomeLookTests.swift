@@ -1,10 +1,10 @@
 import XCTest
 @testable import DiPo
 
-/// The splash and the welcome as the approved mock draws them
-/// (.mock/desain-referensi.html, A). Build 187 shrank DiPo into his ring and
-/// screen-blended him, which washed him out, and the splash had none of the
-/// mock's picture. Reads the sources, like ScrollWidthTests.
+/// The welcome as the approved mock draws it (.mock/desain-referensi.html, A),
+/// and the splash as ChatGPT drew it (ADR-010). Build 187 shrank DiPo into his
+/// ring and screen-blended him, which washed him out. Reads the sources, like
+/// ScrollWidthTests.
 @MainActor
 final class WelcomeLookTests: XCTestCase {
 
@@ -53,13 +53,43 @@ final class WelcomeLookTests: XCTestCase {
         XCTAssertLessThan(FloatingThings.calm, 1)
     }
 
-    /// The splash is the welcome's picture: its ground, its things, DiPo's ring.
-    func testTheSplashIsTheWelcomesPicture() throws {
+    /// The splash is ChatGPT's (ADR-010): its ground and curves, the mark,
+    /// "DiPo", the tagline and the plan's pill, green for Free and gold for
+    /// Royal. The welcome's picture stays on the welcome.
+    func testTheSplashIsChatGPTs() throws {
         let auth = try source("AuthViews.swift")
         let splash = auth.components(separatedBy: "struct SplashView").last?
             .components(separatedBy: "// MARK: - Setup Flow").first ?? ""
-        for part in ["WelcomeGround()", "FloatingThings(things: FloatingThings.welcome)", "WelcomeMascot("] {
+        for part in ["SplashGround(isRoyal: isRoyal)", "SplashMark(isRoyal: false", "SplashMark(isRoyal: true",
+                     "loc(\"auth.tagline\")", "loc(\"premium.plan.free\")", "loc(\"premium.plan.royal\")",
+                     "PremiumManager.shared.plan == .royal"] {
             XCTAssertTrue(splash.contains(part), part)
+        }
+        for gone in ["WelcomeMascot(", "FloatingThings("] {
+            XCTAssertFalse(splash.contains(gone), gone)
+        }
+    }
+
+    /// The curves run edge to edge as drawn: the top one from the left edge
+    /// to the top edge, the bottom one across the whole width, low on the left.
+    func testTheSplashCurvesMeetTheEdges() {
+        let screen = CGRect(x: 0, y: 0, width: 393, height: 852)
+        let top = SplashCurve(edge: .top).path(in: screen).boundingRect
+        XCTAssertEqual(top.minX, 0, accuracy: 0.5)
+        XCTAssertEqual(top.minY, 0, accuracy: 0.5)
+        XCTAssertEqual(top.maxX, 0.635 * 393, accuracy: 0.5)
+        XCTAssertEqual(top.maxY, 0.233 * 852, accuracy: 0.5)
+        let bottom = SplashCurve(edge: .bottom).path(in: screen).boundingRect
+        XCTAssertEqual(bottom.width, 393, accuracy: 0.5)
+        XCTAssertEqual(bottom.maxY, 0.94 * 852, accuracy: 0.5)
+        XCTAssertGreaterThan(bottom.minY, 0.69 * 852)
+        // The sheet beyond each curve is its corner, never the middle.
+        XCTAssertTrue(SplashCurve(edge: .top, closed: true).path(in: screen).contains(CGPoint(x: 10, y: 10)))
+        XCTAssertTrue(SplashCurve(edge: .bottom, closed: true).path(in: screen).contains(CGPoint(x: 380, y: 840)))
+        for edge in [SplashCurve.Edge.top, .bottom] {
+            XCTAssertFalse(SplashCurve(edge: edge, closed: true).path(in: screen).contains(CGPoint(x: 196, y: 426)))
+            let curve = SplashCurve(edge: edge)
+            XCTAssertLessThan(curve.peak, curve.end, "the line is brightest before it ends")
         }
     }
 }

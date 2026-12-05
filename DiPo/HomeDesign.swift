@@ -47,37 +47,43 @@ extension EnvironmentValues {
 
 // MARK: The logo
 
-/// ChatGPT's DiPo mark: a D whose stem is cut off as a leaf on its left.
-/// Traced from the largest drawing of it in desain/chatgpt (the board's
-/// corner) until the SVG comes; the board is 57 by 52.5.
+/// ChatGPT's DiPo mark: a D whose stem is cut off as a half-moon on its
+/// left. Traced from the splash ChatGPT drew (ADR-010), its largest and
+/// cleanest drawing, on a board 100 wide and 90 tall: the bowl's strokes are
+/// about 26 thick, and the half-moon sits on the D's foot.
 struct DiPoMarkShape: Shape {
-    static let aspect: CGFloat = 57 / 52.5
+    enum Part { case whole, bowl, leaf }
+    var part: Part = .whole
+
+    static let aspect: CGFloat = 100 / 90
 
     func path(in rect: CGRect) -> Path {
-        let s = min(rect.width / 57, rect.height / 52.5)
-        let ox = rect.midX - 57 * s / 2, oy = rect.midY - 52.5 * s / 2
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + (x - 4) * s, y: oy + (y - 3) * s) }
+        let s = min(rect.width / 100, rect.height / 90)
+        let ox = rect.midX - 50 * s, oy = rect.midY - 45 * s
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
         var path = Path()
-        // The D: its top, the bowl, its foot, and the counter.
-        path.move(to: p(10.8, 3))
-        path.addLine(to: p(41, 3))
-        path.addCurve(to: p(61, 29), control1: p(52, 3), control2: p(61, 14))
-        path.addCurve(to: p(42, 55.3), control1: p(61, 44), control2: p(52, 55))
-        path.addLine(to: p(22.5, 55.3))
-        path.addCurve(to: p(29.5, 41.7), control1: p(23, 50), control2: p(24.5, 45))
-        path.addLine(to: p(37, 41.6))
-        path.addCurve(to: p(46, 29.6), control1: p(42.5, 41.6), control2: p(46, 36.5))
-        path.addCurve(to: p(37, 17.7), control1: p(46, 22.5), control2: p(42.5, 17.7))
-        path.addLine(to: p(19.5, 17.7))
-        path.addCurve(to: p(10.8, 3), control1: p(15.5, 16.5), control2: p(12.5, 10))
-        path.closeSubpath()
-        // The leaf.
-        path.move(to: p(4, 55.3))
-        path.addLine(to: p(4, 25))
-        path.addCurve(to: p(7.8, 21.5), control1: p(4, 23), control2: p(5.5, 21.5))
-        path.addCurve(to: p(18.2, 36), control1: p(13.5, 21.5), control2: p(18.2, 28))
-        path.addCurve(to: p(5.5, 55.5), control1: p(18.2, 44), control2: p(12.5, 51.5))
-        path.closeSubpath()
+        if part != .leaf {
+            // The D: its top, the bowl, its foot, and the counter.
+            path.move(to: p(7, 0))
+            path.addLine(to: p(55, 0))
+            path.addCurve(to: p(100, 45), control1: p(80, 0), control2: p(100, 18))
+            path.addCurve(to: p(55, 90), control1: p(100, 72), control2: p(80, 90))
+            path.addLine(to: p(31.8, 90))
+            path.addCurve(to: p(50, 65.5), control1: p(31.8, 76.5), control2: p(39.9, 65.5))
+            path.addLine(to: p(52, 65.5))
+            path.addCurve(to: p(73.7, 46), control1: p(64, 65.5), control2: p(73.7, 57))
+            path.addCurve(to: p(52, 26.5), control1: p(73.7, 35), control2: p(64, 26.5))
+            path.addLine(to: p(35, 26.5))
+            path.addCurve(to: p(7, 0), control1: p(19.5, 26.5), control2: p(7, 14.6))
+            path.closeSubpath()
+        }
+        if part != .bowl {
+            // The half-moon.
+            path.move(to: p(0, 36))
+            path.addCurve(to: p(28.3, 63), control1: p(15.6, 36), control2: p(28.3, 48.1))
+            path.addCurve(to: p(0, 90), control1: p(28.3, 77.9), control2: p(15.6, 90))
+            path.closeSubpath()
+        }
         return path
     }
 }
