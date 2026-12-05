@@ -3,7 +3,6 @@ import SwiftUI
 // MARK: - DiPo App Logo
 // DiPoLogo() = full icon with dark background (use anywhere in app)
 // DiPoLogoMark() = just the chart mark (use on colored backgrounds)
-// TabLogoButton() = the center tab bar button
 
 struct DiPoLogo: View {
     var size: CGFloat = 52
@@ -74,37 +73,5 @@ struct DiPoLogoMark: View {
                        style: StrokeStyle(lineWidth: w * 0.06, lineCap: .round, lineJoin: .round))
         }
         .frame(width: size, height: size)
-    }
-}
-
-// MARK: - Tab Bar Center Button
-
-struct TabLogoButton: View {
-    let action: () -> Void
-    var isEnabled: Bool = true
-    /// Gold with a dark plus for Royal (ADR-008); Free keeps its green.
-    @Environment(\.brandTint) private var brand
-
-    var body: some View {
-        Button(action: action) {
-            ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                    .fill(brand.isRoyal ? brand.mark : AppTheme.accentFill)
-                    .frame(width: 52, height: 52)
-                    .shadow(
-                        color: brand.mark.opacity(0.4),
-                        radius: 10,
-                        y: 4
-                    )
-
-                Image(systemName: "plus")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(brand.isRoyal ? brand.onMark : .white)
-                    .opacity(isEnabled ? 1 : 0.5)
-            }
-            .frame(maxWidth: .infinity)
-        }
-.accessibilityLabel(loc("a11y.add_transaction"))
-        .buttonStyle(ScaleButtonStyle())
     }
 }

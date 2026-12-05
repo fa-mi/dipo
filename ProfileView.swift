@@ -8,10 +8,11 @@ import UniformTypeIdentifiers   // for `.json` UTType in fileImporter
 struct ProfileView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var authVM: AuthViewModel
-    /// Arrived from a feature that needs an account: the sign-in sheet opens
-    /// once, on arrival, for someone not signed in.
-    var opensSignIn = false
-    @State private var offeredSignIn = false
+    /// Bumped by a feature that needs an account (AppViewModel.openSignIn):
+    /// the sign-in sheet opens for someone not signed in. Profile is a tab
+    /// and stays mounted, so each request is a new number, not a flag.
+    var signInRequest = 0
+    @State private var offeredSignIn = 0
     @Environment(\.modelContext) private var context
 
     /// Live card list — used by `shouldShowBackupReminder` to decide
@@ -97,6 +98,14 @@ struct ProfileView: View {
 
     // MARK: - Body
 
+    /// Opens sign-in once per request, for someone not signed in.
+    private func offerSignIn() {
+        guard signInRequest > offeredSignIn else { return }
+        offeredSignIn = signInRequest
+        guard !session.isLoggedIn else { return }
+        showSignInSheet = true
+    }
+
     var body: some View {
         ZStack {
             AppTheme.bg.ignoresSafeArea()
@@ -129,7 +138,7 @@ struct ProfileView: View {
                 .containerRelativeFrame(.horizontal)
             }
         }
-        // Pushed from the avatar on Home: the bar carries the back button.
+        // A tab of its own (ADR-014): the bar carries its name.
         .navigationTitle(loc("tab.profile"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(AppTheme.bg, for: .navigationBar)
@@ -326,11 +335,8 @@ struct ProfileView: View {
             ContactAdminSheet().presentationDetents([.large]).presentationDragIndicator(.visible)
                 .presentationBackground(AppTheme.bg).preferredColorScheme(appColorScheme())
         }
-        .onAppear {
-            guard opensSignIn, !offeredSignIn, !session.isLoggedIn else { return }
-            offeredSignIn = true
-            showSignInSheet = true
-        }
+        .onAppear { offerSignIn() }
+        .onChange(of: signInRequest) { _, _ in offerSignIn() }
         .sheet(isPresented: $showSignInSheet) {
             ProfileSignInSheet(
                 isSigningIn: $isSigningIn, loginError: $loginError,

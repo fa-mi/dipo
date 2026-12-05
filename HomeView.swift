@@ -114,8 +114,16 @@ struct HomeView: View {
     /// Net worth and its parts, refreshed on save rather than per render (see
     /// `onStoreChange`): each part reads the whole history.
     @State private var worth = NetWorthParts()
-    /// The cash total over the last month, for the hero's line.
+    /// The cash total over the chosen range, for the hero's line.
     @State private var balanceTrend: BalanceTrend? = nil
+    /// How far back the hero's line reaches: 1M, 3M, 6M or 1Y (ADR-014).
+    @State private var range: HomeRange = .oneMonth
+    /// "Your spending": this period's largest categories, for the ring.
+    @State private var spending: [HomeSpending.Slice] = []
+    /// The receipt scanner, from the quick actions' "Scan".
+    @State private var showScan = false
+    /// The quick actions' "More".
+    @State private var showMore = false
     @State private var monthIncome: Double = 0
     @State private var monthExpense: Double = 0
     @State private var flowPeriodLabel: String = ""
@@ -156,8 +164,27 @@ struct HomeView: View {
                                    debts: activeDebts, installments: installments,
                                    currency: CurrencyManager.shared.preferredCurrency)
         if parts != worth { worth = parts }
-        let trend = BalanceTrend.make(total: parts.balance, flows: cashFlows)
+        recomputeTrend(total: parts.balance)
+    }
+
+    /// The total's line over the chosen range.
+    private func recomputeTrend(total: Double? = nil) {
+        let trend = BalanceTrend.make(total: total ?? worth.balance, flows: cashFlows, days: range.days)
         if trend != balanceTrend { balanceTrend = trend }
+    }
+
+    /// "Your spending" since the period opened: the main card's pot and what
+    /// was bought on a credit card, by Statistics' rules (transfers left out,
+    /// refunds taken back), in the budget's currency.
+    private func homeSpending(from start: Date) -> [HomeSpending.Slice] {
+        let cm = CurrencyManager.shared
+        let cur = budgetCurrency
+        let rows = budgetTransactions.filter { $0.date >= start }.map { tx in
+            (category: tx.category,
+             amount: cm.convert(tx.amount, from: tx.currency.isEmpty ? cur : tx.currency, to: cur),
+             subtype: tx.txSubtype)
+        }
+        return HomeSpending.slices(HomeSpending.totals(rows))
     }
 
     /// Every transaction on the cash accounts, in the preferred currency, as
@@ -367,6 +394,8 @@ struct HomeView: View {
             flowCycleDay = (cal.component(.day, from: Date()),
                             cal.range(of: .day, in: .month, for: Date())?.count ?? 30)
         }
+        let slices = homeSpending(from: windowStart)
+        if slices != spending { spending = slices }
 
         guard let card = selectedCard else {
             monthIncome = 0; monthExpense = 0; flowNote = nil; flowPutAway = 0; flowExtra = 0
@@ -536,12 +565,14 @@ struct HomeView: View {
                             VStack(spacing: 0) {
                                 homeHeader
                                 moneyTop
+                                quickActions
                                 flowCard
                                 standingCard
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
                             VStack(spacing: 0) {
                                 dipoSection
+                                spendingCard
                                 attentionCards
                                 transactionsCard
                             }
@@ -552,11 +583,12 @@ struct HomeView: View {
                         .padding(.bottom, 40)
                         .frame(maxWidth: .infinity)
                     } else {
-                        // ChatGPT's Home (ADR-008, fa-mi/dipo-mcp
+                        // The Royal gold picture (ADR-014, fa-mi/dipo-mcp
                         // desain/chatgpt): the greeting, the total and the
-                        // accounts, DiPo's card, this period, the ladder, the
-                        // list. The streak and today's missions open from
-                        // the flame.
+                        // accounts, the quick actions, DiPo's card, your
+                        // spending; then this period, the ladder and the
+                        // list, which the picture stops short of. The streak
+                        // and today's missions open from the flame.
                         VStack(spacing: 0) {
                             homeHeader
                             if !hasCards {
@@ -565,7 +597,9 @@ struct HomeView: View {
                             } else {
                                 attentionCards
                                 moneyTop
+                                quickActions
                                 dipoSection
+                                spendingCard
                                 flowCard
                                 standingCard
                                 transactionsCard
@@ -718,13 +752,14 @@ struct HomeView: View {
 
     // MARK: Sections
     //
-    // One column on a phone, in the order of ChatGPT's Home (ADR-008): the
-    // greeting, what needs attention, the total and the accounts, DiPo's
-    // card, this period, the ladder, the list. The streak's week and today's missions
-    // are a sheet from the header's flame; the category filter is a menu on
-    // the list; net worth is in Wallet. Two columns where two
-    // phone columns fit (the Duo opened and turned): where the money stands
-    // on the left, what needs doing and what moved on the right.
+    // One column on a phone, in the order of the Royal gold picture
+    // (ADR-014): the greeting, what needs attention, the total and the
+    // accounts, the quick actions, DiPo's card, your spending, then this
+    // period, the ladder and the list. The streak's week and today's
+    // missions are a sheet from the header's flame; the category filter is a
+    // menu on the list; net worth is in Wallet. Two columns where two phone
+    // columns fit (the Duo opened and turned): where the money stands on the
+    // left, what needs doing and what moved on the right.
 
     private var homeHeader: some View {
         // Header always visible
@@ -790,7 +825,7 @@ struct HomeView: View {
                             }
                         })
             .padding(.horizontal, 16)
-            .padding(.top, hasCards ? 12 : 16)
+            .padding(.top, hasCards ? 14 : 16)
             .opacity(contentAppeared ? 1 : 0)
             .offset(y: contentAppeared ? 0 : 18)
             .animation(AppMotion.appear, value: contentAppeared)
@@ -926,26 +961,97 @@ struct HomeView: View {
         .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    /// The cash total with its month's line, then every account as a chip.
-    /// Choosing a chip points the period card and the list below at that
-    /// account, as swiping the card faces did. Its own property so the body
-    /// stays within what the type checker takes in.
+    /// The cash total with its line, then every account as a chip. The
+    /// total's arrow and the chips open Wallet, which left the tab bar
+    /// (ADR-014). Its own property so the body stays within what the type
+    /// checker takes in.
     @ViewBuilder
     private var moneyTop: some View {
         HomeBalanceHero(total: worth.balance,
                         currency: CurrencyManager.shared.preferredCurrency,
                         trend: balanceTrend,
                         hidden: $hideBalances,
-                        onOpen: { vm.selectTab(.cards) })
+                        range: $range,
+                        onOpen: { vm.openWallet() })
             .padding(.horizontal, 16)
-            .padding(.top, 16)
+            .padding(.top, 18)
             .opacity(headerAppeared ? 1 : 0)
             .animation(AppMotion.appear, value: headerAppeared)
+            .onChange(of: range) { _, _ in recomputeTrend() }
 
-        HomeAccountChips(vm: vm, hideAll: hideAll, onAdd: { showAddCard = true })
+        HomeAccountChips(vm: vm, hideAll: hideAll, onAdd: { showAddCard = true },
+                         onOpen: { vm.openWallet() })
             .padding(.top, 2)
             .opacity(contentAppeared ? 1 : 0)
             .animation(AppMotion.appear, value: contentAppeared)
+    }
+
+    /// Add, Scan, Analytics and More under the accounts, where the picture
+    /// has Send, Top Up, Analytics and More (ADR-014). Add takes the place
+    /// of the tab bar's +.
+    private var quickActions: some View {
+        HomeQuickActions(
+            onAdd: { NotificationCenter.default.post(name: .requestOpenAddTransaction, object: nil) },
+            onScan: openScan,
+            onAnalytics: { vm.selectTab(.stats) },
+            onMore: { showMore = true })
+            .padding(.horizontal, 16)
+            .padding(.top, 2)
+            .opacity(contentAppeared ? 1 : 0)
+            .animation(AppMotion.appear, value: contentAppeared)
+            .fullScreenCover(isPresented: $showScan) {
+                // The scan saves the transaction itself.
+                ReceiptScanFlow(cardCurrency: selectedCard?.resolvedCurrency
+                                    ?? CurrencyManager.shared.preferredCurrency,
+                                onCompleted: { showScan = false })
+                    .preferredColorScheme(appColorScheme())
+            }
+            .sheet(isPresented: $showMore) {
+                HomeMoreSheet(showsEMoney: emoneyCard != nil, onPick: openMore)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(AppTheme.bg)
+                    .preferredColorScheme(appColorScheme())
+            }
+    }
+
+    /// Scanning a receipt is Royal's; Free sees what Royal adds, as from the
+    /// form's own scan button.
+    private func openScan() {
+        guard premiumMgr.canAccess(.scanReceipt) else {
+            NotificationCenter.default.post(name: .requestOpenPaywall, object: nil)
+            return
+        }
+        showScan = true
+    }
+
+    /// A row of "More": the sheet closes, then the row opens. Opening while
+    /// the sheet covered the page left the next sheet nowhere to show.
+    private func openMore(_ item: HomeMoreSheet.Item) {
+        showMore = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            switch item {
+            case .wallet:      vm.openWallet()
+            case .search:      showSearch = true
+            case .recap:       NotificationCenter.default.post(name: .requestOpenMonthlyRecap, object: nil)
+            case .obligations: vm.open(PlanRoute.obligations)
+            case .emoney:      emoneyTarget = emoneyCard
+            }
+        }
+    }
+
+    /// "Your spending": the ring and the top three categories since the
+    /// period opened. "See all" opens Statistics. Nothing spent yet, no ring.
+    @ViewBuilder
+    private var spendingCard: some View {
+        if !spending.isEmpty {
+            HomeSpendingCard(slices: spending, onSeeAll: { vm.selectTab(.stats) })
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .opacity(contentAppeared ? 1 : 0)
+                .offset(y: contentAppeared ? 0 : 18)
+                .animation(AppMotion.appear, value: contentAppeared)
+        }
     }
 
     /// The eye on the total hides every figure on Home.

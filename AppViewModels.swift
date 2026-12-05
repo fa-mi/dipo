@@ -14,7 +14,6 @@ final class AppViewModel {
     /// notification, an insight — can land the user on a feature in the tab it
     /// lives in, instead of stacking that feature as a sheet over Home.
     var homePath: [HomeRoute] = []
-    var walletPath: [WalletRoute] = []
     var planPath: [PlanRoute] = []
     var statsPath: [StatsRoute] = []
 
@@ -22,11 +21,10 @@ final class AppViewModel {
     /// like `hidesBottomBarWhenPushed`, so it never covers a feature's content.
     var isInsideFeature: Bool {
         switch activeTab {
-        case .home:  return !homePath.isEmpty
-        case .cards: return !walletPath.isEmpty
-        case .plan:  return !planPath.isEmpty
-        case .stats: return !statsPath.isEmpty
-        default:     return false
+        case .home:    return !homePath.isEmpty
+        case .plan:    return !planPath.isEmpty
+        case .stats:   return !statsPath.isEmpty
+        case .profile: return false
         }
     }
 
@@ -35,9 +33,10 @@ final class AppViewModel {
         planPath = [route]
     }
 
-    func open(_ route: WalletRoute) {
-        activeTab = .cards
-        walletPath = [route]
+    /// Wallet, pushed on Home: from an account chip, the total or "More".
+    func openWallet() {
+        activeTab = .home
+        homePath = [.wallet]
     }
 
     // ✅ Safe: guard against stale selectedCardIndex after card deletion.
@@ -68,24 +67,25 @@ final class AppViewModel {
         // Tapping Home again while already at its root scrolls it back to the top.
         if tab == .home, activeTab == .home, homePath.isEmpty { homeScrollToTop += 1 }
         switch tab {
-        case .home:  homePath.removeAll()
-        case .cards: walletPath.removeAll()
-        case .plan:  planPath.removeAll()
-        case .stats: statsPath.removeAll()
-        default:     break
+        case .home:    homePath.removeAll()
+        case .plan:    planPath.removeAll()
+        case .stats:   statsPath.removeAll()
+        case .profile: break
         }
         activeTab = tab
     }
 
     func openProfile() {
-        activeTab = .home
-        homePath = [.profile]
+        activeTab = .profile
     }
+
+    /// Bumped to ask Profile for its sign-in sheet (ProfileView).
+    var signInRequest = 0
 
     /// Profile, with its sign-in sheet open.
     func openSignIn() {
-        activeTab = .home
-        homePath = [.signIn]
+        activeTab = .profile
+        signInRequest += 1
     }
 
     func selectCard(_ index: Int) {
@@ -160,53 +160,47 @@ enum StatTab: String, CaseIterable {
 
 // MARK: - App Tab
 
-/// Profile left the tab bar: it is account settings, opened from the avatar on
-/// Home. Its slot went to Plan, which holds the money features people check
-/// every week — budget, salary, bills, savings — that used to be sheets
-/// stacked on top of Profile.
+/// The four tabs of ChatGPT's Royal gold Home (ADR-014, fa-mi/dipo-mcp):
+/// Home, Insight (Statistics), Goals (Plan) and Profile. Adding a
+/// transaction moved to Home's quick actions, and Wallet opens from the
+/// account chips and the total on Home.
 enum AppTab: Int, CaseIterable {
-    case home = 0, stats, add, cards, plan
+    case home = 0, stats, plan, profile
 
     var icon: String {
         switch self {
-        case .home:  return "house.fill"
-        case .stats: return "chart.bar.fill"
-        case .add:   return "plus"
-        case .cards: return "wallet.bifold.fill"
-        case .plan:  return "list.clipboard.fill"
+        case .home:    return "house.fill"
+        case .stats:   return "chart.bar.fill"
+        case .plan:    return "target"
+        case .profile: return "person.fill"
         }
     }
 
     /// The icon when the tab is not open: an outline, as ChatGPT drew the
-    /// bar (ADR-008); the open tab takes the filled one.
+    /// bar; the open tab takes the filled one.
     var outlineIcon: String {
         switch self {
-        case .home:  return "house"
-        case .stats: return "chart.bar"
-        case .add:   return "plus"
-        case .cards: return "wallet.bifold"
-        case .plan:  return "list.clipboard"
+        case .home:    return "house"
+        case .stats:   return "chart.bar"
+        case .plan:    return "target"
+        case .profile: return "person"
         }
     }
 
     var label: String {
         switch self {
-        case .home:  return loc("tab.home")
-        case .stats: return loc("tab.stats")
-        case .add:   return ""
-        case .cards: return loc("tab.cards")
-        case .plan:  return loc("tab.plan")
+        case .home:    return loc("tab.home")
+        case .stats:   return loc("tab.insight")
+        case .plan:    return loc("tab.goals")
+        case .profile: return loc("tab.profile")
         }
     }
 }
 
+/// What Home pushes: Wallet, opened from the account chips and the total.
 enum HomeRoute: Hashable {
-    case profile
-    /// Profile with its sign-in sheet up: where a feature that needs an
-    /// account, and nothing more, sends someone who has not signed in.
-    case signIn
+    case wallet
 }
-enum WalletRoute: Hashable { case obligations }
 enum PlanRoute: Hashable {
     case budget, salary, bills, goals, investments
     /// The financial ladder: the order to build money habits in.

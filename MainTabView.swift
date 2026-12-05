@@ -100,8 +100,7 @@ struct MainTabView: View {
     private var core: some View {
         HStack(spacing: 0) {
             if usesRail {
-                TabRail(vm: vm, namespace: tabNS, showAddSheet: $showAddSheet,
-                        showNoCardBanner: $showNoCardBanner)
+                TabRail(vm: vm, namespace: tabNS)
                     .padding(.leading, 12)
                     .padding(.vertical, 12)
                     .transition(.move(edge: .leading).combined(with: .opacity))
@@ -206,11 +205,10 @@ struct MainTabView: View {
                     if vm.activeTab == tab || visitedTabs.contains(tab) {
                         Group {
                             switch tab {
-                            case .home:  homeStack
-                            case .stats: StatisticsView(statsVM: StatsViewModel(), appVM: vm)
-                            case .add:   Color.clear
-                            case .cards: walletStack
-                            case .plan:  PlanView(vm: vm)
+                            case .home:    homeStack
+                            case .stats:   StatisticsView(statsVM: StatsViewModel(), appVM: vm)
+                            case .plan:    PlanView(vm: vm)
+                            case .profile: profileStack
                             }
                         }
                         // Only the tab coming in fades, and quickly; the one
@@ -255,8 +253,7 @@ struct MainTabView: View {
             // bottom of a screen that was laid out as a full page. Never
             // shown beside the rail, which stands clear of every page.
             if !usesRail && !vm.isInsideFeature {
-                CustomTabBar(vm: vm, namespace: tabNS, showAddSheet: $showAddSheet,
-                             showNoCardBanner: $showNoCardBanner)
+                CustomTabBar(vm: vm, namespace: tabNS)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
@@ -272,26 +269,27 @@ struct MainTabView: View {
         .ignoresSafeArea(edges: .bottom)
     }
 
-    /// Home, with Profile pushed from the avatar in its header.
+    /// Home, with Wallet pushed from the account chips and the total.
     private var homeStack: some View {
         NavigationStack(path: $vm.homePath) {
             HomeView(vm: vm)
                 .navigationTitle(loc("tab.home"))
                 .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: HomeRoute.self) { route in
-                    ProfileView(authVM: authVM, opensSignIn: route == .signIn).phoneColumn()
+                .navigationDestination(for: HomeRoute.self) { _ in
+                    CardListView(vm: vm)
+                        .featureBar(pushed: true)
+                        .pushedFeature()
                 }
         }
     }
 
-    /// Wallet: accounts, and what is owed on them.
-    private var walletStack: some View {
-        NavigationStack(path: $vm.walletPath) {
-            CardListView(vm: vm)
-                .navigationTitle(loc("tab.cards"))
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: WalletRoute.self) { _ in
-                    ObligationsView().pushedFeature()
+    /// Profile, a tab of its own (ADR-014). Its page ends above the bar.
+    private var profileStack: some View {
+        NavigationStack {
+            ProfileView(authVM: authVM, signInRequest: vm.signInRequest)
+                .phoneColumn()
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear.frame(height: usesRail ? 0 : 84)
                 }
         }
     }
@@ -421,11 +419,10 @@ struct MainTabView: View {
         // binding, so we bridge via NotificationCenter rather than threading
         // a binding through every view.
         .onReceive(NotificationCenter.default.publisher(for: .requestOpenAddTransaction)) { _ in
-            // Mirror the central "+" tab's no-cards guard. Without this the
-            // empty-state CTA from Stats opens AddTransactionSheet on a user
-            // who has zero cards — they see the sheet's disabled-state with
-            // no clear next step. Showing the no-card banner instead routes
-            // them to add a card first, matching what the tab bar does.
+            // The one way in to the add form: Home's "Add", the empty-state
+            // CTA on Stats, a mission. With zero cards the sheet would open
+            // in its disabled state with no clear next step; the no-card
+            // banner routes them to add a card first instead.
             guard !vm.cards.isEmpty else {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                     showNoCardBanner = true
@@ -446,74 +443,60 @@ struct MainTabView: View {
 
 // MARK: - Custom Tab Bar
 
+/// ChatGPT's bar (ADR-014): four tabs on a rounded bar that floats above the
+/// page, the open one in the plan's colour over a soft glow of it.
 struct CustomTabBar: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
-    @Binding var showAddSheet: Bool
-    @Binding var showNoCardBanner: Bool
+    @Environment(\.brandTint) private var brand
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         HStack(spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                if tab == .add {
-                    TabLogoButton(
-                        action: { tapAdd(hasCards: !vm.cards.isEmpty, showAddSheet: $showAddSheet,
-                                         showNoCardBanner: $showNoCardBanner) },
-                        isEnabled: true
-                    )
-                } else {
-                    Button { vm.selectTab(tab) } label: {
-                        TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
+                Button { vm.selectTab(tab) } label: {
+                    TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 60)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .background {
+                    if vm.activeTab == tab {
+                        RadialGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.22 : 0.16), brand.mark.opacity(0)],
+                                       center: .bottom, startRadius: 0, endRadius: 70)
+                            .matchedGeometryEffect(id: "tabGlow", in: namespace)
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 28)
-        // Across the whole width with a hairline on top, as ChatGPT drew it
-        // (ADR-008), rather than a card floating over the page.
-        .background {
-            Rectangle()
-                .fill(AppTheme.cardDark)
-                .overlay(alignment: .top) {
-                    Rectangle().fill(AppTheme.textPrimary.opacity(0.08)).frame(height: 0.5)
-                }
-                .shadow(color: .black.opacity(0.06), radius: 12, y: -2)
-        }
+        .padding(.horizontal, 6)
+        .background(AppTheme.cardDark)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(AppTheme.textPrimary.opacity(scheme == .dark ? 0.08 : 0.06), lineWidth: 0.5) }
+        .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.10), radius: 16, y: 6)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.activeTab)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 30)
     }
 }
 
 /// The tab bar stood on the leading edge, for a wide panel (see
-/// `MainTabView.usesRail`): the same tabs in the same order, the add button
-/// in the middle, the same marker moving between them.
+/// `MainTabView.usesRail`): the same tabs in the same order.
 struct TabRail: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
-    @Binding var showAddSheet: Bool
-    @Binding var showNoCardBanner: Bool
 
     var body: some View {
         VStack(spacing: 6) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                if tab == .add {
-                    TabLogoButton(
-                        action: { tapAdd(hasCards: !vm.cards.isEmpty, showAddSheet: $showAddSheet,
-                                         showNoCardBanner: $showNoCardBanner) },
-                        isEnabled: true
-                    )
-                    .padding(.vertical, 6)
-                } else {
-                    Button { vm.selectTab(tab) } label: {
-                        TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
-                            .frame(width: 64, height: 60)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                Button { vm.selectTab(tab) } label: {
+                    TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
+                        .frame(width: 64, height: 60)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
             Spacer(minLength: 0)
         }
@@ -552,22 +535,6 @@ private struct TabItemLabel: View {
                 .font(.system(size: 11, weight: isActive ? .semibold : .regular))
                 // Royal's gold label takes the darker text gold in light mode.
                 .foregroundStyle(isActive ? (brand.isRoyal ? brand.ink : AppTheme.accent) : AppTheme.textSecondary)
-        }
-    }
-}
-
-/// The add button, in the bar or the rail: the add form, or — with no card
-/// to add to — a moment's banner saying to add one first.
-@MainActor
-private func tapAdd(hasCards: Bool, showAddSheet: Binding<Bool>, showNoCardBanner: Binding<Bool>) {
-    if hasCards {
-        HapticManager.shared.success()
-        showAddSheet.wrappedValue = true
-    } else {
-        HapticManager.shared.error()
-        withAnimation { showNoCardBanner.wrappedValue = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-            withAnimation { showNoCardBanner.wrappedValue = false }
         }
     }
 }

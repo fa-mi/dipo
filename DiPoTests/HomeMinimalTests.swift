@@ -7,11 +7,12 @@ import XCTest
 /// and names anything that slips back. A fill that marks a choice (the
 /// category filter that is on) is information, not a wash, and is allowed.
 ///
-/// ADR-008 (fa-mi/dipo-mcp) lets two cards of ChatGPT's Home keep the
-/// brand's colour behind them: the total's glow and DiPo's card. Fahmi
-/// judges both on TestFlight. ChatGPT's cards also carry a hairline and, by
-/// day, a soft shadow; those come from one place, HomeSurface, and no Home
-/// view draws its own border or blur.
+/// ADR-008 (fa-mi/dipo-mcp) lets the total keep a glow of the brand's colour
+/// behind it. The Royal gold picture (ADR-014) adds its arcs, on the page and
+/// in DiPo's card's corner; each is a view of its own (HomeArc, DiPoCardArc),
+/// not a wash on a card. ChatGPT's cards also carry a hairline and, by day, a
+/// soft shadow; those come from one place, HomeSurface, and no Home view
+/// draws its own border or blur.
 @MainActor
 final class HomeMinimalTests: XCTestCase {
 
@@ -35,10 +36,12 @@ final class HomeMinimalTests: XCTestCase {
         ("HomeAccountChips", "DiPo/HomeDesign.swift"),
         ("HomePeriodCard", "DiPo/HomeDesign.swift"),
         ("HomeLadderCard", "DiPo/HomeDesign.swift"),
+        ("HomeQuickActions", "DiPo/HomeRoyalGold.swift"),
+        ("HomeSpendingCard", "DiPo/HomeRoyalGold.swift"),
     ]
 
-    /// The two cards ADR-008 lets keep a tint of the brand's colour.
-    private let tinted: Set<String> = ["HomeBalanceHero", "DiPoInsightCard"]
+    /// The card ADR-008 lets keep a tint of the brand's colour.
+    private let tinted: Set<String> = ["HomeBalanceHero"]
 
     /// A struct's source, from its declaration to its closing brace, with
     /// comments stripped.
@@ -87,6 +90,8 @@ final class HomeMinimalTests: XCTestCase {
         }
         XCTAssertTrue(try source(of: "DiPoInsightCard", in: "DiPo/DiPoInsightCard.swift")
             .joined(separator: "\n").contains(".homeSurface()"))
+        XCTAssertTrue(try source(of: "HomeQuickActions", in: "DiPo/HomeRoyalGold.swift")
+            .joined(separator: "\n").contains(".homeSurface("))
     }
 
     /// The total's label was spaced-out capitals; it reads in sentence case

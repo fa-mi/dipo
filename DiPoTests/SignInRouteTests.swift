@@ -6,14 +6,18 @@ import XCTest
 @MainActor
 final class SignInRouteTests: XCTestCase {
 
+    /// Profile is a tab (ADR-014): sign-in lands there and asks it, once per
+    /// request, for its sheet.
     func testSignInLandsOnProfileWithItsSheet() {
         let vm = AppViewModel()
         vm.activeTab = .plan
         vm.planPath = [.goals]
         vm.openSignIn()
-        XCTAssertEqual(vm.activeTab, .home)
-        XCTAssertEqual(vm.homePath, [.signIn])
+        XCTAssertEqual(vm.activeTab, .profile)
+        XCTAssertEqual(vm.signInRequest, 1)
         XCTAssertEqual(vm.planPath, [.goals], "the goals screen waits behind, for after signing in")
+        vm.openSignIn()
+        XCTAssertEqual(vm.signInRequest, 2, "each request is a new one")
     }
 
     /// Signed out, the goals row and screen ask to sign in. They never say
