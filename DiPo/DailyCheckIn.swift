@@ -106,11 +106,11 @@ enum DailyCheckIn {
 
 // MARK: - DiPo on Home
 
-/// DiPo's row on Home, with the daily check-in folded into it: the "Today
-/// is logged" card is gone. Whether today is accounted for and the streak
-/// are what he says when he has nothing to remind; the evening question
-/// ("nothing logged today — nothing spent, or not written down yet?") is one
-/// of his reminders, after unread notifications and before bills and payday.
+/// DiPo's card on Home (DiPoInsightCard.swift), with the daily check-in
+/// folded into it: the evening question ("nothing logged today — nothing
+/// spent, or not written down yet?") is one of his reminders, after unread
+/// notifications and before bills and payday. It also reads the ledger once
+/// for the streak, today and this week, and hands them up for the flame.
 struct DiPoHomeSection: View {
     let unread: Int
     let bill: DiPoNudge.Bill?
@@ -122,22 +122,13 @@ struct DiPoHomeSection: View {
     var onAction: (DiPoNudge.Action) -> Void
     /// Royal gets to know DiPo better: interest guesses and ideas.
     var isRoyal = false
-    /// The row under the accounts, or DiPo on the hills at the top of Home
-    /// (HomeScene.swift) with his line in a bubble.
-    var style: Style = .row
-    /// In the scene: where the money stands, said when there is nothing to
-    /// remind (HomeMoneyLine). Nil when balances are hidden.
-    var moneyLine: String? = nil
-    /// In the scene: false while he is scrolled away or covered, so the 3D
-    /// figure stops drawing.
-    var awake = true
-    /// In the scene: how tall he stands; smaller on a short page.
-    var figure: CGFloat = 132
+    /// Smart Budget's insights, or the day's tip, as DiPo says them
+    /// (DiPoScript.lines). His card (DiPoInsightCard.swift) says them after
+    /// any reminder.
+    var lines: [DiPoLine] = []
     /// The days as the flame, its sheet and the missions need them, handed up
     /// whenever they change, so the ledger is read here only.
     var onDays: ((HomeDays) -> Void)? = nil
-
-    enum Style { case row, scene }
 
     /// Every account's recent rows, read here rather than handed in. A day
     /// counts as logged when anything was recorded, whichever card paid.
@@ -149,10 +140,6 @@ struct DiPoHomeSection: View {
     @AppStorage("checkin_snoozed_day") private var snoozedDay: String = ""
     @State private var askingNow = false
     @Environment(\.scenePhase) private var scenePhase
-    /// DiPo greets with the streak when the app is opened — at launch and on
-    /// every return from the background or a locked phone — then, after a
-    /// few seconds, moves on to whatever he has to remind about.
-    @State private var greeting = true
     @State private var wasAway = false
     /// Bumped on return to the app, so "today", the evening question and the
     /// streak are worked out again — the day may have changed while it slept.
@@ -167,15 +154,11 @@ struct DiPoHomeSection: View {
 
     init(unread: Int, bill: DiPoNudge.Bill?, daysToPayday: Int?, payDate: Date?,
          assetCheck: [String] = [], isRoyal: Bool = false,
-         style: Style = .row, moneyLine: String? = nil, awake: Bool = true,
-         figure: CGFloat = 132, onDays: ((HomeDays) -> Void)? = nil,
+         lines: [DiPoLine] = [], onDays: ((HomeDays) -> Void)? = nil,
          onAskDiPo: @escaping () -> Void, onAction: @escaping (DiPoNudge.Action) -> Void) {
         self.assetCheck = assetCheck
         self.isRoyal = isRoyal
-        self.style = style
-        self.moneyLine = moneyLine
-        self.awake = awake
-        self.figure = figure
+        self.lines = lines
         self.onDays = onDays
         self.unread = unread
         self.bill = bill
@@ -191,20 +174,10 @@ struct DiPoHomeSection: View {
     private var logged: Set<String> { DailyCheckIn.loggedDays(transactions) }
     private var answered: Set<String> { Set(checkIns.map(\.dayKey)) }
     private var today: DayKnowledge { DailyCheckIn.knowledge(of: .now, logged: logged, answered: answered) }
-    private var streak: Int { DailyCheckIn.streak(logged: logged, answered: answered) }
     private var asking: Bool {
         today == .unknown
             && Calendar.current.component(.hour, from: .now) >= DailyCheckIn.askAfterHour
             && snoozedDay != todayKey
-    }
-
-    /// Today in a few words, for beside DiPo when he has nothing to remind.
-    private var status: String? {
-        switch today {
-        case .logged:         return loc("checkin.logged")
-        case .confirmedEmpty: return loc("checkin.confirmed")
-        case .unknown:        return nil
-        }
     }
 
     /// The days for the flame, its sheet and the missions. Worked out from one read
@@ -219,10 +192,9 @@ struct DiPoHomeSection: View {
     }
 
     private var nudges: [DiPoNudge] {
-        // On the scene the streak is the flame in the header, so he doesn't
-        // open with it as well.
+        // The streak is the flame in Home's header, so the card doesn't open
+        // with it as well.
         DiPoNudge.all(unread: unread, checkIn: asking,
-                      streak: greeting && style == .row ? streak : 0,
                       bill: bill, daysToPayday: daysToPayday, payDate: payDate,
                       interestGuess: interestGuess, interestTip: interestTip?.preset,
                       customInterestTip: interestTip?.custom,
@@ -232,25 +204,15 @@ struct DiPoHomeSection: View {
     private func handle(_ action: DiPoNudge.Action) {
         switch action {
         case .checkIn: askingNow = true
-        case .streak:  withAnimation(.spring(response: 0.35)) { greeting = false }
         case .interestGuess(let interest): askingInterest = interest
         default:       onAction(action)
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
-        switch style {
-        case .row:
-            DiPoHomeRow(nudges: nudges, status: status, onAskDiPo: onAskDiPo, onNudge: handle)
-        case .scene:
-            DiPoSceneRow(nudges: nudges, status: status, money: moneyLine, awake: awake,
-                         figure: figure, onAskDiPo: onAskDiPo, onNudge: handle)
-        }
-    }
-
     var body: some View {
-        content
+        DiPoInsightCard(items: DiPoInsightCard.items(nudges: nudges, lines: lines,
+                                                     hasLogged: !transactions.isEmpty),
+                        onAskDiPo: onAskDiPo, onNudge: handle)
         .onChange(of: days, initial: true) { _, now in onDays?(now) }
         .confirmationDialog(loc("checkin.ask_title"), isPresented: $askingNow, titleVisibility: .visible) {
             Button(loc("checkin.none")) {
@@ -287,17 +249,10 @@ struct DiPoHomeSection: View {
             case .active where wasAway:
                 wasAway = false
                 refreshedAt = .now
-                greeting = true
                 refreshReminder()
             default:
                 break
             }
-        }
-        // The greeting steps aside on its own after a few seconds.
-        .task(id: refreshedAt) {
-            guard greeting, streak >= 2 else { return }
-            try? await Task.sleep(for: .seconds(8))
-            withAnimation(.spring(response: 0.35)) { greeting = false }
         }
     }
 

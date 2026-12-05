@@ -159,14 +159,16 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertEqual(list.map(\.category), [.food, .bills, .transport])
     }
 
-    /// The bubble on the picture is paper and ink in both themes, and the
-    /// header wears DiPo's face rather than the whole picture shrunk.
-    func testTheSceneReadsAsTheMock() throws {
+    /// ADR-003: Home has no picture and no 3D DiPo. He is a card, and the
+    /// header still wears his face where there is no photo (until the logo).
+    func testHomeHasNoPictureAndDiPoIsACard() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let scene = try String(contentsOf: root.appendingPathComponent("DiPo/HomeScene.swift"), encoding: .utf8)
-        XCTAssertTrue(scene.contains(".modifier(SceneBubble())"))
-        XCTAssertTrue(scene.contains(".environment(\\.colorScheme, .light)"))
-        XCTAssertFalse(scene.contains(".dipoBubble("))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("DiPo/HomeScene.swift").path))
+        let home = try String(contentsOf: root.appendingPathComponent("HomeView.swift"), encoding: .utf8)
+        XCTAssertFalse(home.contains("HomeSceneBackdrop"))
+        XCTAssertFalse(home.contains("DiPoDragonView"))
+        XCTAssertTrue(try String(contentsOf: root.appendingPathComponent("DiPo/DailyCheckIn.swift"), encoding: .utf8)
+            .contains("DiPoInsightCard(items:"))
         let header = try String(contentsOf: root.appendingPathComponent("DiPo/HomeCards.swift"), encoding: .utf8)
         XCTAssertTrue(header.contains("DiPoFace(size: 45)"))
         XCTAssertFalse(header.contains("Image(\"DiPoMascot\")"))
@@ -175,17 +177,47 @@ final class HomeSceneTests: XCTestCase {
     // MARK: DiPo's line
     // MARK: DiPo's line
 
-    func testDiPoSaysWhereTheMoneyStands() {
-        LanguageManager.shared.withLanguage(.english) {
-            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .covered), "Rp 100 left, enough until payday.")
-            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .short(4)),
-                           "Rp 100 left. It may run out 4 days before payday.")
-            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .short(1)),
-                           "Rp 100 left. It may run out a day before payday.")
-            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: nil), "You have Rp 100 now.")
-        }
+    private func nudge(_ id: String, _ action: DiPoNudge.Action) -> DiPoNudge {
+        DiPoNudge(id: id, mood: .info, exclamation: "Psst", text: "Bill due", action: action, link: "")
+    }
+
+    private func line(_ id: String, title: String = "", text: String) -> DiPoLine {
+        DiPoLine(id: id, mood: .info, exclamation: "", title: title, text: text)
+    }
+
+    /// A reminder that can't wait comes first, then what Smart Budget
+    /// noticed. Royal's "more tomorrow" line stays in Ask DiPo.
+    func testDiPoCardSaysRemindersThenInsights() {
+        let items = DiPoInsightCard.items(
+            nudges: [nudge("bill", .bills)],
+            lines: [line("insight-Food", title: "Food is up", text: "Try fewer snacks"),
+                    line("insight-One", text: "One sentence"),
+                    line("royal-2", text: "2 more for Royal")],
+            hasLogged: true)
+        XCTAssertEqual(items.map(\.id), ["bill", "insight-Food", "insight-One"])
+        XCTAssertEqual(items[0].action, .bills, "a reminder opens where it points")
+        XCTAssertNil(items[1].action, "an insight opens Ask DiPo")
+        XCTAssertEqual(items[1].title, "Food is up")
+        XCTAssertEqual(items[1].detail, "Try fewer snacks")
+        XCTAssertEqual(items[2].title, "One sentence", "a single sentence is the title")
+        XCTAssertNil(items[2].detail)
+    }
+
+    /// With no insight yet he gives the day's tip; with nothing logged he
+    /// makes nothing up and asks for a first transaction instead.
+    func testDiPoCardMakesNothingUp() {
         LanguageManager.shared.withLanguage(.indonesian) {
-            XCTAssertEqual(HomeMoneyLine.text(total: "Rp 100", payday: .covered), "Sisa Rp 100, aman sampai gajian.")
+            let tip = DiPoInsightCard.items(nudges: [], lines: [line("tip-3", text: "Tunggu satu malam.")],
+                                            hasLogged: true)
+            XCTAssertEqual(tip.map(\.title), ["Tips hari ini"])
+            XCTAssertEqual(tip.first?.detail, "Tunggu satu malam.")
+
+            let empty = DiPoInsightCard.items(nudges: [nudge("bill", .bills)],
+                                              lines: [line("insight-Food", text: "Food is up")],
+                                              hasLogged: false)
+            XCTAssertEqual(empty.map(\.id), ["bill", "empty"], "no insight is drawn from no data")
+            XCTAssertEqual(empty.last?.title, "Belum ada cukup data untuk membuat insight.")
+            XCTAssertEqual(empty.last?.detail, "Catat transaksi dulu, ya.")
         }
     }
 
@@ -244,15 +276,17 @@ final class HomeSceneTests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    /// The money comes straight after the picture (and the one attention
-    /// slot). In build 189 the streak and the missions were two cards above
-    /// it, so the first screen held no money at all. They open from the
-    /// flame now, and neither layout lists them on the page.
+    /// The money comes straight after the greeting (and the one attention
+    /// slot), then the period, DiPo, the ladder and the list (ADR-003). In
+    /// build 189 the streak and the missions were two cards above it, so the
+    /// first screen held no money at all. They open from the flame now, and
+    /// neither layout lists them on the page.
     func testTheMoneyComesFirst() throws {
         let home = try file("HomeView.swift")
-        let phone = home.components(separatedBy: "homeScene\n").dropFirst().first?
+        let phone = home.components(separatedBy: "if !hasCards {").dropFirst().first?
+            .components(separatedBy: "} else {").dropFirst().first?
             .components(separatedBy: "Spacer(minLength: 120)").first ?? ""
-        let order = ["attentionCards", "moneyTop", "flowCard", "standingCard", "transactionsCard"]
+        let order = ["attentionCards", "moneyTop", "flowCard", "dipoSection", "standingCard", "transactionsCard"]
         let at = order.map { phone.range(of: $0)?.lowerBound }
         XCTAssertFalse(at.contains(nil), "the phone column lists \(order)")
         XCTAssertEqual(at.compactMap { $0 }, at.compactMap { $0 }.sorted(), "in this order")
@@ -299,10 +333,13 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertFalse(WalletNetWorth.shows(parts, canSee: false))
     }
 
-    /// The night's tree showed only its dark trunk (the crown is the hill's
-    /// own colour), a black bar under DiPo's bubble. The picture has no tree.
-    func testTheSceneHasNoTree() throws {
-        XCTAssertFalse(try file("DiPo/HomeScene.swift").contains("tree("))
+    /// The total is the hero (ADR-003): a card of its own with the large
+    /// title figure, still hideable and in sentence case.
+    func testTheTotalIsTheHero() throws {
+        let row = try file("DiPo/HomeBalance.swift")
+        XCTAssertTrue(row.contains(".font(.system(.largeTitle, weight: .bold).monospacedDigit())"))
+        XCTAssertTrue(row.contains(".background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.xl"))
+        XCTAssertTrue(row.contains("hidden.toggle()"))
     }
 
     // MARK: Words
@@ -313,7 +350,7 @@ final class HomeSceneTests: XCTestCase {
                     "mission.log_keep", "mission.log_kept", "mission.bill", "mission.due_today",
                     "mission.due_tomorrow", "mission.due_in", "mission.emoney", "mission.emoney_how",
                     "mission.emoney_done", "mission.a11y_done", "mission.a11y_open",
-                    "scene.money", "scene.money_safe", "scene.money_short", "scene.money_short_one",
+                    "dipo.card_empty_title", "dipo.card_empty", "dipo.card_tip",
                     "ladder.short.spending", "ladder.short.debt", "ladder.short.emergency",
                     "ladder.short.investing", "ladder.short.future"]
         for language in [LanguageManager.Language.english, .indonesian] {

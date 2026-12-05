@@ -24,6 +24,7 @@ final class HomeMinimalTests: XCTestCase {
         ("PinnedGoalBanner", "DiPo/HomeBanners.swift"),
         ("NegativeBalanceBanner", "DiPo/HomeBanners.swift"),
         ("TxRow", "DiPo/HomeTransactions.swift"),
+        ("DiPoInsightCard", "DiPo/DiPoInsightCard.swift"),
     ]
 
     /// A struct's source, from its declaration to its closing brace, with

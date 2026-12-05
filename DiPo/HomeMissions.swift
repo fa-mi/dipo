@@ -202,23 +202,3 @@ private struct MissionTick: View {
         .accessibilityHidden(true)
     }
 }
-
-// MARK: - DiPo's line about the money
-
-/// What DiPo says on his hill when he has nothing to remind: the money
-/// across the accounts, and whether it lasts until payday at the usual
-/// spending (MoneyRunway).
-enum HomeMoneyLine {
-    static func text(total: String, payday: MoneyRunway.Payday?) -> String {
-        switch payday {
-        case .covered?:
-            return String(format: loc("scene.money_safe"), total)
-        case .short(let days)?:
-            return days == 1
-                ? String(format: loc("scene.money_short_one"), total)
-                : String(format: loc("scene.money_short"), total, days)
-        case nil:
-            return String(format: loc("scene.money"), total)
-        }
-    }
-}

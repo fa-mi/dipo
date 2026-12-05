@@ -11,7 +11,6 @@ struct HomeView: View {
     @Environment(\.pageColumns) private var pageColumns
     /// A short page (the Duo folded, an iPhone SE): the period card comes up
     /// under the cards, so what is left is seen without scrolling.
-    @Environment(\.pageIsShort) private var pageIsShort
     @State private var wasInBackground = false
     @Query(sort: \SalarySchedule.createdAt) private var salarySchedules: [SalarySchedule]
     @Query(sort: \BankCard.sortOrder) private var queriedCards: [BankCard]
@@ -89,8 +88,6 @@ struct HomeView: View {
     @AppStorage(HomeMissions.emoneyReadKey) private var emoneyReadAt: Double = 0
     /// The streak, today and this week, handed up by DiPo's section.
     @State private var homeDays = HomeDays()
-    /// DiPo on the scene is on screen; off, the 3D figure stops drawing.
-    @State private var dipoOnScreen = true
     /// The e-money card a mission is reading.
     @State private var emoneyTarget: BankCard?
     /// The streak's week and today's missions, opened from the flame.
@@ -534,7 +531,7 @@ struct HomeView: View {
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
                             VStack(spacing: 0) {
-                                dipoSection(.row)
+                                dipoSection
                                 attentionCards
                                 transactionsCard
                             }
@@ -545,29 +542,28 @@ struct HomeView: View {
                         .padding(.bottom, 40)
                         .frame(maxWidth: .infinity)
                     } else {
-                        // The picture first, with the header and DiPo on it;
-                        // then the money, straight away. The streak and
-                        // today's missions open from the flame in the header
-                        // (.mock/home-calm.html): as two cards above the money
-                        // they filled the first screen (build 189).
+                        // ADR-003 (fa-mi/dipo-mcp): the greeting, then the
+                        // money straight away; DiPo is a card after the
+                        // period, with no picture and no figure. The streak
+                        // and today's missions open from the flame.
                         VStack(spacing: 0) {
-                            homeScene
-                            VStack(spacing: 0) {
-                                if !hasCards {
-                                    noCardState
-                                } else {
-                                    attentionCards
-                                    moneyTop
-                                    flowCard
-                                    standingCard
-                                    transactionsCard
-                                }
-                                Spacer(minLength: 120)
+                            homeHeader
+                            if !hasCards {
+                                noCardState
+                                dipoSection
+                            } else {
+                                attentionCards
+                                moneyTop
+                                flowCard
+                                dipoSection
+                                standingCard
+                                transactionsCard
                             }
-                            // Centred AND capped. Without the cap the column simply
-                            // stretched to 626 pt on the Duo's inner display.
-                            .phoneWidthCapped()
+                            Spacer(minLength: 120)
                         }
+                        // Centred AND capped. Without the cap the column simply
+                        // stretched to 626 pt on the Duo's inner display.
+                        .phoneWidthCapped()
                     }
                 }
                 // Pin the column to the scroll view's OWN width. Under iOS 26 a
@@ -711,9 +707,9 @@ struct HomeView: View {
 
     // MARK: Sections
     //
-    // One column on a phone, in this order: the picture with the header and
-    // DiPo on it, what needs attention, the money, this period, how long it
-    // lasts and the ladder, the list. The streak's week and today's missions
+    // One column on a phone, in this order (ADR-003): the greeting, what needs
+    // attention, the money, this period, DiPo, how long it lasts and the
+    // ladder, the list. The streak's week and today's missions
     // are a sheet from the header's flame; the category filter is a menu on
     // the list; net worth is in Wallet. Two columns where two
     // phone columns fit (the Duo opened and turned): where the money stands
@@ -750,37 +746,19 @@ struct HomeView: View {
             }
     }
 
-    /// The header and DiPo on the picture (HomeScene.swift). The picture
-    /// spans the page; what stands on it keeps to the phone column.
-    private var homeScene: some View {
-        VStack(spacing: 0) {
-            homeHeader
-            dipoSection(.scene)
-        }
-        .padding(.bottom, 14)
-        .phoneWidthCapped()
-        .background(alignment: .bottom) {
-            HomeSceneBackdrop()
-                .padding(.top, -HomeSceneBackdrop.overhang)
-        }
-        .modifier(OnScreenReader { dipoOnScreen = $0 })
-    }
-
-    private func dipoSection(_ style: DiPoHomeSection.Style) -> some View {
-        // DiPo's one line: reminds about unread notifications, a
-        // bill falling due and payday, and opens Ask DiPo when his
-        // face is tapped. The bill is a mission too, but the missions
-        // sit in the flame's sheet now, so DiPo says it on the page.
+    private var dipoSection: some View {
+        // DiPo's card (DiPoInsightCard.swift): a reminder that can't wait
+        // (unread notifications, a bill falling due, payday), else what
+        // Smart Budget noticed or the day's tip, and the way into Ask DiPo.
+        // The bill is a mission too, but the missions sit in the flame's
+        // sheet, so DiPo says it on the page.
         DiPoHomeSection(unread: NotificationManager.shared.unreadCount,
                         bill: dipoBill,
                         daysToPayday: nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) },
                         payDate: nearestSalary.map { SalaryDateEngine.nextPayDate(dayOfMonth: $0.dayOfMonth) },
                         assetCheck: dipoAssetCheck,
                         isRoyal: dipoIsRoyal,
-                        style: style,
-                        moneyLine: dipoMoneyLine,
-                        awake: dipoOnScreen && !showAskDiPo,
-                        figure: pageIsShort ? 108 : 132,
+                        lines: DiPoScript.lines(insights: cachedInsights + cachedAnomalies, isRoyal: dipoIsRoyal),
                         onDays: { homeDays = $0 },
                         onAskDiPo: { askDiPoPrompt = nil; showAskDiPo = true },
                         onAction: { action in
@@ -800,13 +778,11 @@ struct HomeView: View {
                                 showAskDiPo = true
                             }
                         })
-            .padding(.leading, 22)
-            .padding(.trailing, style == .scene ? 10 : 22)
-            // On the scene, a band of sky between the header and DiPo
-            // holds the moon (or the sun).
-            .padding(.top, style == .scene ? 30 : (hasCards ? 14 : 12))
-            .opacity(headerAppeared ? 1 : 0)
-            .animation(AppMotion.appear, value: headerAppeared)
+            .padding(.horizontal, 22)
+            .padding(.top, hasCards ? 12 : 16)
+            .opacity(contentAppeared ? 1 : 0)
+            .offset(y: contentAppeared ? 0 : 18)
+            .animation(AppMotion.appear, value: contentAppeared)
     }
 
     /// An e-money card the phone can read, if the wallet has one.
@@ -832,18 +808,6 @@ struct HomeView: View {
             case .emoney: emoneyTarget = emoneyCard
             }
         }
-    }
-
-    /// What DiPo says on the scene when he has nothing to remind: the money
-    /// and whether it lasts until payday. Nothing while any balance is hidden.
-    private var dipoMoneyLine: String? {
-        guard hasCards, !hideBalances, !vm.cards.contains(where: { $0.isHidden }) else { return nil }
-        let currency = CurrencyManager.shared.preferredCurrency
-        let reading = standing.flatMap { MoneyRunway.read(cash: $0.inputs.cash, cardBills: cardBillsNow,
-                                                          monthlySpending: $0.inputs.monthlyConsumption) }
-        let toPayday = nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }
-        return HomeMoneyLine.text(total: CurrencyManager.shared.formatted(worth.balance, currency: currency),
-                                  payday: reading.flatMap { MoneyRunway.payday($0, daysToPayday: toPayday) })
     }
 
     private var noCardState: some View {
@@ -973,7 +937,7 @@ struct HomeView: View {
                              SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }),
                          hidden: $hideBalances)
                 .padding(.horizontal, 22)
-                .padding(.top, 18)
+                .padding(.top, 14)
                 .opacity(headerAppeared ? 1 : 0)
                 .animation(AppMotion.appear, value: headerAppeared)
         }
