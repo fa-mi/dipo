@@ -65,6 +65,22 @@ struct MainTabView: View {
         return vm.cards[min(vm.selectedCardIndex, vm.cards.count - 1)].resolvedCurrency
     }
 
+    /// The bar's + and the rail's: the add form over whichever tab is open,
+    /// as the + always did (ADR-017). With no account yet, the banner says
+    /// to add one first.
+    private func addFromBar() {
+        guard !vm.cards.isEmpty else {
+            HapticManager.shared.error()
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { showNoCardBanner = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                withAnimation { showNoCardBanner = false }
+            }
+            return
+        }
+        HapticManager.shared.success()
+        showAddSheet = true
+    }
+
     /// Same two gates the in-app scan entry applies. Skipping them here would
     /// open the scanner for someone with no card to save to, or for a
     /// non-Royal user whose scan dies at the last step.
@@ -100,7 +116,7 @@ struct MainTabView: View {
     private var core: some View {
         HStack(spacing: 0) {
             if usesRail {
-                TabRail(vm: vm, namespace: tabNS)
+                TabRail(vm: vm, namespace: tabNS, onAdd: addFromBar)
                     .padding(.leading, 12)
                     .padding(.vertical, 12)
                     .transition(.move(edge: .leading).combined(with: .opacity))
@@ -202,7 +218,7 @@ struct MainTabView: View {
             // out inside the safe area, so its tabs sit above the home
             // indicator and its ground runs on to the screen's edge.
             if !usesRail && !vm.isInsideFeature {
-                CustomTabBar(vm: vm, namespace: tabNS)
+                CustomTabBar(vm: vm, namespace: tabNS, onAdd: addFromBar)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
@@ -456,34 +472,23 @@ struct MainTabView: View {
 /// ChatGPT's four tabs (ADR-014), the open one in the plan's colour over a
 /// soft glow of it, on a bar docked to the bottom edge: Fahmi wanted no gap
 /// under it, where the floating bar let the page show through (ADR-016).
+/// The + stays in the middle, where everyone who used DiPo before knows it
+/// (ADR-017).
 struct CustomTabBar: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
+    var onAdd: () -> Void
     @Environment(\.brandTint) private var brand
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                Button { vm.selectTab(tab) } label: {
-                    TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 60)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .background {
-                    if vm.activeTab == tab {
-                        RadialGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.22 : 0.16), brand.mark.opacity(0)],
-                                       center: .bottom, startRadius: 0, endRadius: 70)
-                            .matchedGeometryEffect(id: "tabGlow", in: namespace)
-                    }
-                }
+                tabButton(tab)
+                if tab == .stats { TabAddButton(action: onAdd) }
             }
         }
         .padding(.horizontal, 6)
-        // The open tab's glow stays on the bar.
-        .clipped()
         .frame(maxWidth: .infinity)
         .background {
             AppTheme.cardDark
@@ -496,13 +501,33 @@ struct CustomTabBar: View {
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.activeTab)
     }
+
+    private func tabButton(_ tab: AppTab) -> some View {
+        Button { vm.selectTab(tab) } label: {
+            TabItemLabel(tab: tab, isActive: vm.activeTab == tab, namespace: namespace)
+                .frame(maxWidth: .infinity)
+                .frame(height: 60)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background {
+            // No taller than the bar, so the glow stays on it.
+            if vm.activeTab == tab {
+                RadialGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.22 : 0.16), brand.mark.opacity(0)],
+                               center: .bottom, startRadius: 0, endRadius: 60)
+                    .matchedGeometryEffect(id: "tabGlow", in: namespace)
+            }
+        }
+    }
 }
 
 /// The tab bar stood on the leading edge, for a wide panel (see
-/// `MainTabView.usesRail`): the same tabs in the same order.
+/// `MainTabView.usesRail`): the same tabs in the same order, the + in the
+/// middle.
 struct TabRail: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
+    var onAdd: () -> Void
 
     var body: some View {
         VStack(spacing: 6) {
@@ -513,6 +538,7 @@ struct TabRail: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                if tab == .stats { TabAddButton(action: onAdd) }
             }
             Spacer(minLength: 0)
         }
@@ -523,6 +549,30 @@ struct TabRail: View {
                 .fill(AppTheme.cardDark)
                 .shadow(color: .black.opacity(0.3), radius: 20, x: 4)
         }
+    }
+}
+
+/// The + in the middle of the bar and the rail (ADR-017): the add form, in
+/// a square of the plan's colour, green for Free and gold for Royal, as it
+/// was before ADR-014. The bar's one filled thing, so it reads as the action.
+struct TabAddButton: View {
+    let action: () -> Void
+    @Environment(\.brandTint) private var brand
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(brand.onMark)
+                .frame(width: 48, height: 48)
+                .background(brand.mark, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                .shadow(color: brand.mark.opacity(0.35), radius: 6, y: 2)
+                .frame(maxWidth: .infinity)
+                .frame(height: 60)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel(loc("a11y.add_transaction"))
     }
 }
 
