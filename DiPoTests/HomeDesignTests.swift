@@ -74,6 +74,30 @@ final class HomeDesignTests: XCTestCase {
         XCTAssertTrue(TrendChart.positions([5], in: size).isEmpty, "one point is no line")
     }
 
+    /// The curve keeps within the days' own heights: smoothing draws no peak
+    /// or dip the money never had.
+    func testTheSmoothLineInventsNoPeak() {
+        let size = CGSize(width: 300, height: 58)
+        let box = TrendChart.path([0, 10, 10, 0, 5, 5, 10], in: size).boundingRect
+        XCTAssertGreaterThanOrEqual(box.minY, 4 - 0.01)
+        XCTAssertLessThanOrEqual(box.maxY, 54 + 0.01)
+        XCTAssertEqual(box.width, 300, accuracy: 0.01)
+    }
+
+    // MARK: The logo
+
+    /// ChatGPT's mark fills its frame at its own proportions.
+    func testTheMarkKeepsItsProportions() {
+        let box = DiPoMarkShape().path(in: CGRect(x: 0, y: 0, width: 57, height: 52.5)).boundingRect
+        XCTAssertEqual(box.minX, 0, accuracy: 0.6)
+        XCTAssertEqual(box.minY, 0, accuracy: 0.6)
+        XCTAssertEqual(box.width, 57, accuracy: 0.6)
+        XCTAssertEqual(box.height, 52.5, accuracy: 0.6)
+        let wide = DiPoMarkShape().path(in: CGRect(x: 0, y: 0, width: 200, height: 52.5)).boundingRect
+        XCTAssertEqual(wide.width, 57, accuracy: 0.6, "never stretched")
+        XCTAssertEqual(wide.midX, 100, accuracy: 0.6, "centred")
+    }
+
     // MARK: The brand's colour
 
     /// Free wears DiPo's green and Royal the gold, from one place.
@@ -85,6 +109,8 @@ final class HomeDesignTests: XCTestCase {
         XCTAssertEqual(royal.mark, AppTheme.royalGold)
         XCTAssertEqual(royal.ink, AppTheme.royalGoldText)
         XCTAssertEqual(royal.onMark, AppTheme.onRoyalFill)
+        XCTAssertEqual(royal.shine, AppTheme.royalGoldLight)
+        XCTAssertEqual(free.shine, AppTheme.flowWillow)
     }
 
     /// No view on Home asks for the plan itself: the tint is set once, in

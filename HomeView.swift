@@ -525,7 +525,8 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            AppTheme.bg.ignoresSafeArea()
+            // The plan's breath of colour and the glow at the top (ADR-008).
+            HomeGround()
 
             ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
@@ -727,12 +728,12 @@ struct HomeView: View {
 
     private var homeHeader: some View {
         // Header always visible
-        HomeHeader(vm: vm, showSearch: $showSearch, showNotifications: $showNotifications,
+        HomeHeader(vm: vm, showNotifications: $showNotifications,
                    streak: hasCards ? homeDays.streak : 0,
                    todayDone: homeDays.today != .unknown,
                    onStreak: { showToday = true })
             .id(Self.topAnchor)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 16)
             .padding(.top, 18)
             .opacity(headerAppeared ? 1 : 0)
             .offset(y: headerAppeared ? 0 : -16)
@@ -788,7 +789,7 @@ struct HomeView: View {
                                 showAskDiPo = true
                             }
                         })
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 16)
             .padding(.top, hasCards ? 12 : 16)
             .opacity(contentAppeared ? 1 : 0)
             .offset(y: contentAppeared ? 0 : 18)
@@ -837,14 +838,14 @@ struct HomeView: View {
         let attention = attentionItems
         if let top = attention.first {
             top.view
-                .padding(.horizontal, 22)
+                .padding(.horizontal, 16)
                 .padding(.top, 14)
                 .transition(.move(edge: .top).combined(with: .opacity))
 
             if showAllAttention {
                 ForEach(attention.dropFirst()) { item in
                     item.view
-                        .padding(.horizontal, 22)
+                        .padding(.horizontal, 16)
                         .padding(.top, 8)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -859,7 +860,7 @@ struct HomeView: View {
                                      expanded: showAllAttention)
                 }
                 .buttonStyle(ScaleButtonStyle())
-                .padding(.horizontal, 22)
+                .padding(.horizontal, 16)
                 .padding(.top, 8)
             }
         }
@@ -881,7 +882,7 @@ struct HomeView: View {
                        note: flowNote,
                        noteTone: flowNoteTone,
                        onDetails: flowDetails)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 16)
             .padding(.top, 14)
             .opacity(contentAppeared ? 1 : 0)
             .offset(y: contentAppeared ? 0 : 18)
@@ -894,7 +895,7 @@ struct HomeView: View {
     private var standingCard: some View {
         if let ladder = standing {
             HomeLadderCard(ladder: ladder, onOpen: { vm.open(PlanRoute.ladder) })
-                .padding(.horizontal, 22)
+                .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .opacity(contentAppeared ? 1 : 0)
                 .offset(y: contentAppeared ? 0 : 18)
@@ -917,9 +918,9 @@ struct HomeView: View {
         // loose on the page — it is a single thing ("what you
         // spent") and its edges should say so.
         .padding(16)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.xl))
+        .homeSurface()
         .padding(.top, 14)
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 16)
         .opacity(contentAppeared ? 1 : 0)
         .offset(y: contentAppeared ? 0 : 24)
         .animation(AppMotion.appear, value: contentAppeared)
@@ -936,13 +937,13 @@ struct HomeView: View {
                         trend: balanceTrend,
                         hidden: $hideBalances,
                         onOpen: { vm.selectTab(.cards) })
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 16)
             .padding(.top, 16)
             .opacity(headerAppeared ? 1 : 0)
             .animation(AppMotion.appear, value: headerAppeared)
 
         HomeAccountChips(vm: vm, hideAll: hideAll, onAdd: { showAddCard = true })
-            .padding(.top, 12)
+            .padding(.top, 2)
             .opacity(contentAppeared ? 1 : 0)
             .animation(AppMotion.appear, value: contentAppeared)
     }

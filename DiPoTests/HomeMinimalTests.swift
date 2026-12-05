@@ -9,7 +9,9 @@ import XCTest
 ///
 /// ADR-008 (fa-mi/dipo-mcp) lets two cards of ChatGPT's Home keep the
 /// brand's colour behind them: the total's glow and DiPo's card. Fahmi
-/// judges both on TestFlight. They still draw no border and no blur.
+/// judges both on TestFlight. ChatGPT's cards also carry a hairline and, by
+/// day, a soft shadow; those come from one place, HomeSurface, and no Home
+/// view draws its own border or blur.
 @MainActor
 final class HomeMinimalTests: XCTestCase {
 
@@ -75,6 +77,16 @@ final class HomeMinimalTests: XCTestCase {
             }
         }
         XCTAssertTrue(found.isEmpty, "Home draws no borders, washes or glows:\n\(found.joined(separator: "\n"))")
+    }
+
+    /// Every card of ChatGPT's Home wears the one drawn surface.
+    func testTheCardsShareOneSurface() throws {
+        for name in ["HomeBalanceHero", "HomePeriodCard", "HomeLadderCard", "HomeAccountChips"] {
+            let body = try source(of: name, in: "DiPo/HomeDesign.swift").joined(separator: "\n")
+            XCTAssertTrue(body.contains(".homeSurface("), name)
+        }
+        XCTAssertTrue(try source(of: "DiPoInsightCard", in: "DiPo/DiPoInsightCard.swift")
+            .joined(separator: "\n").contains(".homeSurface()"))
     }
 
     /// The total's label was spaced-out capitals; it reads in sentence case
