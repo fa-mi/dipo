@@ -2,22 +2,21 @@ import SwiftUI
 
 // MARK: - Home, as ChatGPT drew it
 //
-// ADR-008 (fa-mi/dipo-mcp): Home follows ChatGPT's pictures in
-// desain/chatgpt/. Top to bottom:
-//   1. the logo, the wordmark and the bell;
-//   2. the greeting with the plan's pill;
-//   3. the total as the hero, with its trend;
+// ADR-008 and ADR-014 (fa-mi/dipo-mcp): Home follows ChatGPT's Royal gold
+// picture in desain/chatgpt/. Top to bottom:
+//   1. the logo, the wordmark and the bell, over the arc;
+//   2. the greeting and one line under it;
+//   3. the total as the hero, with its line and range;
 //   4. the accounts as small chips;
-//   5. DiPo's card;
-//   6. this period;
-//   7. the ladder;
-//   8. the latest transactions.
+//   5. the quick actions (HomeRoyalGold.swift);
+//   6. DiPo's card;
+//   7. your spending;
+//   8. this period, the ladder and the latest transactions, below where
+//      the picture stops.
 // Sizes are measured from the picture at 393 pt and set in Dynamic Type
 // styles, and Fahmi judges the result on TestFlight.
 //
 // Royal wears gold from one place, `BrandTint`, so no view checks the plan.
-// It uses the gold tokens the app already has until ChatGPT's Royal palette
-// is final.
 
 /// The brand's colour for the plan: DiPo's green for Free, gold for Royal
 /// (ADR-004, ADR-008). Money in stays green and money out red on both.
@@ -31,7 +30,7 @@ struct BrandTint: Equatable {
     var ink: Color { isRoyal ? AppTheme.royalGoldText : AppTheme.accentText }
     /// A label or icon on `mark`.
     var onMark: Color { isRoyal ? AppTheme.onRoyalFill : AppTheme.onVividFill }
-    /// The light catch on the AI card's orb.
+    /// The light catch at the top of Home's arcs.
     var shine: Color { isRoyal ? AppTheme.royalGoldLight : AppTheme.flowWillow }
 }
 
@@ -111,7 +110,8 @@ struct DiPoWordmark: View {
 // MARK: The ground and the cards
 
 /// Home's page: white with a breath of the plan's colour by day, the dark
-/// ground by night, and a glow at the top, as in ChatGPT's pictures.
+/// ground by night, and the large arc at the top right from the Royal gold
+/// picture (HomeArc, ADR-014).
 struct HomeGround: View {
     @Environment(\.brandTint) private var brand
     @Environment(\.colorScheme) private var scheme
@@ -121,9 +121,7 @@ struct HomeGround: View {
         ZStack(alignment: .top) {
             dark ? AppTheme.bg : AppTheme.cardDark
             brand.mark.opacity(dark ? 0.03 : 0.07)
-            RadialGradient(colors: [brand.mark.opacity(dark ? 0.20 : 0.16), brand.mark.opacity(0)],
-                           center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 440)
-                .frame(height: 520)
+            HomeArc()
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -131,10 +129,9 @@ struct HomeGround: View {
 }
 
 /// A card on Home as drawn: the card surface, a hairline, and by day a soft
-/// shadow. A selected account chip takes the plan's colour as its line.
+/// shadow.
 struct HomeSurface: ViewModifier {
     var radius: CGFloat = AppRadius.xl
-    var selected = false
     @Environment(\.brandTint) private var brand
     @Environment(\.colorScheme) private var scheme
 
@@ -150,100 +147,128 @@ struct HomeSurface: ViewModifier {
                 }
             }
             .overlay {
-                shape.strokeBorder(selected ? brand.mark : AppTheme.textPrimary.opacity(dark ? 0.08 : 0.05),
-                                   lineWidth: selected ? 1.5 : 0.5)
+                shape.strokeBorder(AppTheme.textPrimary.opacity(dark ? 0.08 : 0.05), lineWidth: 0.5)
             }
     }
 }
 
 extension View {
     /// A Home card's surface (HomeSurface).
-    func homeSurface(radius: CGFloat = AppRadius.xl, selected: Bool = false) -> some View {
-        modifier(HomeSurface(radius: radius, selected: selected))
-    }
-}
-
-// MARK: The plan's pill
-
-/// "Free" or "👑 Royal" beside the name: information, so it may be tinted.
-struct HomeTierPill: View {
-    @Environment(\.brandTint) private var brand
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if brand.isRoyal {
-                Image(systemName: "crown.fill")
-                    .font(.system(.footnote, weight: .bold))
-                    .foregroundStyle(brand.mark)
-                    .accessibilityHidden(true)
-            }
-            Text(brand.isRoyal ? loc("premium.plan.royal") : loc("premium.plan.free"))
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(brand.ink)
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 34)
-        .background(Capsule().fill(brand.mark.opacity(0.22)))
+    func homeSurface(radius: CGFloat = AppRadius.xl) -> some View {
+        modifier(HomeSurface(radius: radius))
     }
 }
 
 // MARK: The total's trend
 
 /// The cash total at the end of each of the last days, oldest first, and how
-/// it moved against a month ago. Worked back from today's total through the
+/// it moved over them. Worked back from today's total through the
 /// transactions, so it needs no history kept anywhere.
 struct BalanceTrend: Equatable {
     let points: [Double]
     /// The change against the total `days` ago, as a fraction. Nil when that
     /// total is unknown (the account is newer) or not above zero.
     let change: Double?
+    /// How much the total rose or fell over the days, for the label at the
+    /// line's end. Nil when the total that many days ago is unknown.
+    var delta: Double? = nil
 
     /// - Parameters:
     ///   - total: today's cash total.
     ///   - flows: every transaction on the cash accounts, signed, in the
     ///     total's currency.
+    ///   - days: how far back the line reaches (HomeRange).
     static func make(total: Double, flows: [(date: Date, amount: Double)], days: Int = 30,
                      now: Date = .now, calendar: Calendar = .current) -> BalanceTrend? {
         guard !flows.isEmpty, days > 1 else { return nil }
         let today = calendar.startOfDay(for: now)
+        // Oldest first, with what moved from each one on: one pass over the
+        // flows, however many days the line has. A year of days walked the
+        // whole history once per day.
+        let sorted = flows.sorted { $0.date < $1.date }
+        var after = [Double](repeating: 0, count: sorted.count + 1)
+        for i in stride(from: sorted.count - 1, through: 0, by: -1) {
+            after[i] = after[i + 1] + sorted[i].amount
+        }
         // The end of day d back is the start of day d - 1 back.
         var points: [Double] = []
+        points.reserveCapacity(days + 1)
+        var next = 0
         for back in stride(from: days, through: 0, by: -1) {
             guard let end = calendar.date(byAdding: .day, value: 1 - back, to: today) else { continue }
-            let after = flows.reduce(0.0) { $1.date >= end ? $0 + $1.amount : $0 }
-            points.append(back == 0 ? total : total - after)
+            while next < sorted.count && sorted[next].date < end { next += 1 }
+            points.append(back == 0 ? total : total - after[next])
         }
         let start = calendar.date(byAdding: .day, value: -days, to: today) ?? today
-        let known = flows.contains { $0.date < start }
+        let known = (sorted.first?.date).map { $0 < start } ?? false
         let then = points.first ?? 0
         let change: Double? = known && then > 0 ? (total - then) / then : nil
-        return BalanceTrend(points: points, change: change)
+        return BalanceTrend(points: points, change: change, delta: known ? total - then : nil)
     }
 }
 
-/// The trend as a smooth line with a soft fill under it and a ring on today.
+/// The trend as a smooth line with a soft fill under it and a ring on
+/// today. On Home it also has faint upright lines behind it and a bubble
+/// over today saying how the total moved, as the Royal gold picture draws
+/// them (ADR-014).
 struct TrendChart: View {
     let points: [Double]
     let tint: Color
+    /// Upright lines behind the line, spaced evenly up to today.
+    var gridLines = 0
+    /// Said in the bubble over today's ring.
+    var endLabel: String? = nil
 
     var body: some View {
         GeometryReader { g in
             let at = Self.positions(points, in: g.size)
             ZStack {
+                if gridLines > 1, let last = at.last {
+                    Self.grid(gridLines, to: last.x, height: g.size.height)
+                        .stroke(AppTheme.textPrimary.opacity(0.06), lineWidth: 1)
+                }
                 Self.area(points, in: g.size)
-                    .fill(LinearGradient(colors: [tint.opacity(0.30), tint.opacity(0)],
+                    .fill(LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0)],
                                          startPoint: .top, endPoint: .bottom))
                 Self.path(points, in: g.size)
-                    .stroke(tint, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                    .stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 if let last = at.last {
+                    Circle().fill(tint.opacity(0.35))
+                        .frame(width: 18, height: 18)
+                        .blur(radius: 4)
+                        .position(last)
                     Circle().fill(AppTheme.cardDark)
                         .frame(width: 9, height: 9)
                         .overlay { Circle().strokeBorder(tint, lineWidth: 2) }
                         .position(last)
+                    if let endLabel {
+                        // The bubble's corner sits just past the ring and above it.
+                        Color.clear.frame(width: 0, height: 0)
+                            .overlay(alignment: .bottomTrailing) {
+                                TrendBubble(text: endLabel)
+                                    .fixedSize()
+                                    .offset(x: 12, y: -10)
+                            }
+                            .position(last)
+                    }
                 }
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// `count` upright lines, the last through today and the rest spaced
+    /// back from it, the first half a space in from the start.
+    static func grid(_ count: Int, to x: CGFloat, height: CGFloat) -> Path {
+        var p = Path()
+        guard count > 1, x > 0 else { return p }
+        let step = x / (CGFloat(count) - 0.5)
+        for i in 0..<count {
+            let gx = x - CGFloat(i) * step
+            p.move(to: CGPoint(x: gx, y: 0))
+            p.addLine(to: CGPoint(x: gx, y: height))
+        }
+        return p
     }
 
     static func positions(_ points: [Double], in size: CGSize) -> [CGPoint] {
@@ -285,63 +310,100 @@ struct TrendChart: View {
     }
 }
 
+/// The small label over today's ring: a dark pill with a tail.
+private struct TrendBubble: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.system(.caption, weight: .semibold).monospacedDigit())
+            .foregroundStyle(AppTheme.textPrimary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(AppTheme.cardMid, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(alignment: .bottomTrailing) {
+                TrendBubbleTail()
+                    .fill(AppTheme.cardMid)
+                    .frame(width: 10, height: 5)
+                    .offset(x: -8, y: 5)
+            }
+    }
+}
+
+private struct TrendBubbleTail: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
 // MARK: The total
 
-/// The hero: the cash total, how it moved against a month ago, and its trend
-/// along the bottom over a faint glow of the brand's colour. ADR-008 allows
-/// this one card its glow; Fahmi judges it on TestFlight. The line runs
-/// under the words, never across them.
+/// The hero, as the Royal gold picture draws it (ADR-014): the eye, "Total
+/// Balance ›" into Wallet, the cash total and how it moved, its line across
+/// the card with faint upright lines and today's change in a bubble, and
+/// 1M, 3M, 6M, 1Y under it. The line runs under the words, never across them.
 struct HomeBalanceHero: View {
     let total: Double
     let currency: String
     let trend: BalanceTrend?
     @Binding var hidden: Bool
+    @Binding var range: HomeRange
     var onOpen: () -> Void
 
     @Environment(\.brandTint) private var brand
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var amount: String {
         hidden ? "••••••"
             : (total < 0 ? "-" : "") + CurrencyManager.shared.formatted(Swift.abs(total), currency: currency)
     }
 
+    /// "+Rp 250.000" over today's ring.
+    private var endLabel: String? {
+        guard let delta = trend?.delta else { return nil }
+        return (delta < 0 ? "−" : "+") + CurrencyManager.shared.formatted(Swift.abs(delta), currency: currency)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Text(loc("home.total_balance"))
-                    .font(.system(.body))
-                    .foregroundStyle(AppTheme.textPrimary)
+            HStack(spacing: 0) {
                 Button {
                     HapticManager.shared.tap()
                     withAnimation(.easeInOut(duration: 0.2)) { hidden.toggle() }
                 } label: {
                     Image(systemName: hidden ? "eye.slash" : "eye")
-                        .font(.system(.subheadline))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 44, height: 36)
+                        .font(.system(.body))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc(hidden ? "home.show_all" : "home.hide_all"))
-                Spacer(minLength: 8)
                 Button {
                     HapticManager.shared.tap()
                     onOpen()
                 } label: {
-                    Image(systemName: "arrow.right")
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .frame(width: 34, height: 34)
-                        .background(AppTheme.cardMid, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 10) {
+                        Text(loc("home.total_balance"))
+                            .font(.system(.subheadline))
+                        Image(systemName: "chevron.right")
+                            .font(.system(.subheadline, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(ScaleButtonStyle())
-                .accessibilityLabel(loc("home.open_wallet"))
+                .accessibilityHint(loc("home.open_wallet"))
+                Spacer(minLength: 8)
             }
-            .padding(.leading, 18)
-            .padding(.trailing, 8)
-            .padding(.top, 6)
+            .padding(.leading, 8)
 
             Text(amount)
                 .font(.system(.largeTitle, weight: .bold).monospacedDigit())
@@ -349,27 +411,32 @@ struct HomeBalanceHero: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 20)
             if let change = trend?.change, !hidden {
                 changeLine(change)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 20)
                     .padding(.top, 2)
             }
             if let trend, !hidden {
-                TrendChart(points: trend.points, tint: brand.mark)
-                    .frame(height: 58)
-                    .padding(.leading, 18)
-                    .padding(.trailing, 22)
-                    .padding(.top, 8)
-                    .padding(.bottom, 6)
+                TrendChart(points: trend.points, tint: brand.mark, gridLines: 7, endLabel: endLabel)
+                    .frame(height: 60)
+                    // From the card's edge to just short of the other, as
+                    // drawn; with larger text the bubble gets a row of its own.
+                    .padding(.trailing, 30)
+                    .padding(.top, typeSize >= .xLarge ? 30 : 8)
+                    .allowsHitTesting(false)
+                HomeRangePicker(range: $range)
+                    .padding(.horizontal, 12)
+                    .padding(.top, -8)
             } else {
                 Spacer(minLength: 16)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
-            RadialGradient(colors: [brand.mark.opacity(0.18), brand.mark.opacity(0)],
-                           center: .bottomTrailing, startRadius: 0, endRadius: 280)
+            // The faint light round today's end of the line.
+            RadialGradient(colors: [brand.mark.opacity(0.12), brand.mark.opacity(0)],
+                           center: UnitPoint(x: 0.9, y: 0.5), startRadius: 0, endRadius: 220)
                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
         }
         .homeSurface()
@@ -384,9 +451,9 @@ struct HomeBalanceHero: View {
                 .font(.system(.caption))
                 .accessibilityHidden(true)
             Text(verbatim: "\(up ? "+" : "−")\(pct)%")
-                .font(.system(.subheadline, weight: .semibold).monospacedDigit())
-            Text(loc("home.vs_last_month"))
-                .font(.system(.subheadline))
+                .font(.system(.footnote, weight: .semibold).monospacedDigit())
+            Text(range.comparedWith)
+                .font(.system(.footnote))
                 .foregroundStyle(AppTheme.textPrimary)
         }
         .foregroundStyle(up ? AppTheme.accentText : AppTheme.red)
@@ -447,13 +514,14 @@ struct BankTile: View {
 }
 
 /// Every account as a small chip under the total, and a + to add one at the
-/// row's end. A tap picks the account Home's period and transactions show,
-/// as the swipeable card faces did; that one wears the plan's colour as its
-/// line.
+/// row's end. A tap opens Wallet, where each account is managed (ADR-014):
+/// Wallet left the tab bar for the chips and the total's arrow. Home's
+/// period and transactions follow the main card.
 struct HomeAccountChips: View {
     @Bindable var vm: AppViewModel
     var hideAll: Bool
     var onAdd: () -> Void
+    var onOpen: () -> Void
 
     @ScaledMetric(relativeTo: .subheadline) private var chipWidth: CGFloat = 108
 
@@ -461,8 +529,8 @@ struct HomeAccountChips: View {
         HStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(Array(vm.cards.enumerated()), id: \.element.id) { index, card in
-                        chip(card, selected: index == vm.selectedCardIndex) { vm.selectCard(index) }
+                    ForEach(vm.cards, id: \.id) { card in
+                        chip(card)
                     }
                 }
                 // Room for the cards' shadow inside the scroll view's clip.
@@ -490,11 +558,14 @@ struct HomeAccountChips: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func chip(_ card: BankCard, selected: Bool, onTap: @escaping () -> Void) -> some View {
+    private func chip(_ card: BankCard) -> some View {
         let value = card.isCreditCard ? card.owedBalance() : card.computedBalance()
         let shown = (card.isHidden || hideAll) ? "••••" : CurrencyManager.shared.formatted(value, currency: card.resolvedCurrency)
         let name = card.distinctName(among: vm.cards)
-        return Button(action: onTap) {
+        return Button {
+            HapticManager.shared.tap()
+            onOpen()
+        } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     BankTile(card: card, name: name)
@@ -512,44 +583,10 @@ struct HomeAccountChips: View {
             .padding(.horizontal, 11)
             .padding(.vertical, 10)
             .frame(width: chipWidth, alignment: .leading)
-            .homeSurface(radius: AppRadius.md, selected: selected)
+            .homeSurface(radius: AppRadius.md)
         }
         .buttonStyle(ScaleButtonStyle())
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-// MARK: DiPo's card
-
-/// The orb on DiPo's card: a sphere in the plan's colour with a ring round
-/// it, as ChatGPT drew it, until the 3D picture comes.
-struct DiPoOrb: View {
-    @Environment(\.brandTint) private var brand
-    var size: CGFloat = 96
-
-    var body: some View {
-        let back = Ellipse().trim(from: 0.5, to: 1)
-        let front = Ellipse().trim(from: 0, to: 0.5)
-        ZStack {
-            back.stroke(brand.mark.opacity(0.55), lineWidth: 2)
-                .frame(width: size, height: size * 0.3)
-                .rotationEffect(.degrees(-22))
-            Circle()
-                .fill(RadialGradient(colors: [brand.shine, brand.mark],
-                                     center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: size * 0.36))
-                .overlay {
-                    Circle().fill(RadialGradient(colors: [.black.opacity(0), .black.opacity(0.35)],
-                                                 center: UnitPoint(x: 0.35, y: 0.3),
-                                                 startRadius: size * 0.12, endRadius: size * 0.42))
-                }
-                .frame(width: size * 0.62, height: size * 0.62)
-                .shadow(color: brand.mark.opacity(0.45), radius: 12, y: 6)
-            front.stroke(brand.mark.opacity(0.85), lineWidth: 2)
-                .frame(width: size, height: size * 0.3)
-                .rotationEffect(.degrees(-22))
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        .accessibilityHint(loc("home.open_wallet"))
     }
 }
 

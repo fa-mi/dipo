@@ -38,6 +38,23 @@ final class HomeDesignTests: XCTestCase {
         XCTAssertEqual(trend.points[27], 700, "the end of the day before the +300")
         XCTAssertEqual(trend.points[28], 1_000)
         XCTAssertEqual(try XCTUnwrap(trend.change), 100.0 / 900.0, accuracy: 0.0001)
+        XCTAssertEqual(trend.delta, 100, "the bubble at the line's end")
+    }
+
+    /// The flows may come in any order; a longer range reaches further back
+    /// and ends on the same total.
+    func testTheRangeReachesBackAndOrderDoesNotMatter() throws {
+        let flows: [(date: Date, amount: Double)] = [(daysAgo(2), 300), (daysAgo(400), 50),
+                                                     (daysAgo(40), 500), (daysAgo(10), -200)]
+        let month = try XCTUnwrap(BalanceTrend.make(total: 1_000, flows: flows, now: now, calendar: calendar))
+        XCTAssertEqual(month.points.first, 900)
+        let year = try XCTUnwrap(BalanceTrend.make(total: 1_000, flows: flows, days: HomeRange.oneYear.days,
+                                                   now: now, calendar: calendar))
+        XCTAssertEqual(year.points.count, 366)
+        XCTAssertEqual(year.points.last, 1_000)
+        XCTAssertEqual(year.points.first, 400, "before the +500, the -200 and the +300")
+        XCTAssertEqual(year.delta, 600)
+        XCTAssertEqual(HomeRange.allCases.map(\.days), [30, 91, 182, 365])
     }
 
     /// An account newer than a month has no month-ago total to compare with,
@@ -47,6 +64,7 @@ final class HomeDesignTests: XCTestCase {
             total: 1_000, flows: [(daysAgo(5), 400)], now: now, calendar: calendar))
         XCTAssertEqual(trend.points.first, 600)
         XCTAssertNil(trend.change)
+        XCTAssertNil(trend.delta, "no total that long ago to measure from")
     }
 
     /// From nothing or less, a percentage means nothing.

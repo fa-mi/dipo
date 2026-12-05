@@ -17,8 +17,6 @@ struct HomeHeader: View {
     private var notifMgr: NotificationManager { NotificationManager.shared }
 
     @State private var name: String = ""
-    /// Decoded once and held, not on every body pass.
-    @State private var avatar: UIImage? = nil
 
     /// "Good morning" to "Good night", by the hour.
     private var greeting: String {
@@ -32,9 +30,9 @@ struct HomeHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // ChatGPT's header (ADR-008): the logo and "DiPo", the bell. The
-            // flame keeps the streak on the page, and the photo opens
-            // Profile, which has no tab of its own. Search is on the list.
+            // The Royal gold picture's header (ADR-014): the logo and "DiPo",
+            // the bell. The flame keeps the streak on the page. Profile has
+            // its own tab now, so the photo and the plan's pill left.
             HStack(spacing: 2) {
                 DiPoWordmark()
                 Spacer(minLength: 8)
@@ -57,68 +55,42 @@ struct HomeHeader: View {
                 .accessibilityLabel(loc("a11y.notifications"))
                 .accessibilityValue(notifMgr.unreadCount > 0
                                     ? String(format: loc("a11y.unread_count"), notifMgr.unreadCount) : "")
-                profileButton
             }
 
-            HStack(alignment: .bottom, spacing: 12) {
-                // The name opens Profile too, where it is changed.
-                Button {
-                    HapticManager.shared.tap()
-                    vm.openProfile()
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(greeting + ",")
-                            .font(.system(.body))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text(name + " \u{1F44B}")
-                            .font(.system(.title, weight: .bold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .contentShape(Rectangle())
+            // The greeting, the name and one line under it. The name opens
+            // Profile, where it is changed.
+            Button {
+                HapticManager.shared.tap()
+                vm.openProfile()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(greeting + ",")
+                        .font(.system(.body))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text(name + " \u{1F44B}")
+                        .font(.system(.title, weight: .bold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(loc("home.greeting_sub"))
+                        .font(.system(.footnote))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
                 }
-                .buttonStyle(ScaleButtonStyle())
-                Spacer(minLength: 8)
-                HomeTierPill()
-                    .padding(.bottom, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(ScaleButtonStyle())
+            .accessibilityHint(loc("tab.profile"))
         }
         .onAppear(perform: loadIdentity)
         // Every tab stays mounted, so `onAppear` fires once per launch. Editing
-        // the name or the photo over on Profile has to say so explicitly, or
-        // Home would keep the old ones until the next launch.
+        // the name over on Profile has to say so explicitly, or Home would
+        // keep the old one until the next launch.
         .onReceive(NotificationCenter.default.publisher(for: .profilePhotoDidChange)) { _ in
             loadIdentity()
         }
-    }
-
-    /// The photo, or the name's first letter, at the header's end: the way
-    /// into Profile.
-    private var profileButton: some View {
-        Button {
-            HapticManager.shared.tap()
-            vm.openProfile()
-        } label: {
-            ZStack {
-                Circle().fill(AppTheme.cardMid)
-                if let avatar {
-                    Image(uiImage: avatar)
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(Circle())
-                } else {
-                    Text(verbatim: String(name.prefix(1)).uppercased())
-                        .font(.system(.subheadline, weight: .bold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
-            }
-            .frame(width: 34, height: 34)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(ScaleButtonStyle())
-        .accessibilityLabel(loc("tab.profile"))
     }
 
     /// The flame and the days in a row; opens today's sheet.
@@ -148,7 +120,6 @@ struct HomeHeader: View {
 
     private func loadIdentity() {
         name = Keychain.load(key: "user_name") ?? "User"
-        avatar = UserDefaults.standard.data(forKey: "profile_photo").flatMap(UIImage.init(data:))
     }
 }
 

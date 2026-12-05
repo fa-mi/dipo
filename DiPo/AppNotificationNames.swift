@@ -9,9 +9,9 @@ import UniformTypeIdentifiers   // for `.json` UTType in fileImporter
 
 extension Notification.Name {
     static let profilePhotoDidChange = Notification.Name("profilePhotoDidChange")
-    /// Posted by empty-state CTAs in HomeView/StatisticsView to request the
-    /// MainTabView's central "+" sheet (AddTransactionSheet) to open. Lets
-    /// child views trigger the add flow without owning the sheet binding.
+    /// Posted by Home's "Add" and the empty-state CTAs in HomeView and
+    /// StatisticsView to open MainTabView's add sheet (AddTransactionSheet).
+    /// Lets child views trigger the add flow without owning the sheet binding.
     static let requestOpenAddTransaction = Notification.Name("requestOpenAddTransaction")
     /// Posted when an external entry point (currently: the Home Screen
     /// widget's Smart Insights teaser deep-link `dipo://upgrade-royal`)

@@ -13,12 +13,11 @@ import SwiftUI
 //   3. the day's tip, when there is no insight yet;
 //   4. with nothing logged at all, an invitation to start.
 //
-// Drawn as ChatGPT's Home has it (ADR-008, fa-mi/dipo-mcp desain/chatgpt/):
-// "DiPo AI Assistant" in the brand's text colour, the insight, and "Get
-// tips" in a tinted pill, on a card washed with the brand's colour. The
-// pill's words are ink, not the brand's colour, for contrast. Green for
-// Free and gold for Royal, from BrandTint. The orb beside the text is drawn
-// in code (DiPoOrb) until ChatGPT sends the 3D picture as an asset.
+// Drawn as the Royal gold picture has it (ADR-014, fa-mi/dipo-mcp
+// desain/chatgpt/): a slim card with the sparkles in the brand's colour,
+// "DiPo AI Assistant", one thing DiPo says, and a round arrow into Ask DiPo,
+// with an arc in the corner like the page's. Green for Free and gold for
+// Royal, from BrandTint.
 
 struct DiPoInsightCard: View {
     /// One thing DiPo says, as the card shows it.
@@ -59,100 +58,74 @@ struct DiPoInsightCard: View {
     }
 
     @Environment(\.brandTint) private var brand
-    @Environment(\.colorScheme) private var scheme
+    @ScaledMetric(relativeTo: .title2) private var sparkle: CGFloat = 22
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
-                    .font(.system(.title3, weight: .semibold))
-                    .foregroundStyle(brand.mark)
-                    .accessibilityHidden(true)
-                // Ink by day and the brand's colour by night, as drawn.
-                Text(loc("dipo.assistant"))
-                    .font(.system(.headline))
-                    .foregroundStyle(scheme == .dark ? brand.ink : AppTheme.textPrimary)
-                Spacer(minLength: 8)
-                if items.count > 1 { pager }
-            }
-            .frame(minHeight: 44)
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: "sparkles")
+                .font(.system(size: sparkle, weight: .semibold))
+                .foregroundStyle(brand.mark)
+                .frame(width: 30)
+                .accessibilityHidden(true)
 
-            HStack(alignment: .center, spacing: 8) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let current {
-                        Button {
-                            HapticManager.shared.tap()
-                            if let action = current.action { onNudge(action) } else { onAskDiPo() }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(current.title)
-                                    .font(.system(.body, weight: .semibold))
-                                    .foregroundStyle(AppTheme.textPrimary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if let detail = current.detail {
-                                    // On the wash, grey ink falls below 4.5:1 by
-                                    // night, so the ink is softened instead.
-                                    Text(detail)
-                                        .font(.system(.subheadline))
-                                        .foregroundStyle(scheme == .dark
-                                                         ? AppTheme.textPrimary.opacity(0.7)
-                                                         : AppTheme.textSecondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                            .id(current.id)
-                            .transition(.opacity)
-                        }
-                        .buttonStyle(ScaleButtonStyle())
-                        .accessibilityHint(current.action == nil ? loc("dipo.a11y_ask") : loc("dipo.a11y_open"))
-                    }
-
-                    // "Get tips ›" opens Ask DiPo, for Free too (ADR-009): Free
-                    // reads the insight and the tips there, and typing asks
-                    // for Royal.
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text(loc("dipo.assistant"))
+                        .font(.system(.footnote))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    if items.count > 1 { pager }
+                }
+                if let current {
                     Button {
                         HapticManager.shared.tap()
-                        onAskDiPo()
+                        if let action = current.action { onNudge(action) } else { onAskDiPo() }
                     } label: {
-                        // The label is ink and the arrow the brand's colour:
-                        // brand-coloured words on the tinted pill read under
-                        // 4.5:1 (letter to ChatGPT, dipo-mcp handoff/).
-                        HStack(spacing: 6) {
-                            Text(loc("dipo.get_tips"))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(current.title)
+                                .font(.system(.callout))
                                 .foregroundStyle(AppTheme.textPrimary)
-                            Image(systemName: "arrow.right")
-                                .foregroundStyle(brand.ink)
-                                .accessibilityHidden(true)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let detail = current.detail {
+                                // The whole of it is in Ask DiPo.
+                                Text(detail)
+                                    .font(.system(.footnote))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .lineLimit(2)
+                            }
                         }
-                        .font(.system(.subheadline, weight: .semibold))
-                        .padding(.horizontal, 14)
-                        .frame(height: 34)
-                        .background(Capsule().fill(brand.mark.opacity(0.14)))
-                        .frame(minHeight: 44)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
+                        .id(current.id)
+                        .transition(.opacity)
                     }
                     .buttonStyle(ScaleButtonStyle())
-                    .accessibilityHint(loc("dipo.a11y_ask"))
-                    .padding(.top, 6)
+                    .accessibilityHint(current.action == nil ? loc("dipo.a11y_ask") : loc("dipo.a11y_open"))
                 }
-                DiPoOrb(size: 92)
             }
+
+            // The round arrow opens Ask DiPo, for Free too (ADR-009): Free
+            // reads the insight and the tips there, and typing asks for Royal.
+            Button {
+                HapticManager.shared.tap()
+                onAskDiPo()
+            } label: {
+                Image(systemName: "arrow.right")
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .frame(width: 36, height: 36)
+                    .background(AppTheme.cardMid, in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .accessibilityLabel(loc("dipo.get_tips"))
+            .accessibilityHint(loc("dipo.a11y_ask"))
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 8)
+        .padding(.leading, 18)
+        .padding(.trailing, 10)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The brand's colour washed across the card, as ChatGPT drew it
-        // (ADR-008): the one card besides the total that carries a tint.
-        .background {
-            // Lighter by night, where the dark card shows a tint more.
-            LinearGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.10 : 0.18),
-                                    brand.mark.opacity(scheme == .dark ? 0.02 : 0.04)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
-        }
+        .background { DiPoCardArc() }
         .homeSurface()
         .onChange(of: items.map(\.id)) { _, _ in page = 0 }
         .animation(.spring(response: 0.35), value: current?.id)
@@ -174,5 +147,54 @@ struct DiPoInsightCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(loc("dipo.next"))
+    }
+}
+
+/// The light in the card's bottom right corner, as drawn: two gentle arcs
+/// sweeping up from the foot to the top right, the light between and past
+/// them, fading out before the words. Clipped to the card.
+private struct DiPoCardArc: View {
+    @Environment(\.brandTint) private var brand
+    @Environment(\.colorScheme) private var scheme
+
+    /// Measured from the picture: a circle of radius 696 whose centre sits
+    /// 433 pt in from the card's right edge and 636 pt above its foot, so
+    /// the arc leaves the foot 150 pt from the right and reaches the top
+    /// right corner. The second arc is the same, 34 pt further right.
+    static let radius: CGFloat = 696
+    static let centreOffset = CGPoint(x: -433, y: -636)
+    static let gap: CGFloat = 34
+
+    var body: some View {
+        GeometryReader { g in
+            let r = Self.radius
+            let dark = scheme == .dark
+            let outer = CGPoint(x: g.size.width + Self.centreOffset.x, y: g.size.height + Self.centreOffset.y)
+            let inner = CGPoint(x: outer.x + Self.gap, y: outer.y)
+            ZStack {
+                // The light past the outer arc, then a little more past the inner.
+                Rectangle()
+                    .fill(brand.mark.opacity(dark ? 0.10 : 0.08))
+                    .mask { OutsideCircle(centre: outer, radius: r).fill(style: FillStyle(eoFill: true)) }
+                Rectangle()
+                    .fill(brand.mark.opacity(dark ? 0.08 : 0.06))
+                    .mask { OutsideCircle(centre: inner, radius: r).fill(style: FillStyle(eoFill: true)) }
+                ForEach([outer, inner], id: \.x) { c in
+                    Circle()
+                        .stroke(brand.shine.opacity(dark ? 0.45 : 0.35), lineWidth: 1)
+                        .frame(width: r * 2, height: r * 2)
+                        .position(c)
+                }
+            }
+            // Gone toward the words.
+            .mask {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 220)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

@@ -159,10 +159,11 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertEqual(list.map(\.category), [.food, .bills, .transport])
     }
 
-    /// ADR-003: Home has no picture and no 3D DiPo. He is a card. ADR-008:
-    /// the header is ChatGPT's, the logo and the wordmark over the greeting
-    /// and the plan's pill, with no mascot face. The photo at the header's
-    /// end opens Profile, which has no tab.
+    /// ADR-003: Home has no picture and no 3D DiPo. He is a card. ADR-014:
+    /// the header is the Royal gold picture's, the logo and the wordmark and
+    /// the bell over the greeting and one line under it, with no mascot face.
+    /// Profile has a tab now, so the photo and the plan's pill left; the name
+    /// still opens Profile.
     func testHomeHasNoPictureAndDiPoIsACard() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("DiPo/HomeScene.swift").path))
@@ -173,9 +174,10 @@ final class HomeSceneTests: XCTestCase {
             .contains("DiPoInsightCard(items:"))
         let header = try String(contentsOf: root.appendingPathComponent("DiPo/HomeCards.swift"), encoding: .utf8)
         XCTAssertTrue(header.contains("DiPoWordmark()"))
-        XCTAssertTrue(header.contains("HomeTierPill()"))
-        XCTAssertTrue(header.contains("vm.openProfile()"), "the photo and the name open Profile")
-        XCTAssertTrue(header.contains("accessibilityLabel(loc(\"tab.profile\"))"))
+        XCTAssertFalse(header.contains("HomeTierPill"), "the plan's pill left the header")
+        XCTAssertFalse(header.contains("profileButton"), "Profile is a tab")
+        XCTAssertTrue(header.contains("loc(\"home.greeting_sub\")"))
+        XCTAssertTrue(header.contains("vm.openProfile()"), "the name opens Profile")
         XCTAssertFalse(header.contains("DiPoFace("))
         XCTAssertFalse(header.contains("Image(\"DiPoMascot\")"))
     }
@@ -285,8 +287,9 @@ final class HomeSceneTests: XCTestCase {
     }
 
     /// The money comes straight after the greeting (and the one attention
-    /// slot), then DiPo's card, the period, the ladder and the list, in the
-    /// order of ChatGPT's Home (ADR-008). In build 189 the streak and the
+    /// slot), then the quick actions, DiPo's card and your spending as the
+    /// Royal gold picture has them (ADR-014), then the period, the ladder and
+    /// the list. In build 189 the streak and the
     /// missions were two cards above it, so the first screen held no money
     /// at all. They open from the flame now, and neither layout lists them.
     func testTheMoneyComesFirst() throws {
@@ -294,7 +297,8 @@ final class HomeSceneTests: XCTestCase {
         let phone = home.components(separatedBy: "if !hasCards {").dropFirst().first?
             .components(separatedBy: "} else {").dropFirst().first?
             .components(separatedBy: "Spacer(minLength: 120)").first ?? ""
-        let order = ["attentionCards", "moneyTop", "dipoSection", "flowCard", "standingCard", "transactionsCard"]
+        let order = ["attentionCards", "moneyTop", "quickActions", "dipoSection", "spendingCard",
+                     "flowCard", "standingCard", "transactionsCard"]
         let at = order.map { phone.range(of: $0)?.lowerBound }
         XCTAssertFalse(at.contains(nil), "the phone column lists \(order)")
         XCTAssertEqual(at.compactMap { $0 }, at.compactMap { $0 }.sorted(), "in this order")
@@ -341,9 +345,10 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertFalse(WalletNetWorth.shows(parts, canSee: false))
     }
 
-    /// The total is the hero (ADR-003, ADR-008): a card of its own with the
-    /// large title figure and its month's line, still hideable, and shown
-    /// with one account too; the accounts follow as chips.
+    /// The total is the hero (ADR-003, ADR-008, ADR-014): a card of its own
+    /// with the large title figure, its line and the range under it, still
+    /// hideable, and shown with one account too; the accounts follow as
+    /// chips, and both open Wallet.
     func testTheTotalIsTheHero() throws {
         let hero = try file("DiPo/HomeDesign.swift")
         XCTAssertTrue(hero.contains(".font(.system(.largeTitle, weight: .bold).monospacedDigit())"))
@@ -353,6 +358,9 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertTrue(home.contains("HomeBalanceHero(total: worth.balance"))
         XCTAssertTrue(home.contains("HomeAccountChips(vm: vm"))
         XCTAssertFalse(home.contains("if showsTotalRow"), "the hero is there with one account too")
+        XCTAssertTrue(hero.contains("HomeRangePicker(range: $range)"))
+        XCTAssertEqual(home.components(separatedBy: "onOpen: { vm.openWallet() }").count - 1, 2,
+                       "the total's arrow and the chips")
     }
 
     // MARK: Words
@@ -367,7 +375,13 @@ final class HomeSceneTests: XCTestCase {
                     "ladder.short.spending", "ladder.short.debt", "ladder.short.emergency",
                     "ladder.short.investing", "ladder.short.future",
                     "dipo.assistant", "dipo.get_tips", "home.vs_last_month", "home.over_short",
-                    "home.ladder_step", "home.open_wallet", "home.total_balance", "home.this_period"]
+                    "home.ladder_step", "home.open_wallet", "home.total_balance", "home.this_period",
+                    "tab.insight", "tab.goals", "home.greeting_sub",
+                    "home.range_1m", "home.range_3m", "home.range_6m", "home.range_1y",
+                    "home.range_1m_a11y", "home.range_3m_a11y", "home.range_6m_a11y", "home.range_1y_a11y",
+                    "home.vs_3_months", "home.vs_6_months", "home.vs_last_year",
+                    "home.quick_add", "home.quick_scan", "home.quick_analytics", "home.quick_more",
+                    "home.more_search", "home.spending_title", "home.spending_others", "home.spending_a11y"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys { XCTAssertNotEqual(loc(key), key, "\(key) in \(language)") }
