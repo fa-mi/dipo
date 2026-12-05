@@ -344,11 +344,10 @@ enum DiPoIntentSupport {
     }
 
     /// Hidden on Home: every balance at once, or the main card's own. The
-    /// same test Home applies to its "This period" card.
+    /// same test Home applies to its "This period" card. The eye on Home's
+    /// total is there with any number of accounts, so it always counts.
     static func balancesHidden(main: BankCard, cards: [BankCard],
                                defaults: UserDefaults = .standard) -> Bool {
-        let hideAll = defaults.bool(forKey: HomePrefs.hideBalancesKey)
-            && HomeTotalRow.shows(cashAccounts: cards.filter { !$0.isCreditCard }.count)
-        return hideAll || main.isHidden
+        defaults.bool(forKey: HomePrefs.hideBalancesKey) || main.isHidden
     }
 }

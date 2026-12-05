@@ -6,6 +6,10 @@ import XCTest
 /// labels in sentence case. Reads the views' sources, like MinimalListTests,
 /// and names anything that slips back. A fill that marks a choice (the
 /// category filter that is on) is information, not a wash, and is allowed.
+///
+/// ADR-008 (fa-mi/dipo-mcp) lets two cards of ChatGPT's Home keep the
+/// brand's colour behind them: the total's glow and DiPo's card. Fahmi
+/// judges both on TestFlight. They still draw no border and no blur.
 @MainActor
 final class HomeMinimalTests: XCTestCase {
 
@@ -24,7 +28,15 @@ final class HomeMinimalTests: XCTestCase {
         ("PinnedGoalBanner", "DiPo/HomeBanners.swift"),
         ("NegativeBalanceBanner", "DiPo/HomeBanners.swift"),
         ("TxRow", "DiPo/HomeTransactions.swift"),
+        ("DiPoInsightCard", "DiPo/DiPoInsightCard.swift"),
+        ("HomeBalanceHero", "DiPo/HomeDesign.swift"),
+        ("HomeAccountChips", "DiPo/HomeDesign.swift"),
+        ("HomePeriodCard", "DiPo/HomeDesign.swift"),
+        ("HomeLadderCard", "DiPo/HomeDesign.swift"),
     ]
+
+    /// The two cards ADR-008 lets keep a tint of the brand's colour.
+    private let tinted: Set<String> = ["HomeBalanceHero", "DiPoInsightCard"]
 
     /// A struct's source, from its declaration to its closing brace, with
     /// comments stripped.
@@ -54,7 +66,8 @@ final class HomeMinimalTests: XCTestCase {
             for line in try source(of: view.name, in: view.file) {
                 let border = (line.contains(".overlay(") && line.contains(".stroke("))
                     || line.contains("strokeBorder(")
-                let wash = line.contains(".background(") && line.contains(".opacity(")
+                let wash = !tinted.contains(view.name)
+                    && line.contains(".background(") && line.contains(".opacity(")
                 let glow = line.contains(".blur(")
                 if border || wash || glow {
                     found.append("\(view.name): \(line.trimmingCharacters(in: .whitespaces))")

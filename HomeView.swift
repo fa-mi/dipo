@@ -11,7 +11,6 @@ struct HomeView: View {
     @Environment(\.pageColumns) private var pageColumns
     /// A short page (the Duo folded, an iPhone SE): the period card comes up
     /// under the cards, so what is left is seen without scrolling.
-    @Environment(\.pageIsShort) private var pageIsShort
     @State private var wasInBackground = false
     @Query(sort: \SalarySchedule.createdAt) private var salarySchedules: [SalarySchedule]
     @Query(sort: \BankCard.sortOrder) private var queriedCards: [BankCard]
@@ -89,8 +88,6 @@ struct HomeView: View {
     @AppStorage(HomeMissions.emoneyReadKey) private var emoneyReadAt: Double = 0
     /// The streak, today and this week, handed up by DiPo's section.
     @State private var homeDays = HomeDays()
-    /// DiPo on the scene is on screen; off, the 3D figure stops drawing.
-    @State private var dipoOnScreen = true
     /// The e-money card a mission is reading.
     @State private var emoneyTarget: BankCard?
     /// The streak's week and today's missions, opened from the flame.
@@ -117,6 +114,8 @@ struct HomeView: View {
     /// Net worth and its parts, refreshed on save rather than per render (see
     /// `onStoreChange`): each part reads the whole history.
     @State private var worth = NetWorthParts()
+    /// The cash total over the last month, for the hero's line.
+    @State private var balanceTrend: BalanceTrend? = nil
     @State private var monthIncome: Double = 0
     @State private var monthExpense: Double = 0
     @State private var flowPeriodLabel: String = ""
@@ -132,9 +131,6 @@ struct HomeView: View {
     /// The ladder read from the records, for the standing card under the
     /// period card (MoneyRunway.swift). Refreshed on save, like net worth.
     @State private var standing: LadderResult? = nil
-    /// What paying every credit card off today would take, in the preferred
-    /// currency: taken off the cash before counting the days it lasts.
-    @State private var cardBillsNow: Double = 0
     @State private var headerAppeared    = false
     @State private var contentAppeared   = false
     // Memoized Smart-Budget analyses. Each engine iterates ALL transactions
@@ -160,21 +156,31 @@ struct HomeView: View {
                                    debts: activeDebts, installments: installments,
                                    currency: CurrencyManager.shared.preferredCurrency)
         if parts != worth { worth = parts }
+        let trend = BalanceTrend.make(total: parts.balance, flows: cashFlows)
+        if trend != balanceTrend { balanceTrend = trend }
     }
 
-    /// The ladder and the credit cards' bills, for the standing card.
+    /// Every transaction on the cash accounts, in the preferred currency, as
+    /// NetWorth sums them: the total's trend is worked back from these.
+    private var cashFlows: [(date: Date, amount: Double)] {
+        let cm = CurrencyManager.shared
+        let pref = cm.preferredCurrency
+        return vm.cards.filter { !$0.isCreditCard }.flatMap { card in
+            let cur = card.resolvedCurrency
+            return card.transactions.map { t in
+                (date: t.date, amount: cm.convert(t.amount, from: t.currency.isEmpty ? cur : t.currency, to: pref))
+            }
+        }
+    }
+
+    /// The ladder, for the ladder card.
     private func recomputeStanding() {
         let currency = CurrencyManager.shared.preferredCurrency
         let ladder = FinancialLadder.evaluate(.gather(cards: queriedCards, debts: activeDebts,
                                                       holdings: investmentHoldings, goals: activeGoals,
                                                       salaries: salarySchedules, currency: currency,
                                                       installments: installments))
-        let bills = queriedCards.filter(\.isCreditCard).reduce(0.0) {
-            $0 + CurrencyManager.shared.convert($1.bill(installments).bill,
-                                                from: $1.resolvedCurrency, to: currency)
-        }
         if ladder != standing { standing = ladder }
-        if bills != cardBillsNow { cardBillsNow = bills }
     }
 
     // Transactions for the currently selected card only
@@ -534,7 +540,7 @@ struct HomeView: View {
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
                             VStack(spacing: 0) {
-                                dipoSection(.row)
+                                dipoSection
                                 attentionCards
                                 transactionsCard
                             }
@@ -545,29 +551,29 @@ struct HomeView: View {
                         .padding(.bottom, 40)
                         .frame(maxWidth: .infinity)
                     } else {
-                        // The picture first, with the header and DiPo on it;
-                        // then the money, straight away. The streak and
-                        // today's missions open from the flame in the header
-                        // (.mock/home-calm.html): as two cards above the money
-                        // they filled the first screen (build 189).
+                        // ChatGPT's Home (ADR-008, fa-mi/dipo-mcp
+                        // desain/chatgpt): the greeting, the total and the
+                        // accounts, DiPo's card, this period, the ladder, the
+                        // list. The streak and today's missions open from
+                        // the flame.
                         VStack(spacing: 0) {
-                            homeScene
-                            VStack(spacing: 0) {
-                                if !hasCards {
-                                    noCardState
-                                } else {
-                                    attentionCards
-                                    moneyTop
-                                    flowCard
-                                    standingCard
-                                    transactionsCard
-                                }
-                                Spacer(minLength: 120)
+                            homeHeader
+                            if !hasCards {
+                                noCardState
+                                dipoSection
+                            } else {
+                                attentionCards
+                                moneyTop
+                                dipoSection
+                                flowCard
+                                standingCard
+                                transactionsCard
                             }
-                            // Centred AND capped. Without the cap the column simply
-                            // stretched to 626 pt on the Duo's inner display.
-                            .phoneWidthCapped()
+                            Spacer(minLength: 120)
                         }
+                        // Centred AND capped. Without the cap the column simply
+                        // stretched to 626 pt on the Duo's inner display.
+                        .phoneWidthCapped()
                     }
                 }
                 // Pin the column to the scroll view's OWN width. Under iOS 26 a
@@ -711,9 +717,9 @@ struct HomeView: View {
 
     // MARK: Sections
     //
-    // One column on a phone, in this order: the picture with the header and
-    // DiPo on it, what needs attention, the money, this period, how long it
-    // lasts and the ladder, the list. The streak's week and today's missions
+    // One column on a phone, in the order of ChatGPT's Home (ADR-008): the
+    // greeting, what needs attention, the total and the accounts, DiPo's
+    // card, this period, the ladder, the list. The streak's week and today's missions
     // are a sheet from the header's flame; the category filter is a menu on
     // the list; net worth is in Wallet. Two columns where two
     // phone columns fit (the Duo opened and turned): where the money stands
@@ -750,37 +756,19 @@ struct HomeView: View {
             }
     }
 
-    /// The header and DiPo on the picture (HomeScene.swift). The picture
-    /// spans the page; what stands on it keeps to the phone column.
-    private var homeScene: some View {
-        VStack(spacing: 0) {
-            homeHeader
-            dipoSection(.scene)
-        }
-        .padding(.bottom, 14)
-        .phoneWidthCapped()
-        .background(alignment: .bottom) {
-            HomeSceneBackdrop()
-                .padding(.top, -HomeSceneBackdrop.overhang)
-        }
-        .modifier(OnScreenReader { dipoOnScreen = $0 })
-    }
-
-    private func dipoSection(_ style: DiPoHomeSection.Style) -> some View {
-        // DiPo's one line: reminds about unread notifications, a
-        // bill falling due and payday, and opens Ask DiPo when his
-        // face is tapped. The bill is a mission too, but the missions
-        // sit in the flame's sheet now, so DiPo says it on the page.
+    private var dipoSection: some View {
+        // DiPo's card (DiPoInsightCard.swift): a reminder that can't wait
+        // (unread notifications, a bill falling due, payday), else what
+        // Smart Budget noticed or the day's tip, and the way into Ask DiPo.
+        // The bill is a mission too, but the missions sit in the flame's
+        // sheet, so DiPo says it on the page.
         DiPoHomeSection(unread: NotificationManager.shared.unreadCount,
                         bill: dipoBill,
                         daysToPayday: nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) },
                         payDate: nearestSalary.map { SalaryDateEngine.nextPayDate(dayOfMonth: $0.dayOfMonth) },
                         assetCheck: dipoAssetCheck,
                         isRoyal: dipoIsRoyal,
-                        style: style,
-                        moneyLine: dipoMoneyLine,
-                        awake: dipoOnScreen && !showAskDiPo,
-                        figure: pageIsShort ? 108 : 132,
+                        lines: DiPoScript.lines(insights: cachedInsights + cachedAnomalies, isRoyal: dipoIsRoyal),
                         onDays: { homeDays = $0 },
                         onAskDiPo: { askDiPoPrompt = nil; showAskDiPo = true },
                         onAction: { action in
@@ -800,13 +788,11 @@ struct HomeView: View {
                                 showAskDiPo = true
                             }
                         })
-            .padding(.leading, 22)
-            .padding(.trailing, style == .scene ? 10 : 22)
-            // On the scene, a band of sky between the header and DiPo
-            // holds the moon (or the sun).
-            .padding(.top, style == .scene ? 30 : (hasCards ? 14 : 12))
-            .opacity(headerAppeared ? 1 : 0)
-            .animation(AppMotion.appear, value: headerAppeared)
+            .padding(.horizontal, 22)
+            .padding(.top, hasCards ? 12 : 16)
+            .opacity(contentAppeared ? 1 : 0)
+            .offset(y: contentAppeared ? 0 : 18)
+            .animation(AppMotion.appear, value: contentAppeared)
     }
 
     /// An e-money card the phone can read, if the wallet has one.
@@ -832,18 +818,6 @@ struct HomeView: View {
             case .emoney: emoneyTarget = emoneyCard
             }
         }
-    }
-
-    /// What DiPo says on the scene when he has nothing to remind: the money
-    /// and whether it lasts until payday. Nothing while any balance is hidden.
-    private var dipoMoneyLine: String? {
-        guard hasCards, !hideBalances, !vm.cards.contains(where: { $0.isHidden }) else { return nil }
-        let currency = CurrencyManager.shared.preferredCurrency
-        let reading = standing.flatMap { MoneyRunway.read(cash: $0.inputs.cash, cardBills: cardBillsNow,
-                                                          monthlySpending: $0.inputs.monthlyConsumption) }
-        let toPayday = nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }
-        return HomeMoneyLine.text(total: CurrencyManager.shared.formatted(worth.balance, currency: currency),
-                                  payday: reading.flatMap { MoneyRunway.payday($0, daysToPayday: toPayday) })
     }
 
     private var noCardState: some View {
@@ -895,18 +869,18 @@ struct HomeView: View {
         // What came in and what went out this pay cycle. The
         // total above says where the money stands; this says
         // which direction it has been moving to get there.
-        MonthFlowCard(income: monthIncome,
-                      expense: monthExpense,
-                      putAway: flowPutAway,
-                      extra: flowExtra,
-                      currency: selectedCard?.resolvedCurrency
-                                ?? CurrencyManager.shared.preferredCurrency,
-                      periodLabel: flowPeriodLabel,
-                      cycleDay: flowCycleDay,
-                      isHidden: hideAll || (selectedCard?.isHidden ?? false),
-                      note: flowNote,
-                      noteTone: flowNoteTone,
-                      onDetails: flowDetails)
+        HomePeriodCard(income: monthIncome,
+                       expense: monthExpense,
+                       putAway: flowPutAway,
+                       extra: flowExtra,
+                       currency: selectedCard?.resolvedCurrency
+                                 ?? CurrencyManager.shared.preferredCurrency,
+                       periodLabel: flowPeriodLabel,
+                       cycleDay: flowCycleDay,
+                       isHidden: hideAll || (selectedCard?.isHidden ?? false),
+                       note: flowNote,
+                       noteTone: flowNoteTone,
+                       onDetails: flowDetails)
             .padding(.horizontal, 22)
             .padding(.top, 14)
             .opacity(contentAppeared ? 1 : 0)
@@ -914,20 +888,12 @@ struct HomeView: View {
             .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    /// How long the money lasts at the usual spending, and the step on the
-    /// ladder; opens the ladder (MoneyRunway.swift).
+    /// The step on the ladder, as five dots; opens the ladder, where how
+    /// long the money lasts is read too (MoneyRunway.swift).
     @ViewBuilder
     private var standingCard: some View {
         if let ladder = standing {
-            let reading = MoneyRunway.read(cash: ladder.inputs.cash, cardBills: cardBillsNow,
-                                           monthlySpending: ladder.inputs.monthlyConsumption)
-            let toPayday = nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }
-            HomeStandingCard(runway: reading,
-                             payday: reading.flatMap { MoneyRunway.payday($0, daysToPayday: toPayday) },
-                             ladder: ladder,
-                             currency: CurrencyManager.shared.preferredCurrency,
-                             hidden: hideAll,
-                             onOpen: { vm.open(PlanRoute.ladder) })
+            HomeLadderCard(ladder: ladder, onOpen: { vm.open(PlanRoute.ladder) })
                 .padding(.horizontal, 22)
                 .padding(.top, 12)
                 .opacity(contentAppeared ? 1 : 0)
@@ -959,37 +925,30 @@ struct HomeView: View {
         .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    /// The total of every cash account in one short row, then the cards to
-    /// swipe through. Choosing a card points the period card and the list
-    /// below at it. Its own property so the body stays within what the type
-    /// checker takes in.
+    /// The cash total with its month's line, then every account as a chip.
+    /// Choosing a chip points the period card and the list below at that
+    /// account, as swiping the card faces did. Its own property so the body
+    /// stays within what the type checker takes in.
     @ViewBuilder
     private var moneyTop: some View {
-        if showsTotalRow {
-            HomeTotalRow(total: worth.balance,
-                         currency: CurrencyManager.shared.preferredCurrency,
-                         accounts: cashAccountCount,
-                         payday: HomeTotalRow.paydayText(days: nearestSalary.map {
-                             SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }),
-                         hidden: $hideBalances)
-                .padding(.horizontal, 22)
-                .padding(.top, 18)
-                .opacity(headerAppeared ? 1 : 0)
-                .animation(AppMotion.appear, value: headerAppeared)
-        }
+        HomeBalanceHero(total: worth.balance,
+                        currency: CurrencyManager.shared.preferredCurrency,
+                        trend: balanceTrend,
+                        hidden: $hideBalances,
+                        onOpen: { vm.selectTab(.cards) })
+            .padding(.horizontal, 22)
+            .padding(.top, 16)
+            .opacity(headerAppeared ? 1 : 0)
+            .animation(AppMotion.appear, value: headerAppeared)
 
-        CardCarousel(vm: vm, hideAll: hideAll, onShowAll: { hideBalances = false })
-            .padding(.top, showsTotalRow ? 12 : 18)
+        HomeAccountChips(vm: vm, hideAll: hideAll, onAdd: { showAddCard = true })
+            .padding(.top, 12)
             .opacity(contentAppeared ? 1 : 0)
-            .scaleEffect(contentAppeared ? 1 : 0.94)
             .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    private var cashAccountCount: Int { vm.cards.filter { !$0.isCreditCard }.count }
-    private var showsTotalRow: Bool { HomeTotalRow.shows(cashAccounts: cashAccountCount) }
-    /// The eye lives on the total row; without the row there is no eye to
-    /// undo it with, so it does not apply.
-    private var hideAll: Bool { hideBalances && showsTotalRow }
+    /// The eye on the total hides every figure on Home.
+    private var hideAll: Bool { hideBalances }
 
     /// Royal can chat with DiPo; Free hears his top insight.
     private var dipoIsRoyal: Bool { premiumMgr.canAccess(.aiAdvisor) }

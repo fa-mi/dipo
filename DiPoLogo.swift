@@ -82,22 +82,24 @@ struct DiPoLogoMark: View {
 struct TabLogoButton: View {
     let action: () -> Void
     var isEnabled: Bool = true
+    /// Gold with a dark plus for Royal (ADR-008); Free keeps its green.
+    @Environment(\.brandTint) private var brand
 
     var body: some View {
         Button(action: action) {
             ZStack {
                 RoundedRectangle(cornerRadius: AppRadius.lg)
-                    .fill(AppTheme.accentFill)
+                    .fill(brand.isRoyal ? brand.mark : AppTheme.accentFill)
                     .frame(width: 58, height: 58)
                     .shadow(
-                        color: AppTheme.accent.opacity(0.5),
+                        color: brand.mark.opacity(0.5),
                         radius: 10,
                         y: 4
                     )
 
                 Image(systemName: "plus")
                     .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(brand.isRoyal ? brand.onMark : .white)
                     .opacity(isEnabled ? 1 : 0.5)
             }
             .frame(maxWidth: .infinity)

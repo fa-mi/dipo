@@ -44,51 +44,54 @@ struct HomeTotalRow: View {
         (total < 0 ? "-" : "") + CurrencyManager.shared.formatted(Swift.abs(total), currency: currency)
     }
 
+    /// ADR-003: the total is Home's hero, a card of its own over the cards
+    /// to swipe through. A plain card like the rest of Home: no glow behind
+    /// the figure (HomeMinimalTests).
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    // In sentence case, like every other label: spaced-out
-                    // capitals were harder to read and shouted the one word
-                    // above the money.
-                    Text(String(format: loc("home.total_accounts"), accounts))
-                        .font(.system(.caption, weight: .medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                    Button {
-                        HapticManager.shared.tap()
-                        withAnimation(.easeOut(duration: 0.2)) { hidden.toggle() }
-                    } label: {
-                        Image(systemName: hidden ? "eye.slash" : "eye")
-                            .font(.system(.caption2, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .frame(width: 26, height: 20)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .accessibilityLabel(loc(hidden ? "home.show_all" : "home.hide_all"))
-                }
-                Text(hidden ? "••••••" : amountText)
-                    .font(.system(.title2, weight: .bold).monospacedDigit())
-                    .foregroundStyle(total < 0 && !hidden ? AppTheme.red : AppTheme.textPrimary)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                // In sentence case, like every other label: spaced-out
+                // capitals were harder to read and shouted the one word
+                // above the money.
+                Text(String(format: loc("home.total_accounts"), accounts))
+                    .font(.system(.footnote, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.45), value: total)
-                    .accessibilityLabel(loc("home.total_balance"))
-                    // Hidden means not read out either.
-                    .accessibilityValue(hidden ? "" : amountText)
+                Button {
+                    HapticManager.shared.tap()
+                    withAnimation(.easeOut(duration: 0.2)) { hidden.toggle() }
+                } label: {
+                    Image(systemName: hidden ? "eye.slash" : "eye")
+                        .font(.system(.footnote, weight: .semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .frame(width: 44, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(ScaleButtonStyle())
+                .accessibilityLabel(loc(hidden ? "home.show_all" : "home.hide_all"))
             }
-            Spacer(minLength: 8)
+            Text(hidden ? "••••••" : amountText)
+                .font(.system(.largeTitle, weight: .bold).monospacedDigit())
+                .foregroundStyle(total < 0 && !hidden ? AppTheme.red : AppTheme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+                .animation(.easeOut(duration: 0.45), value: total)
+                .accessibilityLabel(loc("home.total_balance"))
+                // Hidden means not read out either.
+                .accessibilityValue(hidden ? "" : amountText)
             if let payday {
                 Text(payday)
                     .font(.system(.caption, weight: .medium))
                     .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(1)
                     .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(AppTheme.cardDark, in: Capsule())
-                    .padding(.bottom, 2)
+                    .background(AppTheme.cardMid, in: Capsule())
+                    .padding(.top, 6)
             }
         }
+        .padding(.leading, 18).padding(.trailing, 12).padding(.top, 10).padding(.bottom, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
     }
 }

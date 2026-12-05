@@ -47,6 +47,8 @@ struct MainTabView: View {
 
     /// Observed so the gate reacts the moment a main card is chosen or cleared.
     @State private var sb = SmartBudgetManager.shared
+    /// Observed so the brand's colour turns gold the moment Royal starts.
+    @State private var premium = PremiumManager.shared
 
     /// The gate is derived, never stored. A `@State` flag would go stale the
     /// instant a card is deleted from another screen, and the failure mode of a
@@ -307,6 +309,9 @@ struct MainTabView: View {
 
     var body: some View {
         core
+        // Green for Free, gold for Royal, read by Home and the tab bar
+        // (BrandTint, DiPo/HomeDesign.swift; ADR-008).
+        .environment(\.brandTint, BrandTint(isRoyal: premium.plan == .royal))
         .sheet(isPresented: $showAddSheet) {
             AddTransactionSheet(vm: vm)
                 .presentationDetents([.large])
@@ -524,19 +529,20 @@ private struct TabItemLabel: View {
     let tab: AppTab
     let isActive: Bool
     var namespace: Namespace.ID
+    @Environment(\.brandTint) private var brand
 
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
                 if isActive {
                     RoundedRectangle(cornerRadius: AppRadius.sm)
-                        .fill(AppTheme.accent.opacity(0.15))
+                        .fill(brand.mark.opacity(0.15))
                         .frame(width: 44, height: 36)
                         .matchedGeometryEffect(id: "tab_bg", in: namespace)
                 }
                 Image(systemName: tab.icon)
                     .font(.system(size: 20, weight: isActive ? .semibold : .regular))
-                    .foregroundStyle(isActive ? AppTheme.accent : AppTheme.textSecondary)
+                    .foregroundStyle(isActive ? brand.mark : AppTheme.textSecondary)
                     // A single bounce marks the tab you just picked.
                     .symbolEffect(.bounce, options: .nonRepeating, value: isActive)
                     .scaleEffect(isActive ? 1.05 : 1)
@@ -544,7 +550,8 @@ private struct TabItemLabel: View {
             }
             Text(tab.label)
                 .font(.system(size: 10, weight: isActive ? .semibold : .regular))
-                .foregroundStyle(isActive ? AppTheme.accent : AppTheme.textSecondary)
+                // Royal's gold label takes the darker text gold in light mode.
+                .foregroundStyle(isActive ? (brand.isRoyal ? brand.ink : AppTheme.accent) : AppTheme.textSecondary)
         }
     }
 }
