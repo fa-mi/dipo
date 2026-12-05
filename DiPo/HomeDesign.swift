@@ -396,28 +396,45 @@ struct HomeBalanceHero: View {
 
 // MARK: The accounts
 
-/// An account's small logo. A picture named `bank-<issuer>` (or
-/// `bank-<wallet>` for an e-wallet) in the asset catalogue is used when there
-/// is one; until then, the account's first letter on its own colours.
+/// An account's small logo: the bank's logo, or the e-wallet's or digital
+/// bank's app icon, from the asset catalogue as `bank-<key>`. An account with
+/// no picture (no issuer picked, "Other") shows its first letter on its own
+/// colours.
 struct BankTile: View {
     let card: BankCard
     let name: String
     var size: CGFloat = 20
 
-    private var assetName: String {
-        let key = card.isDigitalWallet ? card.walletProvider : card.issuerID
-        return "bank-" + key.lowercased().replacingOccurrences(of: " ", with: "")
+    /// The picture's key: the issuer's id for a bank, the wallet for an
+    /// e-wallet. blu and Neo are listed as both and share one picture.
+    static func logoKey(isWallet: Bool, wallet: String, issuer: String) -> String? {
+        guard isWallet else { return issuer.isEmpty ? nil : issuer }
+        switch WalletProvider(rawValue: wallet) {
+        case .blu: return "blu"
+        case .neobank: return "neo"
+        case .other, nil: return nil
+        case let provider?: return provider.rawValue.lowercased()
+        }
+    }
+
+    private var logo: UIImage? {
+        Self.logoKey(isWallet: card.isDigitalWallet, wallet: card.walletProvider, issuer: card.issuerID)
+            .flatMap { UIImage(named: "bank-" + $0) }
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
         Group {
-            if let logo = UIImage(named: assetName) {
-                Image(uiImage: logo).resizable().scaledToFit()
+            if let logo {
+                Image(uiImage: logo)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .clipShape(shape)
             } else {
                 ZStack {
-                    RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(hex: card.gradientStart), Color(hex: card.gradientEnd)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                    shape.fill(LinearGradient(colors: [Color(hex: card.gradientStart), Color(hex: card.gradientEnd)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                     Text(verbatim: String(name.prefix(1)).uppercased())
                         .font(.system(size: size * 0.55, weight: .heavy))
                         .foregroundStyle(.white)
