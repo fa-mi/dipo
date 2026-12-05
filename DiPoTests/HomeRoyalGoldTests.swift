@@ -59,12 +59,12 @@ final class HomeRoyalGoldTests: XCTestCase {
 
     // MARK: The tabs
 
-    /// Four tabs as drawn: Home, Insight, Goals, Profile. The + and Wallet
-    /// left the bar.
+    /// Four tabs. The + and Wallet left the bar. English keeps Stats and
+    /// Plan (ADR-015); Indonesian names them as the picture does (ADR-014).
     func testTheBarHasFourTabs() {
         XCTAssertEqual(AppTab.allCases, [.home, .stats, .plan, .profile])
         LanguageManager.shared.withLanguage(.english) {
-            XCTAssertEqual(AppTab.allCases.map(\.label), ["Home", "Insight", "Goals", "Profile"])
+            XCTAssertEqual(AppTab.allCases.map(\.label), ["Home", "Stats", "Plan", "Profile"])
         }
         LanguageManager.shared.withLanguage(.indonesian) {
             XCTAssertEqual(AppTab.allCases.map(\.label), ["Beranda", "Wawasan", "Tujuan", "Profil"])

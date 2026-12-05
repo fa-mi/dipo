@@ -88,7 +88,7 @@ struct DiPoInsightCard: View {
                             if let detail = current.detail {
                                 // The whole of it is in Ask DiPo.
                                 Text(detail)
-                                    .font(.system(.footnote))
+                                    .font(.system(.subheadline))
                                     .foregroundStyle(AppTheme.textSecondary)
                                     .lineLimit(2)
                             }

@@ -2600,8 +2600,10 @@ final class LanguageManager {
         "home.ladder_step": "Step %d of %d",
         "home.open_wallet": "Open Wallet",
         // The Royal gold Home (ADR-014)
-        "tab.insight": "Insight",
-        "tab.goals": "Goals",
+        // The bar's names for Statistics and Plan. English keeps Stats and
+        // Plan (Fahmi, ADR-015); Indonesian follows the picture (ADR-014).
+        "tab.bar_stats": "Stats",
+        "tab.bar_plan": "Plan",
         "home.greeting_sub": "Let's take a look at your finances today.",
         "home.range_1m": "1M",
         "home.range_3m": "3M",
@@ -5990,8 +5992,8 @@ final class LanguageManager {
         "home.ladder_step": "Langkah %d dari %d",
         "home.open_wallet": "Buka Dompet",
         // Beranda Royal emas (ADR-014)
-        "tab.insight": "Wawasan",
-        "tab.goals": "Tujuan",
+        "tab.bar_stats": "Wawasan",
+        "tab.bar_plan": "Tujuan",
         "home.greeting_sub": "Yuk, lihat keuanganmu hari ini.",
         "home.range_1m": "1B",
         "home.range_3m": "3B",

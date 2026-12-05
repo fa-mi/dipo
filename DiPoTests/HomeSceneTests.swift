@@ -376,7 +376,7 @@ final class HomeSceneTests: XCTestCase {
                     "ladder.short.investing", "ladder.short.future",
                     "dipo.assistant", "dipo.get_tips", "home.vs_last_month", "home.over_short",
                     "home.ladder_step", "home.open_wallet", "home.total_balance", "home.this_period",
-                    "tab.insight", "tab.goals", "home.greeting_sub",
+                    "tab.bar_stats", "tab.bar_plan", "home.greeting_sub",
                     "home.range_1m", "home.range_3m", "home.range_6m", "home.range_1y",
                     "home.range_1m_a11y", "home.range_3m_a11y", "home.range_6m_a11y", "home.range_1y_a11y",
                     "home.vs_3_months", "home.vs_6_months", "home.vs_last_year",

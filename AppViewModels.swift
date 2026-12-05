@@ -161,7 +161,8 @@ enum StatTab: String, CaseIterable {
 // MARK: - App Tab
 
 /// The four tabs of ChatGPT's Royal gold Home (ADR-014, fa-mi/dipo-mcp):
-/// Home, Insight (Statistics), Goals (Plan) and Profile. Adding a
+/// Home, Statistics, Plan and Profile. English names them Stats and Plan
+/// (ADR-015), Indonesian Wawasan and Tujuan as drawn. Adding a
 /// transaction moved to Home's quick actions, and Wallet opens from the
 /// account chips and the total on Home.
 enum AppTab: Int, CaseIterable {
@@ -190,8 +191,8 @@ enum AppTab: Int, CaseIterable {
     var label: String {
         switch self {
         case .home:    return loc("tab.home")
-        case .stats:   return loc("tab.insight")
-        case .plan:    return loc("tab.goals")
+        case .stats:   return loc("tab.bar_stats")
+        case .plan:    return loc("tab.bar_plan")
         case .profile: return loc("tab.profile")
         }
     }
