@@ -208,7 +208,7 @@ struct HomeQuickActions: View {
                     .frame(height: 24)
                     .accessibilityHidden(true)
                 Text(label)
-                    .font(.system(.footnote))
+                    .font(.system(.subheadline))
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -383,7 +383,7 @@ struct HomeSpendingCard: View {
                         Text(loc("home.see_all"))
                         Image(systemName: "arrow.right").accessibilityHidden(true)
                     }
-                    .font(.system(.footnote))
+                    .font(.system(.subheadline))
                     .foregroundStyle(AppTheme.textPrimary)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -393,19 +393,19 @@ struct HomeSpendingCard: View {
             HStack(alignment: .center, spacing: 28) {
                 SpendingRing(slices: slices, lineWidth: ring * 0.19)
                     .frame(width: ring, height: ring)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     ForEach(slices) { slice in
                         HStack(spacing: 10) {
                             Circle().fill(slice.color).frame(width: 9, height: 9)
                                 .accessibilityHidden(true)
                             Text(slice.name)
-                                .font(.system(.footnote))
+                                .font(.system(.subheadline))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                             Spacer(minLength: 8)
                             Text(verbatim: "\(slice.percent)%")
-                                .font(.system(.footnote, weight: .semibold).monospacedDigit())
+                                .font(.system(.subheadline, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(AppTheme.textPrimary)
                         }
                         .accessibilityElement(children: .ignore)

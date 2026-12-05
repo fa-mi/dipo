@@ -13,8 +13,9 @@ import SwiftUI
 //   7. your spending;
 //   8. this period, the ladder and the latest transactions, below where
 //      the picture stops.
-// Sizes are measured from the picture at 393 pt and set in Dynamic Type
-// styles, and Fahmi judges the result on TestFlight.
+// Places and sizes are measured from the picture at 393 pt. The type is
+// larger than drawn (ADR-015): what is read at 15 pt (subheadline) or
+// more, small labels at 13 (footnote), in Dynamic Type styles.
 //
 // Royal wears gold from one place, `BrandTint`, so no view checks the plan.
 
@@ -316,7 +317,7 @@ private struct TrendBubble: View {
 
     var body: some View {
         Text(verbatim: text)
-            .font(.system(.caption, weight: .semibold).monospacedDigit())
+            .font(.system(.footnote, weight: .semibold).monospacedDigit())
             .foregroundStyle(AppTheme.textPrimary)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -451,9 +452,9 @@ struct HomeBalanceHero: View {
                 .font(.system(.caption))
                 .accessibilityHidden(true)
             Text(verbatim: "\(up ? "+" : "−")\(pct)%")
-                .font(.system(.footnote, weight: .semibold).monospacedDigit())
+                .font(.system(.subheadline, weight: .semibold).monospacedDigit())
             Text(range.comparedWith)
-                .font(.system(.footnote))
+                .font(.system(.subheadline))
                 .foregroundStyle(AppTheme.textPrimary)
         }
         .foregroundStyle(up ? AppTheme.accentText : AppTheme.red)

@@ -73,7 +73,7 @@ struct HomeHeader: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Text(loc("home.greeting_sub"))
-                        .font(.system(.footnote))
+                        .font(.system(.subheadline))
                         .foregroundStyle(AppTheme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 4)
