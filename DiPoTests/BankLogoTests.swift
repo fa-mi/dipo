@@ -7,22 +7,9 @@ import XCTest
 @MainActor
 final class BankLogoTests: XCTestCase {
 
-    /// No usable picture was found yet for these: their app icons show the
-    /// app's own brand (JakOne, JConnect), not the bank. Their tile keeps the letter on the
-    /// card's colours until a logo is added; then the id leaves this list.
-    static let stillOnTheLetter: Set<String> = ["dki", "jatim"]
-
     func testEveryBankHasItsLogo() {
-        for issuer in BankIssuer.all where !Self.stillOnTheLetter.contains(issuer.id) {
+        for issuer in BankIssuer.all {
             XCTAssertNotNil(UIImage(named: "bank-" + issuer.id), issuer.id)
-        }
-    }
-
-    func testTheListOfBanksOnTheLetterIsCurrent() {
-        let ids = Set(BankIssuer.all.map(\.id))
-        for id in Self.stillOnTheLetter {
-            XCTAssertTrue(ids.contains(id), "\(id) is not a bank DiPo lists")
-            XCTAssertNil(UIImage(named: "bank-" + id), "\(id) has a logo now: take it off the list")
         }
     }
 
@@ -35,8 +22,7 @@ final class BankLogoTests: XCTestCase {
 
     /// Square, and sharp at the chip's size on a 3x screen.
     func testTheLogosAreSquareAndSharp() throws {
-        let keys = BankIssuer.all.map(\.id).filter { !Self.stillOnTheLetter.contains($0) }
-            + ["gopay", "ovo", "dana", "linkaja", "paypal"]
+        let keys = BankIssuer.all.map(\.id) + ["gopay", "ovo", "dana", "linkaja", "paypal"]
         for key in keys {
             let logo = try XCTUnwrap(UIImage(named: "bank-" + key), key)
             XCTAssertEqual(logo.size.width, logo.size.height, key)
