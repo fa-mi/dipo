@@ -114,6 +114,8 @@ struct HomeView: View {
     /// Net worth and its parts, refreshed on save rather than per render (see
     /// `onStoreChange`): each part reads the whole history.
     @State private var worth = NetWorthParts()
+    /// The cash total over the last month, for the hero's line.
+    @State private var balanceTrend: BalanceTrend? = nil
     @State private var monthIncome: Double = 0
     @State private var monthExpense: Double = 0
     @State private var flowPeriodLabel: String = ""
@@ -129,9 +131,6 @@ struct HomeView: View {
     /// The ladder read from the records, for the standing card under the
     /// period card (MoneyRunway.swift). Refreshed on save, like net worth.
     @State private var standing: LadderResult? = nil
-    /// What paying every credit card off today would take, in the preferred
-    /// currency: taken off the cash before counting the days it lasts.
-    @State private var cardBillsNow: Double = 0
     @State private var headerAppeared    = false
     @State private var contentAppeared   = false
     // Memoized Smart-Budget analyses. Each engine iterates ALL transactions
@@ -157,21 +156,31 @@ struct HomeView: View {
                                    debts: activeDebts, installments: installments,
                                    currency: CurrencyManager.shared.preferredCurrency)
         if parts != worth { worth = parts }
+        let trend = BalanceTrend.make(total: parts.balance, flows: cashFlows)
+        if trend != balanceTrend { balanceTrend = trend }
     }
 
-    /// The ladder and the credit cards' bills, for the standing card.
+    /// Every transaction on the cash accounts, in the preferred currency, as
+    /// NetWorth sums them: the total's trend is worked back from these.
+    private var cashFlows: [(date: Date, amount: Double)] {
+        let cm = CurrencyManager.shared
+        let pref = cm.preferredCurrency
+        return vm.cards.filter { !$0.isCreditCard }.flatMap { card in
+            let cur = card.resolvedCurrency
+            return card.transactions.map { t in
+                (date: t.date, amount: cm.convert(t.amount, from: t.currency.isEmpty ? cur : t.currency, to: pref))
+            }
+        }
+    }
+
+    /// The ladder, for the ladder card.
     private func recomputeStanding() {
         let currency = CurrencyManager.shared.preferredCurrency
         let ladder = FinancialLadder.evaluate(.gather(cards: queriedCards, debts: activeDebts,
                                                       holdings: investmentHoldings, goals: activeGoals,
                                                       salaries: salarySchedules, currency: currency,
                                                       installments: installments))
-        let bills = queriedCards.filter(\.isCreditCard).reduce(0.0) {
-            $0 + CurrencyManager.shared.convert($1.bill(installments).bill,
-                                                from: $1.resolvedCurrency, to: currency)
-        }
         if ladder != standing { standing = ladder }
-        if bills != cardBillsNow { cardBillsNow = bills }
     }
 
     // Transactions for the currently selected card only
@@ -542,10 +551,11 @@ struct HomeView: View {
                         .padding(.bottom, 40)
                         .frame(maxWidth: .infinity)
                     } else {
-                        // ADR-003 (fa-mi/dipo-mcp): the greeting, then the
-                        // money straight away; DiPo is a card after the
-                        // period, with no picture and no figure. The streak
-                        // and today's missions open from the flame.
+                        // ChatGPT's Home (ADR-008, fa-mi/dipo-mcp
+                        // desain/chatgpt): the greeting, the total and the
+                        // accounts, DiPo's card, this period, the ladder, the
+                        // list. The streak and today's missions open from
+                        // the flame.
                         VStack(spacing: 0) {
                             homeHeader
                             if !hasCards {
@@ -554,8 +564,8 @@ struct HomeView: View {
                             } else {
                                 attentionCards
                                 moneyTop
-                                flowCard
                                 dipoSection
+                                flowCard
                                 standingCard
                                 transactionsCard
                             }
@@ -707,9 +717,9 @@ struct HomeView: View {
 
     // MARK: Sections
     //
-    // One column on a phone, in this order (ADR-003): the greeting, what needs
-    // attention, the money, this period, DiPo, how long it lasts and the
-    // ladder, the list. The streak's week and today's missions
+    // One column on a phone, in the order of ChatGPT's Home (ADR-008): the
+    // greeting, what needs attention, the total and the accounts, DiPo's
+    // card, this period, the ladder, the list. The streak's week and today's missions
     // are a sheet from the header's flame; the category filter is a menu on
     // the list; net worth is in Wallet. Two columns where two
     // phone columns fit (the Duo opened and turned): where the money stands
@@ -859,18 +869,18 @@ struct HomeView: View {
         // What came in and what went out this pay cycle. The
         // total above says where the money stands; this says
         // which direction it has been moving to get there.
-        MonthFlowCard(income: monthIncome,
-                      expense: monthExpense,
-                      putAway: flowPutAway,
-                      extra: flowExtra,
-                      currency: selectedCard?.resolvedCurrency
-                                ?? CurrencyManager.shared.preferredCurrency,
-                      periodLabel: flowPeriodLabel,
-                      cycleDay: flowCycleDay,
-                      isHidden: hideAll || (selectedCard?.isHidden ?? false),
-                      note: flowNote,
-                      noteTone: flowNoteTone,
-                      onDetails: flowDetails)
+        HomePeriodCard(income: monthIncome,
+                       expense: monthExpense,
+                       putAway: flowPutAway,
+                       extra: flowExtra,
+                       currency: selectedCard?.resolvedCurrency
+                                 ?? CurrencyManager.shared.preferredCurrency,
+                       periodLabel: flowPeriodLabel,
+                       cycleDay: flowCycleDay,
+                       isHidden: hideAll || (selectedCard?.isHidden ?? false),
+                       note: flowNote,
+                       noteTone: flowNoteTone,
+                       onDetails: flowDetails)
             .padding(.horizontal, 22)
             .padding(.top, 14)
             .opacity(contentAppeared ? 1 : 0)
@@ -878,20 +888,12 @@ struct HomeView: View {
             .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    /// How long the money lasts at the usual spending, and the step on the
-    /// ladder; opens the ladder (MoneyRunway.swift).
+    /// The step on the ladder, as five dots; opens the ladder, where how
+    /// long the money lasts is read too (MoneyRunway.swift).
     @ViewBuilder
     private var standingCard: some View {
         if let ladder = standing {
-            let reading = MoneyRunway.read(cash: ladder.inputs.cash, cardBills: cardBillsNow,
-                                           monthlySpending: ladder.inputs.monthlyConsumption)
-            let toPayday = nearestSalary.map { SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }
-            HomeStandingCard(runway: reading,
-                             payday: reading.flatMap { MoneyRunway.payday($0, daysToPayday: toPayday) },
-                             ladder: ladder,
-                             currency: CurrencyManager.shared.preferredCurrency,
-                             hidden: hideAll,
-                             onOpen: { vm.open(PlanRoute.ladder) })
+            HomeLadderCard(ladder: ladder, onOpen: { vm.open(PlanRoute.ladder) })
                 .padding(.horizontal, 22)
                 .padding(.top, 12)
                 .opacity(contentAppeared ? 1 : 0)
@@ -923,37 +925,30 @@ struct HomeView: View {
         .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    /// The total of every cash account in one short row, then the cards to
-    /// swipe through. Choosing a card points the period card and the list
-    /// below at it. Its own property so the body stays within what the type
-    /// checker takes in.
+    /// The cash total with its month's line, then every account as a chip.
+    /// Choosing a chip points the period card and the list below at that
+    /// account, as swiping the card faces did. Its own property so the body
+    /// stays within what the type checker takes in.
     @ViewBuilder
     private var moneyTop: some View {
-        if showsTotalRow {
-            HomeTotalRow(total: worth.balance,
-                         currency: CurrencyManager.shared.preferredCurrency,
-                         accounts: cashAccountCount,
-                         payday: HomeTotalRow.paydayText(days: nearestSalary.map {
-                             SalaryDateEngine.daysUntilPay(dayOfMonth: $0.dayOfMonth) }),
-                         hidden: $hideBalances)
-                .padding(.horizontal, 22)
-                .padding(.top, 14)
-                .opacity(headerAppeared ? 1 : 0)
-                .animation(AppMotion.appear, value: headerAppeared)
-        }
+        HomeBalanceHero(total: worth.balance,
+                        currency: CurrencyManager.shared.preferredCurrency,
+                        trend: balanceTrend,
+                        hidden: $hideBalances,
+                        onOpen: { vm.selectTab(.cards) })
+            .padding(.horizontal, 22)
+            .padding(.top, 16)
+            .opacity(headerAppeared ? 1 : 0)
+            .animation(AppMotion.appear, value: headerAppeared)
 
-        CardCarousel(vm: vm, hideAll: hideAll, onShowAll: { hideBalances = false })
-            .padding(.top, showsTotalRow ? 12 : 18)
+        HomeAccountChips(vm: vm, hideAll: hideAll, onAdd: { showAddCard = true })
+            .padding(.top, 12)
             .opacity(contentAppeared ? 1 : 0)
-            .scaleEffect(contentAppeared ? 1 : 0.94)
             .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    private var cashAccountCount: Int { vm.cards.filter { !$0.isCreditCard }.count }
-    private var showsTotalRow: Bool { HomeTotalRow.shows(cashAccounts: cashAccountCount) }
-    /// The eye lives on the total row; without the row there is no eye to
-    /// undo it with, so it does not apply.
-    private var hideAll: Bool { hideBalances && showsTotalRow }
+    /// The eye on the total hides every figure on Home.
+    private var hideAll: Bool { hideBalances }
 
     /// Royal can chat with DiPo; Free hears his top insight.
     private var dipoIsRoyal: Bool { premiumMgr.canAccess(.aiAdvisor) }

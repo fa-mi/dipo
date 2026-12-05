@@ -17,18 +17,7 @@ struct HomeHeader: View {
     var onStreak: () -> Void = {}
     private var notifMgr: NotificationManager { NotificationManager.shared }
 
-    /// Decoded once and held — not re-decoded on every body pass.
-    ///
-    /// This was a computed property that pulled the JPEG out of UserDefaults and
-    /// ran `UIImage(data:)` *every* time Home re-rendered: every transaction
-    /// added, every card swipe, every filter tap. The avatar changes roughly
-    /// never, so that work was pure cost on the one screen that must stay smooth.
-    @State private var avatar: UIImage? = nil
     @State private var name: String = ""
-    /// Observed so the ring changes the moment the plan does.
-    @State private var premium = PremiumManager.shared
-
-    private var isRoyal: Bool { premium.plan == .royal }
 
     /// "Good morning" to "Good night", by the hour.
     private var greeting: String {
@@ -40,161 +29,106 @@ struct HomeHeader: View {
         }
     }
 
-    /// Royal shows as the crown at the photo's edge, and nothing more: the
-    /// ring that ran round the photo as well said the same thing twice. Free
-    /// has nothing there, so the difference is a badge, not a demotion. The
-    /// page's colour round the crown cuts it out of the photo.
-    private var avatarRing: some View {
-        ZStack(alignment: .bottomTrailing) {
-            Color.clear
-            if isRoyal {
-                Image(systemName: "crown.fill")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 18, height: 18)
-                    .background(PremiumPlan.royal.color, in: Circle())
-                    .padding(2)
-                    .background(AppTheme.bg, in: Circle())
-                    .offset(x: 5, y: 5)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(width: 54, height: 54)
-    }
-
     var body: some View {
-        HStack(spacing: 12) {
-            // Face and name are ONE control, not a decoration beside a label.
-            // The name earns its line back by being the title of a button that
-            // opens the place where you change the name.
-            Button {
-                HapticManager.shared.tap()
-                vm.openProfile()
-            } label: {
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(AppTheme.cardDark)
-                            .frame(width: 45, height: 45)
-                        if let avatar {
-                            Image(uiImage: avatar)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 45, height: 45)
-                                .clipShape(Circle())
-                        } else {
-                            // Without a photo, the header wears DiPo's face:
-                            // the face itself, not the whole picture shrunk
-                            // to a smudge.
-                            DiPoFace(size: 45)
-                        }
-                        avatarRing
-                    }
-                    .frame(width: 54, height: 54)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        // Ink, softened: grey went muddy on Home's sky.
-                        Text(greeting + ",")
-                            .font(.system(.footnote))
-                            .foregroundStyle(AppTheme.textPrimary.opacity(0.75))
-                        HStack(spacing: 4) {
-                            Text(name)
-                                .font(.system(.title3, weight: .bold))
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.right")
-                                .font(.system(.caption2, weight: .semibold)).imageScale(.small)
-                                .foregroundStyle(AppTheme.textSecondary)
-                        }
-                    }
-                }
-            }
-            .buttonStyle(ScaleButtonStyle())
-
-            Spacer(minLength: 8)
-
-            HStack(spacing: streak > 0 ? 10 : 14) {
-                if streak > 0 {
-                    Button { HapticManager.shared.tap(); onStreak() } label: {
-                        HStack(spacing: 4) {
-                            Text(verbatim: "🔥")
-                                .font(.system(.subheadline))
-                                .grayscale(todayDone ? 0 : 1)
-                                .opacity(todayDone ? 1 : 0.6)
-                            Text(verbatim: "\(streak)")
-                                .font(.system(.subheadline, weight: .bold).monospacedDigit())
-                                .foregroundStyle(AppTheme.textPrimary)
-                        }
-                        // The figure is never cut: build 189 showed "🔥 …"
-                        // where 109 should be. The name gives way instead.
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .frame(height: 34)
-                        .background(AppTheme.cardDark, in: Capsule())
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(format: loc("streak.a11y"), StreakWeek.length(streak)))
-                    .accessibilityHint(loc("streak.a11y_open"))
-                    .accessibilityAddTraits(.isButton)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 4) {
+                // The wordmark, as ChatGPT's Home has it (ADR-008). The logo's
+                // symbol goes beside it once ChatGPT's SVG is approved.
+                Text(verbatim: "DiPo")
+                    .font(.system(.title2, weight: .bold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if streak > 0 { streakButton }
                 Button { HapticManager.shared.tap(); showSearch = true } label: {
-                    ZStack {
-                        Circle().fill(AppTheme.cardDark).frame(width: 42, height: 42)
-                        Image(systemName: "magnifyingglass").font(.system(.body)).foregroundStyle(AppTheme.textSecondary)
-                    }
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(.title3))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-.accessibilityLabel(loc("a11y.search"))
                 .buttonStyle(ScaleButtonStyle())
-
+                .accessibilityLabel(loc("a11y.search"))
                 Button { HapticManager.shared.tap(); showNotifications = true } label: {
-                    ZStack(alignment: .topTrailing) {
-                        ZStack {
-                            Circle().fill(AppTheme.cardDark).frame(width: 42, height: 42)
-                            Image(systemName: notifMgr.hasUnread ? "bell.badge.fill" : "bell")
-                                .font(.system(.body))
-                                .foregroundStyle(notifMgr.hasUnread ? AppTheme.accent : AppTheme.textSecondary)
-                                // Rings once when a new notification lands.
-                                .symbolEffect(.bounce, value: notifMgr.unreadCount)
-                        }
-                        if notifMgr.unreadCount > 0 {
-                            ZStack {
-                                Circle().fill(AppTheme.redFill).frame(width: 18, height: 18)
-                                Text(notifMgr.unreadCount > 9 ? "9+" : "\(notifMgr.unreadCount)")
-                                    .font(.system(.caption2, weight: .bold)).foregroundStyle(AppTheme.onVividFill)
+                    Image(systemName: "bell")
+                        .font(.system(.title3))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        // Rings once when a new notification lands.
+                        .symbolEffect(.bounce, value: notifMgr.unreadCount)
+                        .overlay(alignment: .topTrailing) {
+                            if notifMgr.unreadCount > 0 {
+                                Circle().fill(AppTheme.red).frame(width: 8, height: 8).offset(x: 1, y: -1)
                             }
-                            .offset(x: 4, y: -4)
                         }
-                    }
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(ScaleButtonStyle())
-                // Read as "Notifications, 3 unread" — the badge digit alone
-                // was announced with no noun attached.
                 .accessibilityLabel(loc("a11y.notifications"))
                 .accessibilityValue(notifMgr.unreadCount > 0
                                     ? String(format: loc("a11y.unread_count"), notifMgr.unreadCount) : "")
             }
-            // The buttons keep their size; a long name is what shortens.
-            .layoutPriority(1)
+
+            HStack(alignment: .bottom, spacing: 12) {
+                // The name opens Profile, where it is changed.
+                Button {
+                    HapticManager.shared.tap()
+                    vm.openProfile()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(greeting + ",")
+                            .font(.system(.subheadline))
+                            .foregroundStyle(AppTheme.textSecondary)
+                        Text(name + " \u{1F44B}")
+                            .font(.system(.title, weight: .bold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(ScaleButtonStyle())
+                Spacer(minLength: 8)
+                HomeTierPill()
+                    .padding(.bottom, 4)
+            }
         }
         .onAppear(perform: loadIdentity)
         // Every tab stays mounted, so `onAppear` fires once per launch. Editing
-        // the name or photo over on Profile has to say so explicitly, or Home
-        // would keep greeting the user by their old name until the next launch.
+        // the name over on Profile has to say so explicitly, or Home would keep
+        // greeting the user by their old name until the next launch.
         .onReceive(NotificationCenter.default.publisher(for: .profilePhotoDidChange)) { _ in
             loadIdentity()
         }
     }
 
+    /// The flame and the days in a row; opens today's sheet.
+    private var streakButton: some View {
+        Button { HapticManager.shared.tap(); onStreak() } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: "🔥")
+                    .font(.system(.subheadline))
+                    .grayscale(todayDone ? 0 : 1)
+                    .opacity(todayDone ? 1 : 0.6)
+                Text(verbatim: "\(streak)")
+                    .font(.system(.subheadline, weight: .bold).monospacedDigit())
+                    .foregroundStyle(AppTheme.textPrimary)
+            }
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .frame(minHeight: 44)
+            .layoutPriority(1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(format: loc("streak.a11y"), StreakWeek.length(streak)))
+        .accessibilityHint(loc("streak.a11y_open"))
+        .accessibilityAddTraits(.isButton)
+    }
+
     private func loadIdentity() {
         name = Keychain.load(key: "user_name") ?? "User"
-        if let data = UserDefaults.standard.data(forKey: "profile_photo") {
-            avatar = UIImage(data: data)
-        } else {
-            avatar = nil
-        }
     }
 }
 

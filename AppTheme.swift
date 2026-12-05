@@ -138,6 +138,17 @@ struct AppTheme {
     /// where the fills are bright (7.22:1 on green, 6.31:1 on red).
     static let onVividFill = Color(UIColor.adaptive(dark: "#0D1514", light: "#FFFFFF"))
     static let onSolid     = onVividFill
+
+    // Added by ADR-006 (fa-mi/dipo-mcp), approved by Fahmi on 2026-12-05.
+    // New tokens: no existing value changed.
+
+    /// Green TEXT and links. The emerald in dark mode (5.85:1 on the card); a
+    /// deeper green in light, 5.17:1 on white and 4.68:1 on the page, where
+    /// the emerald itself is 2.56:1. Icons, progress and charts stay `accent`.
+    static let accentText  = Color(UIColor.adaptive(dark: "#1DB87A", light: "#087D52"))
+    /// Text and icons on a `royalGold` fill, in both modes: 7.72:1. White on
+    /// that gold is 2.40:1, so `onVividFill` never goes on gold.
+    static let onRoyalFill = Color(hex: "#0D1514")
 }
 
 // MARK: - Radius

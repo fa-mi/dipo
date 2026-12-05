@@ -161,8 +161,9 @@ final class DiPoIntentsTests: XCTestCase {
         XCTAssertFalse(DiPoIntentSupport.balancesHidden(main: main, cards: [main, other], defaults: defaults))
         defaults.set(true, forKey: HomePrefs.hideBalancesKey)
         XCTAssertTrue(DiPoIntentSupport.balancesHidden(main: main, cards: [main, other], defaults: defaults))
-        // With one account Home has no "hide all" row, so the switch does
-        // nothing there either; the card's own eye does.
+        // Home's total, and its eye, are there with one account too.
+        XCTAssertTrue(DiPoIntentSupport.balancesHidden(main: main, cards: [main], defaults: defaults))
+        defaults.set(false, forKey: HomePrefs.hideBalancesKey)
         XCTAssertFalse(DiPoIntentSupport.balancesHidden(main: main, cards: [main], defaults: defaults))
         main.isHidden = true
         XCTAssertTrue(DiPoIntentSupport.balancesHidden(main: main, cards: [main], defaults: defaults))

@@ -159,8 +159,9 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertEqual(list.map(\.category), [.food, .bills, .transport])
     }
 
-    /// ADR-003: Home has no picture and no 3D DiPo. He is a card, and the
-    /// header still wears his face where there is no photo (until the logo).
+    /// ADR-003: Home has no picture and no 3D DiPo. He is a card. ADR-008:
+    /// the header is ChatGPT's, the wordmark over the greeting and the plan's
+    /// pill, with no face or photo.
     func testHomeHasNoPictureAndDiPoIsACard() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("DiPo/HomeScene.swift").path))
@@ -170,7 +171,10 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertTrue(try String(contentsOf: root.appendingPathComponent("DiPo/DailyCheckIn.swift"), encoding: .utf8)
             .contains("DiPoInsightCard(items:"))
         let header = try String(contentsOf: root.appendingPathComponent("DiPo/HomeCards.swift"), encoding: .utf8)
-        XCTAssertTrue(header.contains("DiPoFace(size: 45)"))
+        XCTAssertTrue(header.contains("Text(verbatim: \"DiPo\")"))
+        XCTAssertTrue(header.contains("HomeTierPill()"))
+        XCTAssertTrue(header.contains("vm.openProfile()"), "the name still opens Profile")
+        XCTAssertFalse(header.contains("DiPoFace("))
         XCTAssertFalse(header.contains("Image(\"DiPoMascot\")"))
     }
 
@@ -249,8 +253,9 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertLessThan(LadderTrack.reach(first), 0.25)
     }
 
-    /// The ladder is drawn once, on Home's standing card. Plan drew it a
-    /// second time; it keeps a row that opens the full ladder.
+    /// The ladder's track is drawn once. Plan drew it a second time; it
+    /// keeps a row that opens the full ladder. Home shows the step as
+    /// ChatGPT drew it, five dots (HomeLadderCard).
     func testTheLadderIsDrawnOnce() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let fm = FileManager.default
@@ -265,6 +270,7 @@ final class HomeSceneTests: XCTestCase {
             }
         }
         XCTAssertEqual(drawn, ["MoneyRunway.swift"])
+        XCTAssertTrue(try file("HomeView.swift").contains("HomeLadderCard(ladder: ladder"))
         let plan = try String(contentsOf: root.appendingPathComponent("PlanView.swift"), encoding: .utf8)
         XCTAssertTrue(plan.contains("vm.planPath.append(PlanRoute.ladder)"), "Plan still opens the ladder")
     }
@@ -277,16 +283,16 @@ final class HomeSceneTests: XCTestCase {
     }
 
     /// The money comes straight after the greeting (and the one attention
-    /// slot), then the period, DiPo, the ladder and the list (ADR-003). In
-    /// build 189 the streak and the missions were two cards above it, so the
-    /// first screen held no money at all. They open from the flame now, and
-    /// neither layout lists them on the page.
+    /// slot), then DiPo's card, the period, the ladder and the list, in the
+    /// order of ChatGPT's Home (ADR-008). In build 189 the streak and the
+    /// missions were two cards above it, so the first screen held no money
+    /// at all. They open from the flame now, and neither layout lists them.
     func testTheMoneyComesFirst() throws {
         let home = try file("HomeView.swift")
         let phone = home.components(separatedBy: "if !hasCards {").dropFirst().first?
             .components(separatedBy: "} else {").dropFirst().first?
             .components(separatedBy: "Spacer(minLength: 120)").first ?? ""
-        let order = ["attentionCards", "moneyTop", "flowCard", "dipoSection", "standingCard", "transactionsCard"]
+        let order = ["attentionCards", "moneyTop", "dipoSection", "flowCard", "standingCard", "transactionsCard"]
         let at = order.map { phone.range(of: $0)?.lowerBound }
         XCTAssertFalse(at.contains(nil), "the phone column lists \(order)")
         XCTAssertEqual(at.compactMap { $0 }, at.compactMap { $0 }.sorted(), "in this order")
@@ -333,13 +339,18 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertFalse(WalletNetWorth.shows(parts, canSee: false))
     }
 
-    /// The total is the hero (ADR-003): a card of its own with the large
-    /// title figure, still hideable and in sentence case.
+    /// The total is the hero (ADR-003, ADR-008): a card of its own with the
+    /// large title figure and its month's line, still hideable, and shown
+    /// with one account too; the accounts follow as chips.
     func testTheTotalIsTheHero() throws {
-        let row = try file("DiPo/HomeBalance.swift")
-        XCTAssertTrue(row.contains(".font(.system(.largeTitle, weight: .bold).monospacedDigit())"))
-        XCTAssertTrue(row.contains(".background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.xl"))
-        XCTAssertTrue(row.contains("hidden.toggle()"))
+        let hero = try file("DiPo/HomeDesign.swift")
+        XCTAssertTrue(hero.contains(".font(.system(.largeTitle, weight: .bold).monospacedDigit())"))
+        XCTAssertTrue(hero.contains("AppTheme.cardDark"))
+        XCTAssertTrue(hero.contains("hidden.toggle()"))
+        let home = try file("HomeView.swift")
+        XCTAssertTrue(home.contains("HomeBalanceHero(total: worth.balance"))
+        XCTAssertTrue(home.contains("HomeAccountChips(vm: vm"))
+        XCTAssertFalse(home.contains("if showsTotalRow"), "the hero is there with one account too")
     }
 
     // MARK: Words
@@ -352,7 +363,9 @@ final class HomeSceneTests: XCTestCase {
                     "mission.emoney_done", "mission.a11y_done", "mission.a11y_open",
                     "dipo.card_empty_title", "dipo.card_empty", "dipo.card_tip",
                     "ladder.short.spending", "ladder.short.debt", "ladder.short.emergency",
-                    "ladder.short.investing", "ladder.short.future"]
+                    "ladder.short.investing", "ladder.short.future",
+                    "dipo.assistant", "dipo.get_tips", "home.vs_last_month", "home.over_short",
+                    "home.ladder_step", "home.open_wallet", "home.total_balance", "home.this_period"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys { XCTAssertNotEqual(loc(key), key, "\(key) in \(language)") }

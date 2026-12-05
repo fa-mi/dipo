@@ -13,9 +13,11 @@ import SwiftUI
 //   3. the day's tip, when there is no insight yet;
 //   4. with nothing logged at all, an invitation to start.
 //
-// A card like the rest of Home: no border, wash or glow (HomeMinimalTests).
-// The link is ink, not green: emerald on white is 2.56:1, too faint for a
-// line of text, until a darker text green is approved.
+// Drawn as ChatGPT's Home has it (ADR-008, fa-mi/dipo-mcp desain/chatgpt/):
+// "DiPo AI Assistant" in the brand's text colour, the insight, and "Get
+// tips" in a tinted pill, on a card washed with the brand's colour. Green for
+// Free and gold for Royal, from BrandTint. The 3D picture beside the text is
+// left out until ChatGPT sends it as an asset.
 
 struct DiPoInsightCard: View {
     /// One thing DiPo says, as the card shows it.
@@ -55,21 +57,22 @@ struct DiPoInsightCard: View {
         return out
     }
 
+    @Environment(\.brandTint) private var brand
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .font(.system(.footnote, weight: .semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .frame(width: 28, height: 28)
-                    .background(AppTheme.cardMid, in: Circle())
+                    .font(.system(.body, weight: .semibold))
+                    .foregroundStyle(brand.ink)
                     .accessibilityHidden(true)
-                Text(verbatim: "DiPo")
+                Text(loc("dipo.assistant"))
                     .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
+                    .foregroundStyle(brand.ink)
                 Spacer(minLength: 8)
                 if items.count > 1 { pager }
             }
+            .frame(minHeight: 44)
 
             if let current {
                 Button {
@@ -78,7 +81,7 @@ struct DiPoInsightCard: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(current.title)
-                            .font(.system(.subheadline, weight: .semibold))
+                            .font(.system(.callout, weight: .medium))
                             .foregroundStyle(AppTheme.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                         if let detail = current.detail {
@@ -95,31 +98,44 @@ struct DiPoInsightCard: View {
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .accessibilityHint(current.action == nil ? loc("dipo.a11y_ask") : loc("dipo.a11y_open"))
-                .padding(.top, 10)
             }
 
+            // "Get tips ›" opens Ask DiPo, for Free too (ADR-009): Free reads
+            // the insight and the tips there, and typing asks for Royal.
             Button {
                 HapticManager.shared.tap()
                 onAskDiPo()
             } label: {
                 HStack(spacing: 4) {
-                    Text(loc("dipo.ask"))
-                    Image(systemName: "chevron.right").accessibilityHidden(true)
+                    Text(loc("dipo.get_tips"))
+                    Image(systemName: "arrow.right").accessibilityHidden(true)
                 }
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(AppTheme.textPrimary)
+                .font(.system(.footnote, weight: .semibold))
+                .foregroundStyle(brand.ink)
+                .padding(.horizontal, 14)
+                .frame(height: 32)
+                .background(Capsule().fill(brand.mark.opacity(0.16)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(ScaleButtonStyle())
             .accessibilityHint(loc("dipo.a11y_ask"))
-            .padding(.top, 2)
+            .padding(.top, 6)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 4)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
+        // The brand's colour washed across the card, as ChatGPT drew it
+        // (ADR-008): the one card besides the total that carries a tint.
+        .background {
+            ZStack {
+                AppTheme.cardDark
+                LinearGradient(colors: [brand.mark.opacity(0.20), brand.mark.opacity(0.04)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
+        }
         .onChange(of: items.map(\.id)) { _, _ in page = 0 }
         .animation(.spring(response: 0.35), value: current?.id)
     }

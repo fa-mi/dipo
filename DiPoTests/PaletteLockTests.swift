@@ -75,6 +75,9 @@ final class PaletteLockTests: XCTestCase {
             ("dipoCrown",     AppTheme.dipoCrown,     "#F2B51E", "#F2B51E"),
             ("dipoSweat",     AppTheme.dipoSweat,     "#7CC8FF", "#7CC8FF"),
             ("onVividFill",   AppTheme.onVividFill,   "#0D1514", "#FFFFFF"),
+            // ADR-006: green text, and labels on gold.
+            ("accentText",    AppTheme.accentText,    "#1DB87A", "#087D52"),
+            ("onRoyalFill",   AppTheme.onRoyalFill,   "#0D1514", "#0D1514"),
         ]
 
         for (name, color, dark, light) in tokens {
