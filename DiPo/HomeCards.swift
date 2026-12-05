@@ -83,10 +83,10 @@ struct HomeHeader: View {
                                 .frame(width: 45, height: 45)
                                 .clipShape(Circle())
                         } else {
-                            // Without a photo, the header wears DiPo's face:
-                            // the face itself, not the whole picture shrunk
-                            // to a smudge.
-                            DiPoFace(size: 45)
+                            // Without a photo, the first letter of the name.
+                            // DiPo's face stood here until ADR-002 took the
+                            // mascot out.
+                            ProfileInitial(name: name, size: 45)
                         }
                         avatarRing
                     }

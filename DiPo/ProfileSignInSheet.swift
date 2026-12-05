@@ -8,7 +8,6 @@ import UniformTypeIdentifiers   // for `.json` UTType in fileImporter
 // MARK: - Profile Sign In Sheet
 
 struct ProfileSignInSheet: View {
-    @Environment(\.colorScheme) private var colorScheme
     @Binding var isSigningIn: Bool
     @Binding var loginError: String?
     let onApple: () -> Void
@@ -36,17 +35,9 @@ struct ProfileSignInSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 14) {
-                // DiPo's face on a plain disc, as Profile shows it. The glow,
-                // ring and sheen that used to sit round it carried nothing.
-                ZStack {
-                    Circle().fill(AppTheme.cardDark)
-                    Image("DiPoMascot")
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(Circle())
-                        .blendMode(colorScheme == .dark ? .screen : .normal)
-                }
-                .frame(width: 84, height: 84)
+                // The app icon (ADR-005): signing in is to DiPo, the app.
+                // No glow, ring or sheen round it; they carried nothing.
+                DiPoAppMark(size: 84)
                 .scaleEffect(appeared ? 1 : 0.75)
                 .rotationEffect(.degrees(appeared ? 0 : -8))
                 .opacity(appeared ? 1 : 0)

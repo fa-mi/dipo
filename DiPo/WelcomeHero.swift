@@ -5,14 +5,14 @@ import SwiftUI
 // Both are drawn as .mock/desain-referensi.html (A) draws the welcome: the
 // Statistics hero's colours laid as that mock lays them (a cobalt corner, a
 // mint glow across the middle behind the words, Deep Hanada low on the right),
-// the things money goes on floating round the edges, and DiPo's face in a
-// glass ring. The things are emoji, which iOS draws in full colour, so there
-// is no artwork to ship.
+// the things money goes on floating round the edges, and in the middle the
+// logo: the app icon (DiPoAppMark, ADR-005), where DiPo's face was until the
+// mascot was retired. The things are emoji, which iOS draws in full colour,
+// so there is no artwork to ship.
 //
-// Build 187 drew DiPo as the whole picture shrunk into the ring and blended
-// with `.screen`, which washed him out; its ground was the Statistics field,
-// whose glows sit in the corners of a wide card and left the middle of a
-// tall screen dark. Both now follow the mock.
+// Build 187's ground was the Statistics field, whose glows sit in the
+// corners of a wide card and left the middle of a tall screen dark. It now
+// follows the mock.
 //
 // The ground is dark in both themes, as the hero is, so both screens set the
 // dark colour scheme for their own tokens.
@@ -37,7 +37,7 @@ struct FloatingThings: View {
     /// A screen shorter than this (points, status bar included) is short.
     static let short: CGFloat = 700
 
-    /// Two loose rows: one above DiPo, one above the buttons. The mock's
+    /// Two loose rows: one above the logo, one above the buttons. The mock's
     /// positions, converted to centres.
     static let welcome: [Thing] = [
         Thing(emoji: "🍔", x: 0.059, y: 0.120, size: 62, tilt: -14),
@@ -158,50 +158,6 @@ struct WelcomeGround: View {
         .drawingGroup()
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// DiPo's face, cut from the mascot picture where the welcome mock cuts it
-/// (the picture drawn 200 wide, the face's corner at 62, 103), so he fills a
-/// circle: the whole picture is two-thirds empty margin and shrinks to a
-/// smudge in one. For the welcome's ring and Home's header.
-struct DiPoFace: View {
-    var size: CGFloat
-
-    var body: some View {
-        let k = size / 84
-        Image("DiPoMascot")
-            .resizable()
-            .interpolation(.high)
-            .frame(width: 200 * k, height: 300 * k)
-            .offset(x: -62 * k, y: -103 * k)
-            .frame(width: size, height: size, alignment: .topLeading)
-            .clipShape(Circle())
-            .accessibilityHidden(true)
-    }
-}
-
-/// DiPo's face in a glass ring, as on the welcome.
-struct WelcomeMascot: View {
-    /// The ring's width; the face is 8 less.
-    var size: CGFloat = 92
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(AppTheme.textPrimary.opacity(0.12))
-            DiPoFace(size: size - 8)
-        }
-        .frame(width: size, height: size)
-        .overlay(Circle().strokeBorder(AppTheme.textPrimary.opacity(0.28), lineWidth: 1))
-        // The glass's lit top edge.
-        .overlay(
-            Circle()
-                .inset(by: 1)
-                .trim(from: 0.58, to: 0.92)
-                .stroke(AppTheme.textPrimary.opacity(0.35), lineWidth: 1)
-        )
         .accessibilityHidden(true)
     }
 }

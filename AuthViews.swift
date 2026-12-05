@@ -6,8 +6,8 @@ import GoogleSignIn
 // MARK: - Splash
 
 struct SplashView: View {
-    @State private var mascotScale: CGFloat = 0.7
-    @State private var mascotOpacity: Double = 0
+    @State private var markScale: CGFloat = 0.7
+    @State private var markOpacity: Double = 0
     @State private var textOpacity: Double = 0
 
     var body: some View {
@@ -22,9 +22,10 @@ struct SplashView: View {
             VStack(spacing: 0) {
                 Spacer()
 
-                WelcomeMascot(size: 96)
-                    .scaleEffect(mascotScale)
-                    .opacity(mascotOpacity)
+                // The app icon, as the home screen showed it (ADR-005).
+                DiPoAppMark(size: 96)
+                    .scaleEffect(markScale)
+                    .opacity(markOpacity)
 
                 Spacer().frame(height: 18)
 
@@ -45,8 +46,8 @@ struct SplashView: View {
         .environment(\.colorScheme, .dark)
         .onAppear {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.65).delay(0.1)) {
-                mascotScale = 1
-                mascotOpacity = 1
+                markScale = 1
+                markOpacity = 1
             }
             withAnimation(.easeOut(duration: 0.6).delay(0.4)) {
                 textOpacity = 1
@@ -98,8 +99,9 @@ struct SocialLoginView: View {
     var body: some View {
         ZStack {
             // The welcome as .mock/desain-referensi.html (A) draws it: the
-            // hero's colours, the things money goes on above DiPo and above
-            // the buttons, DiPo's face in a glass ring (DiPo/WelcomeHero.swift).
+            // hero's colours and the things money goes on above the logo and
+            // above the buttons (DiPo/WelcomeHero.swift). The logo is the app
+            // icon (ADR-005), where DiPo's face used to be.
             WelcomeGround()
             // The top row, over the whole screen as the mock places it.
             FloatingThings(things: FloatingThings.welcomeTop)
@@ -108,15 +110,15 @@ struct SocialLoginView: View {
                 .animation(.easeOut(duration: 0.8), value: appeared)
 
             GeometryReader { g in
-                // DiPo starts under the top row: 29% down the whole screen,
+                // The logo starts under the top row: 29% down the whole screen,
                 // or 20% on a short one, which shows the first row only.
                 let screen = g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom
                 let top = max(12, screen * (screen < FloatingThings.short ? 0.2 : 0.29) - g.safeAreaInsets.top)
                 VStack(spacing: 0) {
-                    // On a short screen (an SE) DiPo makes room for the words.
+                    // On a short screen (an SE) the logo makes room for the words.
                     ViewThatFits(in: .vertical) {
                         VStack(spacing: 22) {
-                            WelcomeMascot()
+                            DiPoAppMark()
                                 .scaleEffect(appeared ? 1 : 0.6)
                                 .opacity(appeared ? 1 : 0)
                                 .animation(AppMotion.appear, value: appeared)

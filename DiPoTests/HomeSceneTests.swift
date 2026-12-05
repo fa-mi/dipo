@@ -159,8 +159,8 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertEqual(list.map(\.category), [.food, .bills, .transport])
     }
 
-    /// ADR-003: Home has no picture and no 3D DiPo. He is a card, and the
-    /// header still wears his face where there is no photo (until the logo).
+    /// ADR-003: Home has no picture and no 3D DiPo; he is a card. Without a
+    /// photo the header shows the name's first letter (ADR-002, ADR-005).
     func testHomeHasNoPictureAndDiPoIsACard() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("DiPo/HomeScene.swift").path))
@@ -170,11 +170,11 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertTrue(try String(contentsOf: root.appendingPathComponent("DiPo/DailyCheckIn.swift"), encoding: .utf8)
             .contains("DiPoInsightCard(items:"))
         let header = try String(contentsOf: root.appendingPathComponent("DiPo/HomeCards.swift"), encoding: .utf8)
-        XCTAssertTrue(header.contains("DiPoFace(size: 45)"))
+        XCTAssertTrue(header.contains("ProfileInitial(name: name, size: 45)"))
+        XCTAssertFalse(header.contains("DiPoFace("))
         XCTAssertFalse(header.contains("Image(\"DiPoMascot\")"))
     }
 
-    // MARK: DiPo's line
     // MARK: DiPo's line
 
     private func nudge(_ id: String, _ action: DiPoNudge.Action) -> DiPoNudge {

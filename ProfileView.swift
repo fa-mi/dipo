@@ -391,9 +391,7 @@ struct ProfileView: View {
                 Image(uiImage: img).resizable().scaledToFill()
                     .frame(width: 96, height: 96).clipShape(Circle())
             } else {
-                Image("DiPoMascot").resizable().scaledToFill()
-                    .frame(width: 96, height: 96).clipShape(Circle())
-                    .blendMode(colorScheme == .dark ? .screen : .multiply)
+                ProfileInitial(name: authVM.savedName, size: 96)
             }
             Button { showPhotoOptions = true } label: {
                 Image(systemName: "camera.fill")

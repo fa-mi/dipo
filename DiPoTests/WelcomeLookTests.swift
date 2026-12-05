@@ -16,11 +16,19 @@ final class WelcomeLookTests: XCTestCase {
         try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    /// DiPo is drawn plainly, his face filling the ring.
-    func testDiPoIsNotBlendedAway() throws {
+    /// ADR-005: the logo is the app icon, drawn plainly, where DiPo's face
+    /// was. No mascot on the first screens.
+    func testTheLogoIsTheAppIcon() throws {
         let hero = try source("DiPo/WelcomeHero.swift")
+        let auth = try source("AuthViews.swift")
         XCTAssertFalse(hero.contains(".blendMode("))
-        XCTAssertTrue(hero.contains("Image(\"DiPoMascot\")"))
+        for text in [hero, auth] {
+            XCTAssertFalse(text.contains("DiPoMascot"))
+            XCTAssertFalse(text.contains("DiPoFace("))
+            XCTAssertFalse(text.contains("WelcomeMascot("))
+        }
+        let welcome = auth.components(separatedBy: "struct SocialLoginView").last ?? ""
+        XCTAssertTrue(welcome.contains("DiPoAppMark()"))
     }
 
     /// Every thing is on the screen, or in its band, by its centre.
@@ -53,12 +61,12 @@ final class WelcomeLookTests: XCTestCase {
         XCTAssertLessThan(FloatingThings.calm, 1)
     }
 
-    /// The splash is the welcome's picture: its ground, its things, DiPo's ring.
+    /// The splash is the welcome's picture: its ground, its things, the logo.
     func testTheSplashIsTheWelcomesPicture() throws {
         let auth = try source("AuthViews.swift")
         let splash = auth.components(separatedBy: "struct SplashView").last?
             .components(separatedBy: "// MARK: - Setup Flow").first ?? ""
-        for part in ["WelcomeGround()", "FloatingThings(things: FloatingThings.welcome)", "WelcomeMascot("] {
+        for part in ["WelcomeGround()", "FloatingThings(things: FloatingThings.welcome)", "DiPoAppMark(size: 96)"] {
             XCTAssertTrue(splash.contains(part), part)
         }
     }

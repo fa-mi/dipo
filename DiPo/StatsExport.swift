@@ -334,10 +334,9 @@ struct StatsReportCard: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            // DiPo, so the picture says where it came from. The full mascot
-            // image is mostly empty margin, and was screen-blended on top: at
-            // 34 points it came out a faint smudge about 15 points tall.
-            // DiPoMark is the same mascot cropped to the character.
+            // DiPo's logo, so the picture says where it came from: the
+            // emerald monogram (ADR-005), cropped to its edges so it is not
+            // a smudge at 38 points, as the old mascot picture was.
             Image("DiPoMark")
                 .resizable().scaledToFit()
                 .frame(height: 38)

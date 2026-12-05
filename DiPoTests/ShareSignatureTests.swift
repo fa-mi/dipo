@@ -2,9 +2,9 @@ import XCTest
 import UIKit
 @testable import DiPo
 
-/// The shared spending report carries DiPo's mascot as its signature, so a
+/// The shared spending report carries DiPo's logo as its signature, so a
 /// picture passed around on its own still says which app made it. Fahmi:
-/// the mascot was there but couldn't be seen.
+/// the old mascot was there but couldn't be seen.
 @MainActor
 final class ShareSignatureTests: XCTestCase {
 
@@ -12,12 +12,11 @@ final class ShareSignatureTests: XCTestCase {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    /// The cropped mark ships, and is mostly character: the full mascot image
-    /// is two-thirds empty margin, which is why it shrank to a smudge.
+    /// The mark ships cropped to the monogram's edges (64 x 73 on its grid
+    /// of 100), with no margin to shrink it to a smudge.
     func testTheMarkShipsCropped() throws {
         let mark = try XCTUnwrap(UIImage(named: "DiPoMark"), "DiPoMark is in the asset catalog")
-        let full = try XCTUnwrap(UIImage(named: "DiPoMascot"))
-        XCTAssertLessThan(mark.size.width * mark.size.height, full.size.width * full.size.height / 3)
+        XCTAssertEqual(mark.size.height / mark.size.width, 73.0 / 64.0, accuracy: 0.02)
     }
 
     /// Header and footer both show it, unblended.
