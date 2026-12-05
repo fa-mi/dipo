@@ -7,10 +7,10 @@ import XCTest
 @MainActor
 final class BankLogoTests: XCTestCase {
 
-    /// No usable picture was found yet for these: their app icons show a
-    /// mascot or a sub-brand, not the bank. Their tile keeps the letter on the
+    /// No usable picture was found yet for these: their app icons show the
+    /// app's own brand (JakOne, JConnect), not the bank. Their tile keeps the letter on the
     /// card's colours until a logo is added; then the id leaves this list.
-    static let stillOnTheLetter: Set<String> = ["cimb", "dki", "jatim"]
+    static let stillOnTheLetter: Set<String> = ["dki", "jatim"]
 
     func testEveryBankHasItsLogo() {
         for issuer in BankIssuer.all where !Self.stillOnTheLetter.contains(issuer.id) {
