@@ -4,7 +4,7 @@ import SwiftUI
 //
 // ADR-008 (fa-mi/dipo-mcp): Home follows ChatGPT's pictures in
 // desain/chatgpt/. Top to bottom:
-//   1. the wordmark and the bell;
+//   1. the logo, the wordmark and the bell;
 //   2. the greeting with the plan's pill;
 //   3. the total as the hero, with its trend;
 //   4. the accounts as small chips;
@@ -31,6 +31,8 @@ struct BrandTint: Equatable {
     var ink: Color { isRoyal ? AppTheme.royalGoldText : AppTheme.accentText }
     /// A label or icon on `mark`.
     var onMark: Color { isRoyal ? AppTheme.onRoyalFill : AppTheme.onVividFill }
+    /// The light catch on the AI card's orb.
+    var shine: Color { isRoyal ? AppTheme.royalGoldLight : AppTheme.flowWillow }
 }
 
 private struct BrandTintKey: EnvironmentKey { static let defaultValue = BrandTint() }
@@ -43,6 +45,118 @@ extension EnvironmentValues {
     }
 }
 
+// MARK: The logo
+
+/// ChatGPT's DiPo mark: a D whose stem is cut off as a leaf on its left.
+/// Traced from the largest drawing of it in desain/chatgpt (the board's
+/// corner) until the SVG comes; the board is 57 by 52.5.
+struct DiPoMarkShape: Shape {
+    static let aspect: CGFloat = 57 / 52.5
+
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width / 57, rect.height / 52.5)
+        let ox = rect.midX - 57 * s / 2, oy = rect.midY - 52.5 * s / 2
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + (x - 4) * s, y: oy + (y - 3) * s) }
+        var path = Path()
+        // The D: its top, the bowl, its foot, and the counter.
+        path.move(to: p(10.8, 3))
+        path.addLine(to: p(41, 3))
+        path.addCurve(to: p(61, 29), control1: p(52, 3), control2: p(61, 14))
+        path.addCurve(to: p(42, 55.3), control1: p(61, 44), control2: p(52, 55))
+        path.addLine(to: p(22.5, 55.3))
+        path.addCurve(to: p(29.5, 41.7), control1: p(23, 50), control2: p(24.5, 45))
+        path.addLine(to: p(37, 41.6))
+        path.addCurve(to: p(46, 29.6), control1: p(42.5, 41.6), control2: p(46, 36.5))
+        path.addCurve(to: p(37, 17.7), control1: p(46, 22.5), control2: p(42.5, 17.7))
+        path.addLine(to: p(19.5, 17.7))
+        path.addCurve(to: p(10.8, 3), control1: p(15.5, 16.5), control2: p(12.5, 10))
+        path.closeSubpath()
+        // The leaf.
+        path.move(to: p(4, 55.3))
+        path.addLine(to: p(4, 25))
+        path.addCurve(to: p(7.8, 21.5), control1: p(4, 23), control2: p(5.5, 21.5))
+        path.addCurve(to: p(18.2, 36), control1: p(13.5, 21.5), control2: p(18.2, 28))
+        path.addCurve(to: p(5.5, 55.5), control1: p(18.2, 44), control2: p(12.5, 51.5))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// The mark in the plan's colour and "DiPo" beside it, as Home's title.
+struct DiPoWordmark: View {
+    @Environment(\.brandTint) private var brand
+    @ScaledMetric(relativeTo: .title2) private var height: CGFloat = 26
+
+    var body: some View {
+        HStack(spacing: 8) {
+            DiPoMarkShape()
+                .fill(brand.mark)
+                .frame(width: height * DiPoMarkShape.aspect, height: height)
+            Text(verbatim: "DiPo")
+                .font(.system(.title2, weight: .semibold))
+                .foregroundStyle(AppTheme.textPrimary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "DiPo"))
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: The ground and the cards
+
+/// Home's page: white with a breath of the plan's colour by day, the dark
+/// ground by night, and a glow at the top, as in ChatGPT's pictures.
+struct HomeGround: View {
+    @Environment(\.brandTint) private var brand
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let dark = scheme == .dark
+        ZStack(alignment: .top) {
+            dark ? AppTheme.bg : AppTheme.cardDark
+            brand.mark.opacity(dark ? 0.03 : 0.07)
+            RadialGradient(colors: [brand.mark.opacity(dark ? 0.20 : 0.16), brand.mark.opacity(0)],
+                           center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 440)
+                .frame(height: 520)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// A card on Home as drawn: the card surface, a hairline, and by day a soft
+/// shadow. A selected account chip takes the plan's colour as its line.
+struct HomeSurface: ViewModifier {
+    var radius: CGFloat = AppRadius.xl
+    var selected = false
+    @Environment(\.brandTint) private var brand
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let dark = scheme == .dark
+        return content
+            .background {
+                ZStack {
+                    shape.fill(AppTheme.cardDark)
+                        .shadow(color: .black.opacity(dark ? 0 : 0.06), radius: 14, y: 4)
+                    shape.fill(brand.mark.opacity(dark ? 0 : 0.03))
+                }
+            }
+            .overlay {
+                shape.strokeBorder(selected ? brand.mark : AppTheme.textPrimary.opacity(dark ? 0.08 : 0.05),
+                                   lineWidth: selected ? 1.5 : 0.5)
+            }
+    }
+}
+
+extension View {
+    /// A Home card's surface (HomeSurface).
+    func homeSurface(radius: CGFloat = AppRadius.xl, selected: Bool = false) -> some View {
+        modifier(HomeSurface(radius: radius, selected: selected))
+    }
+}
+
 // MARK: The plan's pill
 
 /// "Free" or "👑 Royal" beside the name: information, so it may be tinted.
@@ -50,19 +164,20 @@ struct HomeTierPill: View {
     @Environment(\.brandTint) private var brand
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             if brand.isRoyal {
                 Image(systemName: "crown.fill")
-                    .font(.system(.caption2, weight: .bold))
+                    .font(.system(.footnote, weight: .bold))
+                    .foregroundStyle(brand.mark)
                     .accessibilityHidden(true)
             }
             Text(brand.isRoyal ? loc("premium.plan.royal") : loc("premium.plan.free"))
-                .font(.system(.caption, weight: .semibold))
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(brand.ink)
         }
-        .foregroundStyle(brand.ink)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 28)
-        .background(Capsule().fill(brand.mark.opacity(0.16)))
+        .padding(.horizontal, 14)
+        .frame(minHeight: 34)
+        .background(Capsule().fill(brand.mark.opacity(0.22)))
     }
 }
 
@@ -100,21 +215,25 @@ struct BalanceTrend: Equatable {
     }
 }
 
-/// The trend as a line with a soft fill under it and a dot on today.
+/// The trend as a smooth line with a soft fill under it and a ring on today.
 struct TrendChart: View {
     let points: [Double]
     let tint: Color
 
     var body: some View {
         GeometryReader { g in
-            let line = Self.path(points, in: g.size)
+            let at = Self.positions(points, in: g.size)
             ZStack {
                 Self.area(points, in: g.size)
-                    .fill(LinearGradient(colors: [tint.opacity(0.32), tint.opacity(0)],
+                    .fill(LinearGradient(colors: [tint.opacity(0.30), tint.opacity(0)],
                                          startPoint: .top, endPoint: .bottom))
-                line.stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                if let last = Self.positions(points, in: g.size).last {
-                    Circle().fill(tint).frame(width: 7, height: 7).position(last)
+                Self.path(points, in: g.size)
+                    .stroke(tint, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                if let last = at.last {
+                    Circle().fill(AppTheme.cardDark)
+                        .frame(width: 9, height: 9)
+                        .overlay { Circle().strokeBorder(tint, lineWidth: 2) }
+                        .position(last)
                 }
             }
         }
@@ -127,17 +246,26 @@ struct TrendChart: View {
         let step = size.width / CGFloat(points.count - 1)
         return points.enumerated().map { i, v in
             let y = span > 0 ? (1 - (v - lo) / span) : 0.5
-            // Room for the dot at the top and the bottom.
+            // Room for the ring at the top and the bottom.
             return CGPoint(x: CGFloat(i) * step, y: 4 + CGFloat(y) * (size.height - 8))
         }
     }
 
+    /// Through every point, smoothed as Catmull-Rom; a handle never reaches
+    /// past its two points' heights, so the curve shows no peak the money
+    /// never had.
     static func path(_ points: [Double], in size: CGSize) -> Path {
         var p = Path()
         let at = positions(points, in: size)
         guard let first = at.first else { return p }
         p.move(to: first)
-        for point in at.dropFirst() { p.addLine(to: point) }
+        for i in 0..<(at.count - 1) {
+            let p0 = at[max(i - 1, 0)], p1 = at[i], p2 = at[i + 1], p3 = at[min(i + 2, at.count - 1)]
+            let lo = min(p1.y, p2.y), hi = max(p1.y, p2.y)
+            let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: min(max(p1.y + (p2.y - p0.y) / 6, lo), hi))
+            let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: min(max(p2.y - (p3.y - p1.y) / 6, lo), hi))
+            p.addCurve(to: p2, control1: c1, control2: c2)
+        }
         return p
     }
 
@@ -154,8 +282,9 @@ struct TrendChart: View {
 // MARK: The total
 
 /// The hero: the cash total, how it moved against a month ago, and its trend
-/// low on the right over a faint glow of the brand's colour. ADR-008 allows
-/// this one card its glow; Fahmi judges it on TestFlight.
+/// along the bottom over a faint glow of the brand's colour. ADR-008 allows
+/// this one card its glow; Fahmi judges it on TestFlight. The line runs
+/// under the words, never across them.
 struct HomeBalanceHero: View {
     let total: Double
     let currency: String
@@ -171,72 +300,73 @@ struct HomeBalanceHero: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            if let trend, !hidden {
-                TrendChart(points: trend.points, tint: brand.mark)
-                    .frame(height: 70)
-                    .padding(.leading, 110)
-                    .padding(.trailing, 16)
-                    .padding(.bottom, 18)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(loc("home.total_balance"))
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Text(loc("home.total_balance"))
+                    .font(.system(.body))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Button {
+                    HapticManager.shared.tap()
+                    withAnimation(.easeInOut(duration: 0.2)) { hidden.toggle() }
+                } label: {
+                    Image(systemName: hidden ? "eye.slash" : "eye")
                         .font(.system(.subheadline))
                         .foregroundStyle(AppTheme.textSecondary)
-                    Button {
-                        HapticManager.shared.tap()
-                        withAnimation(.easeInOut(duration: 0.2)) { hidden.toggle() }
-                    } label: {
-                        Image(systemName: hidden ? "eye.slash" : "eye")
-                            .font(.system(.footnote))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .frame(width: 44, height: 32)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(loc(hidden ? "home.show_all" : "home.hide_all"))
-                    Spacer(minLength: 8)
-                    Button {
-                        HapticManager.shared.tap()
-                        onOpen()
-                    } label: {
-                        Image(systemName: "arrow.right")
-                            .font(.system(.footnote, weight: .semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .frame(width: 32, height: 32)
-                            .background(AppTheme.cardMid, in: Circle())
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(ScaleButtonStyle())
-                    .accessibilityLabel(loc("home.open_wallet"))
+                        .frame(width: 44, height: 36)
+                        .contentShape(Rectangle())
                 }
-                Text(amount)
-                    .font(.system(.largeTitle, weight: .bold).monospacedDigit())
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
-                if let change = trend?.change, !hidden {
-                    changeLine(change)
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc(hidden ? "home.show_all" : "home.hide_all"))
+                Spacer(minLength: 8)
+                Button {
+                    HapticManager.shared.tap()
+                    onOpen()
+                } label: {
+                    Image(systemName: "arrow.right")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .frame(width: 34, height: 34)
+                        .background(AppTheme.cardMid, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-                Spacer(minLength: 0)
+                .buttonStyle(ScaleButtonStyle())
+                .accessibilityLabel(loc("home.open_wallet"))
             }
             .padding(.leading, 18)
-            .padding(.trailing, 6)
-            .padding(.top, 8)
-            .padding(.bottom, 16)
-        }
-        .frame(maxWidth: .infinity, minHeight: 172, alignment: .topLeading)
-        .background {
-            ZStack {
-                AppTheme.cardDark
-                RadialGradient(colors: [brand.mark.opacity(0.22), brand.mark.opacity(0)],
-                               center: .bottomTrailing, startRadius: 0, endRadius: 260)
+            .padding(.trailing, 8)
+            .padding(.top, 6)
+
+            Text(amount)
+                .font(.system(.largeTitle, weight: .bold).monospacedDigit())
+                .foregroundStyle(AppTheme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+                .padding(.horizontal, 18)
+            if let change = trend?.change, !hidden {
+                changeLine(change)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 2)
             }
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
+            if let trend, !hidden {
+                TrendChart(points: trend.points, tint: brand.mark)
+                    .frame(height: 58)
+                    .padding(.leading, 18)
+                    .padding(.trailing, 22)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+            } else {
+                Spacer(minLength: 16)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background {
+            RadialGradient(colors: [brand.mark.opacity(0.18), brand.mark.opacity(0)],
+                           center: .bottomTrailing, startRadius: 0, endRadius: 280)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
+        }
+        .homeSurface()
     }
 
     /// "▲ +12% vs last month": green up, red down, as money in and out are.
@@ -245,13 +375,13 @@ struct HomeBalanceHero: View {
         let pct = Int((abs(change) * 100).rounded())
         return HStack(spacing: 4) {
             Image(systemName: up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
-                .font(.system(.caption2))
+                .font(.system(.caption))
                 .accessibilityHidden(true)
             Text(verbatim: "\(up ? "+" : "−")\(pct)%")
                 .font(.system(.subheadline, weight: .semibold).monospacedDigit())
             Text(loc("home.vs_last_month"))
                 .font(.system(.subheadline))
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.textPrimary)
         }
         .foregroundStyle(up ? AppTheme.accentText : AppTheme.red)
         .accessibilityElement(children: .combine)
@@ -260,69 +390,143 @@ struct HomeBalanceHero: View {
 
 // MARK: The accounts
 
-/// Every account as a small chip under the total, and a + to add one. A tap
-/// picks the account Home's period and transactions show, as the swipeable
-/// card faces did.
+/// An account's small logo. A picture named `bank-<issuer>` (or
+/// `bank-<wallet>` for an e-wallet) in the asset catalogue is used when there
+/// is one; until then, the account's first letter on its own colours.
+struct BankTile: View {
+    let card: BankCard
+    let name: String
+    var size: CGFloat = 20
+
+    private var assetName: String {
+        let key = card.isDigitalWallet ? card.walletProvider : card.issuerID
+        return "bank-" + key.lowercased().replacingOccurrences(of: " ", with: "")
+    }
+
+    var body: some View {
+        Group {
+            if let logo = UIImage(named: assetName) {
+                Image(uiImage: logo).resizable().scaledToFit()
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+                        .fill(LinearGradient(colors: [Color(hex: card.gradientStart), Color(hex: card.gradientEnd)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Text(verbatim: String(name.prefix(1)).uppercased())
+                        .font(.system(size: size * 0.55, weight: .heavy))
+                        .foregroundStyle(.white)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Every account as a small chip under the total, and a + to add one at the
+/// row's end. A tap picks the account Home's period and transactions show,
+/// as the swipeable card faces did; that one wears the plan's colour as its
+/// line.
 struct HomeAccountChips: View {
     @Bindable var vm: AppViewModel
     var hideAll: Bool
     var onAdd: () -> Void
 
+    @ScaledMetric(relativeTo: .subheadline) private var chipWidth: CGFloat = 108
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Array(vm.cards.enumerated()), id: \.element.id) { index, card in
-                    chip(card, selected: index == vm.selectedCardIndex) { vm.selectCard(index) }
+        HStack(spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(vm.cards.enumerated()), id: \.element.id) { index, card in
+                        chip(card, selected: index == vm.selectedCardIndex) { vm.selectCard(index) }
+                    }
                 }
-                Button {
-                    HapticManager.shared.tap()
-                    onAdd()
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(.body, weight: .medium))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .frame(width: 44)
-                        .frame(maxHeight: .infinity)
-                        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
-                }
-                .buttonStyle(ScaleButtonStyle())
-                .accessibilityLabel(loc("main.gate_add_card"))
+                // Room for the cards' shadow inside the scroll view's clip.
+                .padding(.vertical, 10)
+                .padding(.leading, 16)
+                .padding(.trailing, 4)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 22)
+            Button {
+                HapticManager.shared.tap()
+                onAdd()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(.title3, weight: .regular))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .frame(width: 44)
+                    .frame(maxHeight: .infinity)
+                    .homeSurface(radius: AppRadius.md)
+            }
+            .buttonStyle(ScaleButtonStyle())
+            .padding(.vertical, 10)
+            .padding(.trailing, 16)
+            .accessibilityLabel(loc("main.gate_add_card"))
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func chip(_ card: BankCard, selected: Bool, onTap: @escaping () -> Void) -> some View {
         let value = card.isCreditCard ? card.owedBalance() : card.computedBalance()
         let shown = (card.isHidden || hideAll) ? "••••" : CurrencyManager.shared.formatted(value, currency: card.resolvedCurrency)
+        let name = card.distinctName(among: vm.cards)
         return Button(action: onTap) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(hex: card.gradientStart), Color(hex: card.gradientEnd)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 18, height: 18)
-                        .accessibilityHidden(true)
-                    Text(card.distinctName(among: vm.cards))
-                        .font(.system(.caption, weight: .semibold))
+                    BankTile(card: card, name: name)
+                    Text(name)
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                         .lineLimit(1)
                 }
                 Text(shown)
-                    .font(.system(.footnote, weight: .semibold).monospacedDigit())
+                    .font(.system(.subheadline, weight: .semibold).monospacedDigit())
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 11)
             .padding(.vertical, 10)
-            .frame(minWidth: 104, alignment: .leading)
-            // The account Home shows is the one on the lighter surface.
-            .background(selected ? AppTheme.cardMid : AppTheme.cardDark,
-                        in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+            .frame(width: chipWidth, alignment: .leading)
+            .homeSurface(radius: AppRadius.md, selected: selected)
         }
         .buttonStyle(ScaleButtonStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// MARK: DiPo's card
+
+/// The orb on DiPo's card: a sphere in the plan's colour with a ring round
+/// it, as ChatGPT drew it, until the 3D picture comes.
+struct DiPoOrb: View {
+    @Environment(\.brandTint) private var brand
+    var size: CGFloat = 96
+
+    var body: some View {
+        let back = Ellipse().trim(from: 0.5, to: 1)
+        let front = Ellipse().trim(from: 0, to: 0.5)
+        ZStack {
+            back.stroke(brand.mark.opacity(0.55), lineWidth: 2)
+                .frame(width: size, height: size * 0.3)
+                .rotationEffect(.degrees(-22))
+            Circle()
+                .fill(RadialGradient(colors: [brand.shine, brand.mark],
+                                     center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: size * 0.36))
+                .overlay {
+                    Circle().fill(RadialGradient(colors: [.black.opacity(0), .black.opacity(0.35)],
+                                                 center: UnitPoint(x: 0.35, y: 0.3),
+                                                 startRadius: size * 0.12, endRadius: size * 0.42))
+                }
+                .frame(width: size * 0.62, height: size * 0.62)
+                .shadow(color: brand.mark.opacity(0.45), radius: 12, y: 6)
+            front.stroke(brand.mark.opacity(0.85), lineWidth: 2)
+                .frame(width: size, height: size * 0.3)
+                .rotationEffect(.degrees(-22))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -348,6 +552,9 @@ struct HomePeriodCard: View {
     private var left: Double { MonthFlowCard.left(income: income, expense: expense, putAway: putAway, extra: extra) }
     private var used: Int? { MonthFlowCard.percents(income: income, expense: expense, putAway: putAway, extra: extra)?.used }
     private var over: Bool { left < 0 }
+    /// The bar and the share: orange once the period's money is spent, the
+    /// plan's colour before.
+    private var barTint: Color { over ? AppTheme.orange : brand.mark }
 
     private var subtitle: String {
         guard let d = cycleDay else { return periodLabel }
@@ -367,7 +574,7 @@ struct HomePeriodCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "calendar")
-                        .font(.system(.body, weight: .medium))
+                        .font(.system(.title3))
                         .foregroundStyle(brand.ink)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
@@ -375,15 +582,15 @@ struct HomePeriodCard: View {
                             .font(.system(.headline))
                             .foregroundStyle(AppTheme.textPrimary)
                         Text(subtitle)
-                            .font(.system(.footnote))
+                            .font(.system(.subheadline))
                             .foregroundStyle(AppTheme.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 8)
                     if let used, !isHidden {
-                        Text(verbatim: "\(used)%")
-                            .font(.system(.title2, weight: .bold).monospacedDigit())
+                        (Text(verbatim: "\(used)").font(.system(.title, weight: .bold).monospacedDigit())
+                         + Text(verbatim: "%").font(.system(.title3, weight: .bold)))
                             .foregroundStyle(over ? AppTheme.orange : AppTheme.textPrimary)
                     }
                 }
@@ -391,12 +598,14 @@ struct HomePeriodCard: View {
                 GeometryReader { g in
                     let share = min(Double(used ?? 0) / 100, 1)
                     ZStack(alignment: .leading) {
-                        Capsule().fill(AppTheme.accentTrack)
-                        Capsule().fill(over ? AppTheme.orange : brand.mark)
+                        Capsule().fill(barTint.opacity(0.15))
+                        Capsule()
+                            .fill(LinearGradient(colors: [barTint.opacity(0.7), barTint],
+                                                 startPoint: .leading, endPoint: .trailing))
                             .frame(width: g.size.width * share)
                     }
                 }
-                .frame(height: 6)
+                .frame(height: 8)
                 .accessibilityHidden(true)
 
                 HStack(alignment: .top, spacing: 0) {
@@ -420,7 +629,7 @@ struct HomePeriodCard: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+            .homeSurface()
             .contentShape(Rectangle())
         }
         .buttonStyle(ScaleButtonStyle())
@@ -435,11 +644,11 @@ struct HomePeriodCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(.caption2, weight: .semibold))
+                    .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(tint)
                     .accessibilityHidden(true)
                 Text(label)
-                    .font(.system(.caption))
+                    .font(.system(.footnote))
                     .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(1)
             }
@@ -473,8 +682,8 @@ struct HomeLadderCard: View {
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "chart.bar.fill")
-                        .font(.system(.body, weight: .medium))
+                    Image(systemName: "chart.bar")
+                        .font(.system(.title3))
                         .foregroundStyle(brand.ink)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
@@ -482,7 +691,7 @@ struct HomeLadderCard: View {
                             .font(.system(.headline))
                             .foregroundStyle(AppTheme.textPrimary)
                         Text(subtitle)
-                            .font(.system(.footnote))
+                            .font(.system(.subheadline))
                             .foregroundStyle(AppTheme.textSecondary)
                             .lineLimit(2)
                     }
@@ -498,15 +707,15 @@ struct HomeLadderCard: View {
                         dot(step)
                     }
                     Image(systemName: "chevron.right")
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.leading, 12)
+                        .font(.system(.body, weight: .semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .padding(.leading, 14)
                         .accessibilityHidden(true)
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+            .homeSurface()
             .contentShape(Rectangle())
         }
         .buttonStyle(ScaleButtonStyle())
@@ -524,8 +733,8 @@ struct HomeLadderCard: View {
         let reached = ladder.rung(step).done || step.rawValue == stepNumber
         return Text(verbatim: "\(step.rawValue)")
             .font(.system(.footnote, weight: .bold).monospacedDigit())
-            .foregroundStyle(reached ? brand.onMark : AppTheme.textSecondary)
-            .frame(width: 28, height: 28)
+            .foregroundStyle(reached ? brand.onMark : AppTheme.textPrimary)
+            .frame(width: 30, height: 30)
             .background(reached ? brand.mark : AppTheme.cardMid, in: Circle())
     }
 }

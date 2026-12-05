@@ -15,9 +15,10 @@ import SwiftUI
 //
 // Drawn as ChatGPT's Home has it (ADR-008, fa-mi/dipo-mcp desain/chatgpt/):
 // "DiPo AI Assistant" in the brand's text colour, the insight, and "Get
-// tips" in a tinted pill, on a card washed with the brand's colour. Green for
-// Free and gold for Royal, from BrandTint. The 3D picture beside the text is
-// left out until ChatGPT sends it as an asset.
+// tips" in a tinted pill, on a card washed with the brand's colour. The
+// pill's words are ink, not the brand's colour, for contrast. Green for
+// Free and gold for Royal, from BrandTint. The orb beside the text is drawn
+// in code (DiPoOrb) until ChatGPT sends the 3D picture as an asset.
 
 struct DiPoInsightCard: View {
     /// One thing DiPo says, as the card shows it.
@@ -58,69 +59,86 @@ struct DiPoInsightCard: View {
     }
 
     @Environment(\.brandTint) private var brand
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .font(.system(.body, weight: .semibold))
-                    .foregroundStyle(brand.ink)
+                    .font(.system(.title3, weight: .semibold))
+                    .foregroundStyle(brand.mark)
                     .accessibilityHidden(true)
+                // Ink by day and the brand's colour by night, as drawn.
                 Text(loc("dipo.assistant"))
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(brand.ink)
+                    .font(.system(.headline))
+                    .foregroundStyle(scheme == .dark ? brand.ink : AppTheme.textPrimary)
                 Spacer(minLength: 8)
                 if items.count > 1 { pager }
             }
             .frame(minHeight: 44)
 
-            if let current {
-                Button {
-                    HapticManager.shared.tap()
-                    if let action = current.action { onNudge(action) } else { onAskDiPo() }
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(current.title)
-                            .font(.system(.callout, weight: .medium))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let detail = current.detail {
-                            Text(detail)
-                                .font(.system(.footnote))
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let current {
+                        Button {
+                            HapticManager.shared.tap()
+                            if let action = current.action { onNudge(action) } else { onAskDiPo() }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(current.title)
+                                    .font(.system(.body, weight: .semibold))
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if let detail = current.detail {
+                                    // On the wash, grey ink falls below 4.5:1 by
+                                    // night, so the ink is softened instead.
+                                    Text(detail)
+                                        .font(.system(.subheadline))
+                                        .foregroundStyle(scheme == .dark
+                                                         ? AppTheme.textPrimary.opacity(0.7)
+                                                         : AppTheme.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .id(current.id)
+                            .transition(.opacity)
                         }
+                        .buttonStyle(ScaleButtonStyle())
+                        .accessibilityHint(current.action == nil ? loc("dipo.a11y_ask") : loc("dipo.a11y_open"))
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .id(current.id)
-                    .transition(.opacity)
-                }
-                .buttonStyle(ScaleButtonStyle())
-                .accessibilityHint(current.action == nil ? loc("dipo.a11y_ask") : loc("dipo.a11y_open"))
-            }
 
-            // "Get tips ›" opens Ask DiPo, for Free too (ADR-009): Free reads
-            // the insight and the tips there, and typing asks for Royal.
-            Button {
-                HapticManager.shared.tap()
-                onAskDiPo()
-            } label: {
-                HStack(spacing: 4) {
-                    Text(loc("dipo.get_tips"))
-                    Image(systemName: "arrow.right").accessibilityHidden(true)
+                    // "Get tips ›" opens Ask DiPo, for Free too (ADR-009): Free
+                    // reads the insight and the tips there, and typing asks
+                    // for Royal.
+                    Button {
+                        HapticManager.shared.tap()
+                        onAskDiPo()
+                    } label: {
+                        // The label is ink and the arrow the brand's colour:
+                        // brand-coloured words on the tinted pill read under
+                        // 4.5:1 (letter to ChatGPT, dipo-mcp handoff/).
+                        HStack(spacing: 6) {
+                            Text(loc("dipo.get_tips"))
+                                .foregroundStyle(AppTheme.textPrimary)
+                            Image(systemName: "arrow.right")
+                                .foregroundStyle(brand.ink)
+                                .accessibilityHidden(true)
+                        }
+                        .font(.system(.subheadline, weight: .semibold))
+                        .padding(.horizontal, 14)
+                        .frame(height: 34)
+                        .background(Capsule().fill(brand.mark.opacity(0.14)))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(ScaleButtonStyle())
+                    .accessibilityHint(loc("dipo.a11y_ask"))
+                    .padding(.top, 6)
                 }
-                .font(.system(.footnote, weight: .semibold))
-                .foregroundStyle(brand.ink)
-                .padding(.horizontal, 14)
-                .frame(height: 32)
-                .background(Capsule().fill(brand.mark.opacity(0.16)))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                DiPoOrb(size: 92)
             }
-            .buttonStyle(ScaleButtonStyle())
-            .accessibilityHint(loc("dipo.a11y_ask"))
-            .padding(.top, 6)
         }
         .padding(.horizontal, 16)
         .padding(.top, 6)
@@ -129,13 +147,13 @@ struct DiPoInsightCard: View {
         // The brand's colour washed across the card, as ChatGPT drew it
         // (ADR-008): the one card besides the total that carries a tint.
         .background {
-            ZStack {
-                AppTheme.cardDark
-                LinearGradient(colors: [brand.mark.opacity(0.20), brand.mark.opacity(0.04)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
+            // Lighter by night, where the dark card shows a tint more.
+            LinearGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.10 : 0.18),
+                                    brand.mark.opacity(scheme == .dark ? 0.02 : 0.04)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
         }
+        .homeSurface()
         .onChange(of: items.map(\.id)) { _, _ in page = 0 }
         .animation(.spring(response: 0.35), value: current?.id)
     }

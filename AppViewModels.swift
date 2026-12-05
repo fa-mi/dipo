@@ -177,6 +177,18 @@ enum AppTab: Int, CaseIterable {
         }
     }
 
+    /// The icon when the tab is not open: an outline, as ChatGPT drew the
+    /// bar (ADR-008); the open tab takes the filled one.
+    var outlineIcon: String {
+        switch self {
+        case .home:  return "house"
+        case .stats: return "chart.bar"
+        case .add:   return "plus"
+        case .cards: return "wallet.bifold"
+        case .plan:  return "list.clipboard"
+        }
+    }
+
     var label: String {
         switch self {
         case .home:  return loc("tab.home")

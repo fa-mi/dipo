@@ -5,10 +5,9 @@ import SwiftData
 
 struct HomeHeader: View {
     let vm: AppViewModel
-    @Binding var showSearch: Bool
     @Binding var showNotifications: Bool
     /// Days in a row accounted for (HomeStreak.swift); a flame and the
-    /// figure beside the buttons from the first day.
+    /// figure beside the bell from the first day.
     var streak: Int = 0
     /// Today is logged, or the user said nothing was spent. Until then the
     /// flame is grey, as a streak app's is: the one nudge the page needs.
@@ -18,6 +17,8 @@ struct HomeHeader: View {
     private var notifMgr: NotificationManager { NotificationManager.shared }
 
     @State private var name: String = ""
+    /// Decoded once and held, not on every body pass.
+    @State private var avatar: UIImage? = nil
 
     /// "Good morning" to "Good night", by the hour.
     private var greeting: String {
@@ -30,25 +31,14 @@ struct HomeHeader: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 4) {
-                // The wordmark, as ChatGPT's Home has it (ADR-008). The logo's
-                // symbol goes beside it once ChatGPT's SVG is approved.
-                Text(verbatim: "DiPo")
-                    .font(.system(.title2, weight: .bold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 10) {
+            // ChatGPT's header (ADR-008): the logo and "DiPo", the bell. The
+            // flame keeps the streak on the page, and the photo opens
+            // Profile, which has no tab of its own. Search is on the list.
+            HStack(spacing: 2) {
+                DiPoWordmark()
                 Spacer(minLength: 8)
                 if streak > 0 { streakButton }
-                Button { HapticManager.shared.tap(); showSearch = true } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(.title3))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(ScaleButtonStyle())
-                .accessibilityLabel(loc("a11y.search"))
                 Button { HapticManager.shared.tap(); showNotifications = true } label: {
                     Image(systemName: "bell")
                         .font(.system(.title3))
@@ -57,7 +47,7 @@ struct HomeHeader: View {
                         .symbolEffect(.bounce, value: notifMgr.unreadCount)
                         .overlay(alignment: .topTrailing) {
                             if notifMgr.unreadCount > 0 {
-                                Circle().fill(AppTheme.red).frame(width: 8, height: 8).offset(x: 1, y: -1)
+                                Circle().fill(AppTheme.red).frame(width: 8, height: 8).offset(x: 2, y: -1)
                             }
                         }
                         .frame(width: 44, height: 44)
@@ -67,18 +57,19 @@ struct HomeHeader: View {
                 .accessibilityLabel(loc("a11y.notifications"))
                 .accessibilityValue(notifMgr.unreadCount > 0
                                     ? String(format: loc("a11y.unread_count"), notifMgr.unreadCount) : "")
+                profileButton
             }
 
             HStack(alignment: .bottom, spacing: 12) {
-                // The name opens Profile, where it is changed.
+                // The name opens Profile too, where it is changed.
                 Button {
                     HapticManager.shared.tap()
                     vm.openProfile()
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(greeting + ",")
-                            .font(.system(.subheadline))
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .font(.system(.body))
+                            .foregroundStyle(AppTheme.textPrimary)
                         Text(name + " \u{1F44B}")
                             .font(.system(.title, weight: .bold))
                             .foregroundStyle(AppTheme.textPrimary)
@@ -95,11 +86,39 @@ struct HomeHeader: View {
         }
         .onAppear(perform: loadIdentity)
         // Every tab stays mounted, so `onAppear` fires once per launch. Editing
-        // the name over on Profile has to say so explicitly, or Home would keep
-        // greeting the user by their old name until the next launch.
+        // the name or the photo over on Profile has to say so explicitly, or
+        // Home would keep the old ones until the next launch.
         .onReceive(NotificationCenter.default.publisher(for: .profilePhotoDidChange)) { _ in
             loadIdentity()
         }
+    }
+
+    /// The photo, or the name's first letter, at the header's end: the way
+    /// into Profile.
+    private var profileButton: some View {
+        Button {
+            HapticManager.shared.tap()
+            vm.openProfile()
+        } label: {
+            ZStack {
+                Circle().fill(AppTheme.cardMid)
+                if let avatar {
+                    Image(uiImage: avatar)
+                        .resizable()
+                        .scaledToFill()
+                        .clipShape(Circle())
+                } else {
+                    Text(verbatim: String(name.prefix(1)).uppercased())
+                        .font(.system(.subheadline, weight: .bold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                }
+            }
+            .frame(width: 34, height: 34)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScaleButtonStyle())
+        .accessibilityLabel(loc("tab.profile"))
     }
 
     /// The flame and the days in a row; opens today's sheet.
@@ -129,6 +148,7 @@ struct HomeHeader: View {
 
     private func loadIdentity() {
         name = Keychain.load(key: "user_name") ?? "User"
+        avatar = UserDefaults.standard.data(forKey: "profile_photo").flatMap(UIImage.init(data:))
     }
 }
 

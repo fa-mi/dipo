@@ -471,15 +471,19 @@ struct CustomTabBar: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
         .padding(.bottom, 28)
+        // Across the whole width with a hairline on top, as ChatGPT drew it
+        // (ADR-008), rather than a card floating over the page.
         .background {
-            RoundedRectangle(cornerRadius: AppRadius.xl)
+            Rectangle()
                 .fill(AppTheme.cardDark)
-                .shadow(color: .black.opacity(0.3), radius: 20, y: -4)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(AppTheme.textPrimary.opacity(0.08)).frame(height: 0.5)
+                }
+                .shadow(color: .black.opacity(0.06), radius: 12, y: -2)
         }
-        .padding(.horizontal, 10)
     }
 }
 
@@ -533,15 +537,11 @@ private struct TabItemLabel: View {
 
     var body: some View {
         VStack(spacing: 4) {
+            // No tile behind the open tab: its icon fills in and takes the
+            // plan's colour, as drawn.
             ZStack {
-                if isActive {
-                    RoundedRectangle(cornerRadius: AppRadius.sm)
-                        .fill(brand.mark.opacity(0.15))
-                        .frame(width: 44, height: 36)
-                        .matchedGeometryEffect(id: "tab_bg", in: namespace)
-                }
-                Image(systemName: tab.icon)
-                    .font(.system(size: 20, weight: isActive ? .semibold : .regular))
+                Image(systemName: isActive ? tab.icon : tab.outlineIcon)
+                    .font(.system(size: 22, weight: .regular))
                     .foregroundStyle(isActive ? brand.mark : AppTheme.textSecondary)
                     // A single bounce marks the tab you just picked.
                     .symbolEffect(.bounce, options: .nonRepeating, value: isActive)
@@ -549,7 +549,7 @@ private struct TabItemLabel: View {
                     .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isActive)
             }
             Text(tab.label)
-                .font(.system(size: 10, weight: isActive ? .semibold : .regular))
+                .font(.system(size: 11, weight: isActive ? .semibold : .regular))
                 // Royal's gold label takes the darker text gold in light mode.
                 .foregroundStyle(isActive ? (brand.isRoyal ? brand.ink : AppTheme.accent) : AppTheme.textSecondary)
         }

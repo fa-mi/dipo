@@ -88,11 +88,11 @@ struct TabLogoButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.lg)
+                RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                     .fill(brand.isRoyal ? brand.mark : AppTheme.accentFill)
-                    .frame(width: 58, height: 58)
+                    .frame(width: 52, height: 52)
                     .shadow(
-                        color: brand.mark.opacity(0.5),
+                        color: brand.mark.opacity(0.4),
                         radius: 10,
                         y: 4
                     )

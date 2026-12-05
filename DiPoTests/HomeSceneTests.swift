@@ -160,8 +160,9 @@ final class HomeSceneTests: XCTestCase {
     }
 
     /// ADR-003: Home has no picture and no 3D DiPo. He is a card. ADR-008:
-    /// the header is ChatGPT's, the wordmark over the greeting and the plan's
-    /// pill, with no face or photo.
+    /// the header is ChatGPT's, the logo and the wordmark over the greeting
+    /// and the plan's pill, with no mascot face. The photo at the header's
+    /// end opens Profile, which has no tab.
     func testHomeHasNoPictureAndDiPoIsACard() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("DiPo/HomeScene.swift").path))
@@ -171,9 +172,10 @@ final class HomeSceneTests: XCTestCase {
         XCTAssertTrue(try String(contentsOf: root.appendingPathComponent("DiPo/DailyCheckIn.swift"), encoding: .utf8)
             .contains("DiPoInsightCard(items:"))
         let header = try String(contentsOf: root.appendingPathComponent("DiPo/HomeCards.swift"), encoding: .utf8)
-        XCTAssertTrue(header.contains("Text(verbatim: \"DiPo\")"))
+        XCTAssertTrue(header.contains("DiPoWordmark()"))
         XCTAssertTrue(header.contains("HomeTierPill()"))
-        XCTAssertTrue(header.contains("vm.openProfile()"), "the name still opens Profile")
+        XCTAssertTrue(header.contains("vm.openProfile()"), "the photo and the name open Profile")
+        XCTAssertTrue(header.contains("accessibilityLabel(loc(\"tab.profile\"))"))
         XCTAssertFalse(header.contains("DiPoFace("))
         XCTAssertFalse(header.contains("Image(\"DiPoMascot\")"))
     }
