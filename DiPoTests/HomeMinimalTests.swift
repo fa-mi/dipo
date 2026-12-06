@@ -37,7 +37,6 @@ final class HomeMinimalTests: XCTestCase {
         ("HomePeriodCard", "DiPo/HomeDesign.swift"),
         ("HomeLadderCard", "DiPo/HomeDesign.swift"),
         ("HomeQuickActions", "DiPo/HomeRoyalGold.swift"),
-        ("HomeSpendingCard", "DiPo/HomeRoyalGold.swift"),
     ]
 
     /// The card ADR-008 lets keep a tint of the brand's colour.

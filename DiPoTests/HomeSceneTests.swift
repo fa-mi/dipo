@@ -287,9 +287,9 @@ final class HomeSceneTests: XCTestCase {
     }
 
     /// The money comes straight after the greeting (and the one attention
-    /// slot), then the quick actions, DiPo's card and your spending as the
-    /// Royal gold picture has them (ADR-014), then the period, the ladder and
-    /// the list. In build 189 the streak and the
+    /// slot), then the quick actions and DiPo's card as the Royal gold
+    /// picture has them (ADR-014), then the period, the ladder and the list.
+    /// The spending ring left Home (ADR-019). In build 189 the streak and the
     /// missions were two cards above it, so the first screen held no money
     /// at all. They open from the flame now, and neither layout lists them.
     func testTheMoneyComesFirst() throws {
@@ -297,11 +297,12 @@ final class HomeSceneTests: XCTestCase {
         let phone = home.components(separatedBy: "if !hasCards {").dropFirst().first?
             .components(separatedBy: "} else {").dropFirst().first?
             .components(separatedBy: "Spacer(minLength: 120)").first ?? ""
-        let order = ["attentionCards", "moneyTop", "quickActions", "dipoSection", "spendingCard",
+        let order = ["attentionCards", "moneyTop", "quickActions", "dipoSection",
                      "flowCard", "standingCard", "transactionsCard"]
         let at = order.map { phone.range(of: $0)?.lowerBound }
         XCTAssertFalse(at.contains(nil), "the phone column lists \(order)")
         XCTAssertEqual(at.compactMap { $0 }, at.compactMap { $0 }.sorted(), "in this order")
+        XCTAssertFalse(home.contains("spendingCard"), "the spending ring left Home (ADR-019)")
         XCTAssertFalse(home.contains("StreakCard("), "the streak's week is in the flame's sheet")
         XCTAssertFalse(home.contains("MissionsCard("), "the missions are in the flame's sheet")
         XCTAssertTrue(home.contains("TodaySheet(days: homeDays, missions: homeMissions"))
@@ -381,7 +382,7 @@ final class HomeSceneTests: XCTestCase {
                     "home.range_1m_a11y", "home.range_3m_a11y", "home.range_6m_a11y", "home.range_1y_a11y",
                     "home.vs_3_months", "home.vs_6_months", "home.vs_last_year",
                     "home.quick_add", "home.quick_scan", "home.quick_analytics", "home.quick_more",
-                    "home.more_search", "home.spending_title", "home.spending_others", "home.spending_a11y"]
+                    "home.more_search"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys { XCTAssertNotEqual(loc(key), key, "\(key) in \(language)") }

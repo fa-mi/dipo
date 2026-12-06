@@ -10,9 +10,9 @@ import SwiftUI
 //   4. the accounts as small chips;
 //   5. the quick actions (HomeRoyalGold.swift);
 //   6. DiPo's card;
-//   7. your spending;
-//   8. this period, the ladder and the latest transactions, below where
+//   7. this period, the ladder and the latest transactions, below where
 //      the picture stops.
+// The picture's "Your spending" ring left Home (ADR-019).
 // Places and sizes are measured from the picture at 393 pt. The type is
 // larger than drawn (ADR-015): what is read at 15 pt (subheadline) or
 // more, small labels at 13 (footnote), in Dynamic Type styles.
@@ -33,6 +33,12 @@ struct BrandTint: Equatable {
     var onMark: Color { isRoyal ? AppTheme.onRoyalFill : AppTheme.onVividFill }
     /// The light catch at the top of Home's arcs.
     var shine: Color { isRoyal ? AppTheme.royalGoldLight : AppTheme.flowWillow }
+    /// The metal of the splash's mark (ADR-010), light at the top and deep at
+    /// the foot: gold for Royal, mint into DiPo's green for Free. The tab
+    /// bar's + wears it (ADR-019), so it shines like the logo.
+    var metal: [Color] {
+        isRoyal ? [AppTheme.royalMetalLight, AppTheme.royalMetalDeep] : [AppTheme.flowMint, AppTheme.accent]
+    }
 }
 
 private struct BrandTintKey: EnvironmentKey { static let defaultValue = BrandTint() }

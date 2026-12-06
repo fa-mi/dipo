@@ -61,15 +61,15 @@ final class DuoLayoutTests: XCTestCase {
     /// and on every page, and once in each. (It used to move up only on a
     /// short page; since the picture, streak and missions went above the
     /// money, the two sit together everywhere.) The quick actions, and on a
-    /// phone DiPo's card and your spending, sit between them, as the Royal
-    /// gold picture has them (ADR-014).
+    /// phone DiPo's card, sit between them, as the Royal gold picture has
+    /// them (ADR-014).
     func testHomePutsThePeriodCardUnderTheCards() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let home = try String(contentsOf: root.appendingPathComponent("HomeView.swift"), encoding: .utf8)
         let lines = home.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         let cards = lines.indices.filter { lines[$0] == "moneyTop" }
         XCTAssertEqual(cards.count, 2, "one column and two columns")
-        let between: Set<String> = ["quickActions", "dipoSection", "spendingCard"]
+        let between: Set<String> = ["quickActions", "dipoSection"]
         for i in cards {
             let next = lines[(i + 1)...].first { !between.contains($0) }
             XCTAssertEqual(next, "flowCard")

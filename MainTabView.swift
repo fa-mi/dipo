@@ -553,8 +553,10 @@ struct TabRail: View {
 }
 
 /// The + in the middle of the bar and the rail (ADR-017): the add form, in
-/// a square of the plan's colour, green for Free and gold for Royal, as it
-/// was before ADR-014. The bar's one filled thing, so it reads as the action.
+/// a square of the plan's metal, the splash logo's gold for Royal and its
+/// mint-to-green for Free (ADR-019). The bar's one filled thing, so it reads
+/// as the action. The metal is light at its top on both plans, so the plus
+/// is the dark ink on both: white on Free's mint would barely show.
 struct TabAddButton: View {
     let action: () -> Void
     @Environment(\.brandTint) private var brand
@@ -563,10 +565,11 @@ struct TabAddButton: View {
         Button(action: action) {
             Image(systemName: "plus")
                 .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(brand.onMark)
+                .foregroundStyle(AppTheme.onRoyalFill)
                 .frame(width: 48, height: 48)
-                .background(brand.mark, in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
-                .shadow(color: brand.mark.opacity(0.35), radius: 6, y: 2)
+                .background(LinearGradient(colors: brand.metal, startPoint: .top, endPoint: .bottom),
+                            in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                .shadow(color: (brand.metal.last ?? brand.mark).opacity(0.45), radius: 8, y: 2)
                 .frame(maxWidth: .infinity)
                 .frame(height: 60)
                 .contentShape(Rectangle())
