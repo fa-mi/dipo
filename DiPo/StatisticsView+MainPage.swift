@@ -12,20 +12,19 @@ extension StatisticsView {
             ScrollView(showsIndicators: false) {
                 Group {
                     // Room for two phone columns (the Duo opened and turned):
-                    // how much and am I fine on the left, where it went and
-                    // what's worth knowing on the right.
+                    // how much and am I fine on the left, what is worth
+                    // knowing and where it went on the right.
                     if pageColumns == 2 {
                         HStack(alignment: .top, spacing: AppLayout.columnGap) {
                             VStack(alignment: .leading, spacing: 16) {
                                 header
-                                spendHero
-                                metricStrip
+                                overviewSummary
+                                overviewStatus
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
                             VStack(alignment: .leading, spacing: 16) {
-                                dualCards
-                                categoriesCard
-                                notesCard
+                                royalInsight
+                                overviewCategories
                                 detailLink
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
@@ -34,11 +33,10 @@ extension StatisticsView {
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
                             header
-                            spendHero
-                            metricStrip
-                            dualCards
-                            categoriesCard
-                            notesCard
+                            overviewSummary
+                            overviewStatus
+                            royalInsight
+                            overviewCategories
                             detailLink
                             Spacer(minLength: 110)
                         }
@@ -123,8 +121,9 @@ extension StatisticsView {
         }
     }
 
-    // MARK: 0 · The headline, at a glance
+    // MARK: The cash book's hero, at the top of Full analysis
     //
+    // The first page's headline until ADR-020; it now opens Full analysis.
     // Opens on what reassures and is true: whether the money lasts to payday,
     // the balance, and what it should be at payday. Then how living costs
     // compare with income — debt paid down and money put away kept apart, since
@@ -930,48 +929,10 @@ extension StatisticsView {
         }
     }
 
-    // MARK: 3 · Worth knowing
-
-    /// At most three plain sentences. The pace already sits in the summary, so
-    /// it is not repeated here.
-    var noteRows: [(icon: String, tint: Color, title: String, detail: String)] {
-        var out: [(icon: String, tint: Color, title: String, detail: String)] = []
-        if weeklyAverage > 0 {
-            out.append(("cup.and.saucer.fill", AppTheme.purple,
-                        String(format: loc("stats.weekly_line"), money(weeklyAverage)),
-                        loc("stats.weekly_line_sub")))
-        }
-        for row in patternRows where row.icon != "chart.line.uptrend.xyaxis" {
-            out.append((row.icon, row.tint, row.title, row.detail))
-        }
-        return Array(out.prefix(3))
-    }
-
-    @ViewBuilder
-    var notesCard: some View {
-        let rows = noteRows
-        if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(loc("stats.notes_title"))
-                    .font(.system(.body, weight: .bold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                if premiumMgr.canAccess(.smartBudget) {
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
-                            if i > 0 {
-                                Rectangle().fill(AppTheme.cardMid.opacity(0.7)).frame(height: 1).padding(.leading, 40)
-                            }
-                            noteRow(row.icon, row.tint, row.title, row.detail)
-                        }
-                    }
-                } else {
-                    lockedNotes(rows)
-                }
-            }
-            .padding(16)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.xl))
-        }
-    }
+    // MARK: A note's row
+    //
+    // The patterns in Full analysis. The "Worth knowing" card that used them
+    // on the first page, blurred for Free, went with ADR-020.
 
     func noteRow(_ icon: String, _ tint: Color, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
@@ -994,35 +955,6 @@ extension StatisticsView {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 10)
-    }
-
-    /// The shape of the notes with the words hidden, and one way to open them.
-    func lockedNotes(_ rows: [(icon: String, tint: Color, title: String, detail: String)]) -> some View {
-        Button {
-            HapticManager.shared.tap()
-            NotificationCenter.default.post(name: .requestOpenPaywall, object: nil)
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.prefix(2).enumerated()), id: \.offset) { _, row in
-                        noteRow(row.icon, row.tint, row.title, row.detail)
-                    }
-                }
-                .redacted(reason: .placeholder)
-                .blur(radius: 3)
-                .accessibilityHidden(true)
-                HStack(spacing: 6) {
-                    Image(systemName: "crown.fill")
-                    Text(loc("stats.insights_locked"))
-                }
-                .font(.system(.footnote, weight: .bold))
-                .foregroundStyle(PremiumPlan.royal.color)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .contentShape(Rectangle())
-            }
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: 4 · The working, one tap away

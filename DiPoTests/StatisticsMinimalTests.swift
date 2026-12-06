@@ -30,11 +30,11 @@ final class StatisticsMinimalTests: XCTestCase {
         XCTAssertTrue(found.isEmpty, "Statistics draws words in their colour, with nothing behind: \(found)")
     }
 
-    /// A note's icon has nothing behind it, and the Royal way in is words in
-    /// Royal's colour, not a tinted slab.
+    /// A note's icon has nothing behind it. (The locked notes Free saw went
+    /// with ADR-020: Free sees no Royal teaser on Statistics.)
     func testNotesCarryNoTiles() throws {
         let page = try lines("DiPo/StatisticsView+MainPage.swift")
-        for name in ["func noteRow(", "func lockedNotes("] {
+        for name in ["func noteRow("] {
             guard let start = page.firstIndex(where: { $0.contains(name) }) else {
                 XCTFail("\(name) not found"); continue
             }

@@ -77,16 +77,26 @@ struct StatisticsView: View {
     }
     @State var cycleFilter: CycleFilter = .all
     @State var weekFilter: CycleFilter = .all
+    /// Royal only: the Smart Insights Home last worked out (ADR-020).
+    @State var insightFeed = SmartInsightFeed.shared
+    /// Ask DiPo, opened from the Royal Smart Insights card.
+    @State var showAskDiPo = false
+    /// The web dashboard's sync screen, from the Royal link under the insight.
+    @State var showWebSync = false
+    /// Gold for Royal, DiPo's green for Free: the overview's bar and action.
+    @Environment(\.brandTint) var brand
 
     // MARK: - Layout
     //
-    // The screen answers four questions, in the order a person asks them, and
-    // nothing else: how much has gone out and am I fine, where did it go, what
-    // is worth knowing, and is this more than usual. It used to stack nine
-    // cards — a cash-flow card, a net card with a balance reconciliation, a net
-    // trend, commitments priced in goal-time, a weekly-rate card with an audit,
-    // a donut, patterns — which were each right and together unreadable. The
-    // working behind the numbers moved one tap away, to Full analysis.
+    // The first page is a calm check-in (ADR-020): how much went out this
+    // period, against what came in, whether that is fine, and where the most
+    // of it went. One figure, one bar, two supporting figures, one sentence,
+    // three categories. Royal adds one Smart Insight with Ask DiPo, and the way
+    // to the web dashboard. Free sees no AI and no blurred card here.
+    //
+    // Everything the first page used to carry (the cash book and balance, the
+    // day figures, Weekly and Trends, the full category breakdown) is one tap
+    // away in Full analysis. Nothing was deleted.
 
     /// Top categories shown before "Show all".
     static let categoryPreview = 5
@@ -199,6 +209,18 @@ struct StatisticsView: View {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(AppTheme.bg)
                 .preferredColorScheme(appColorScheme())
+        }
+        // Royal only: the card that opens these is not drawn for Free.
+        .sheet(isPresented: $showAskDiPo) {
+            AIChatView(initialMessage: nil, insights: insightFeed.all,
+                       isRoyal: premiumMgr.canAccess(.aiAdvisor))
+                .presentationDetents([.large]).presentationDragIndicator(.visible)
+                .presentationBackground(AppTheme.bg)
+                .preferredColorScheme(appColorScheme())
+        }
+        .sheet(isPresented: $showWebSync) {
+            WebSyncView().presentationDetents([.large]).presentationDragIndicator(.visible)
+                .presentationBackground(AppTheme.bg).preferredColorScheme(appColorScheme())
         }
         .sheet(isPresented: $showExportSheet) {
             // The headline's own figures and sentences, so the image says what

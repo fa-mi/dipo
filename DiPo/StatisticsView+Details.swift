@@ -557,8 +557,10 @@ extension StatisticsView {
     }
 
     /// Every figure the summary is built from, for anyone who wants to check it:
-    /// the balance reconciliation, the daily allowance and its audit, fixed
-    /// payments priced in goal-time, the net trend and every pattern.
+    /// the cash book and balance, the day figures, Weekly and Trends, every
+    /// category, the balance reconciliation, the daily allowance and its
+    /// audit, fixed payments priced in goal-time, the net trend and every
+    /// pattern. The first four headed the first page until ADR-020.
     var fullAnalysis: some View {
         ZStack {
             AppTheme.bg.ignoresSafeArea()
@@ -579,6 +581,14 @@ extension StatisticsView {
                         }
                     }
                     .padding(.bottom, 4)
+
+                    // The first page's former headline and cards, unchanged.
+                    Group {
+                        spendHero
+                        metricStrip
+                        dualCards
+                        categoriesCard
+                    }
 
                     // The headline's terms: spending & bills against income,
                     // debt paid and money put away on lines of their own.
@@ -601,8 +611,10 @@ extension StatisticsView {
                     SpendingTrendCard(trend: netWorthTrend, currency: displayCurrency,
                                       byPayCycle: payCycleDay != nil)
 
-                    if filteredExpenses > 0 {
-                        let insightsCard = SmartInsightsCard(
+                    // Royal only. Free sees nothing here rather than a
+                    // blurred card (ADR-020); the entitlement is unchanged.
+                    if filteredExpenses > 0, premiumMgr.canAccess(.smartBudget) {
+                        SmartInsightsCard(
                             weeklyAverage: weeklyAverage,
                             dailyAllowance: dailyAllowance,
                             irregular: irregularSpend,
@@ -613,19 +625,6 @@ extension StatisticsView {
                             periodDays: periodDayNumber,
                             leansOnPrior: priorPeriod != nil
                         )
-                        if premiumMgr.canAccess(.smartBudget) {
-                            insightsCard
-                        } else {
-                            insightsCard
-                                .blur(radius: 7)
-                                .allowsHitTesting(false)
-                                .overlay { lockedInsightsOverlay }
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    HapticManager.shared.tap()
-                                    NotificationCenter.default.post(name: .requestOpenPaywall, object: nil)
-                                }
-                        }
                     }
 
                     if premiumMgr.canAccess(.smartBudget), !commitmentReview.lines.isEmpty {
