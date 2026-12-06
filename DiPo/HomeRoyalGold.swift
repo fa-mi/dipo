@@ -7,8 +7,9 @@ import SwiftUI
 // This file holds what that picture adds to Home:
 //   - the arc on the page's ground;
 //   - the total's range (1M, 3M, 6M, 1Y);
-//   - the row of quick actions, and the sheet behind "More";
-//   - "Your spending", a ring and the top categories.
+//   - the row of quick actions, and the sheet behind "More".
+// The picture's "Your spending" ring left Home (ADR-019); Statistics has
+// the categories.
 // Free wears the same layout in green, and light mode on light surfaces.
 // Measured from the picture at 393 pt.
 
@@ -300,144 +301,5 @@ struct HomeMoreSheet: View {
             }
         }
         .padding(.bottom, 16)
-    }
-}
-
-// MARK: Your spending
-
-/// Spending by category over a period, for the ring on Home: the three
-/// largest categories and the rest together, with whole percents that add
-/// up to 100. Statistics' rules: transfers are skipped and a refund takes
-/// back its category's spending.
-enum HomeSpending {
-    struct Slice: Equatable, Identifiable {
-        /// Nil for "Others": every category after the top three, and Other.
-        let category: TxCategory?
-        let amount: Double
-        let percent: Int
-        var id: String { category?.rawValue ?? "others" }
-
-        var name: String { category?.displayLabel ?? loc("home.spending_others") }
-        var color: Color { Color(hex: (category ?? .other).iconBg) }
-    }
-
-    /// One row per transaction: its category, its signed amount in the
-    /// period's currency, and its kind.
-    static func totals(_ rows: [(category: TxCategory, amount: Double, subtype: TxSubtype)]) -> [TxCategory: Double] {
-        var totals: [TxCategory: Double] = [:]
-        for row in rows where row.subtype != .transfer {
-            if row.subtype == .refund { totals[row.category, default: 0] -= Swift.abs(row.amount) }
-            else if row.amount < 0 { totals[row.category, default: 0] += Swift.abs(row.amount) }
-        }
-        return totals.filter { $0.value > 0 }
-    }
-
-    static func slices(_ totals: [TxCategory: Double], top: Int = 3) -> [Slice] {
-        let named = totals.filter { $0.key != .other }
-            .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key.rawValue < $1.key.rawValue }
-        let shown = Array(named.prefix(top))
-        let rest = totals.values.reduce(0, +) - shown.reduce(0) { $0 + $1.value }
-        var parts: [(TxCategory?, Double)] = shown.map { ($0.key, $0.value) }
-        if rest >= 0.5 { parts.append((nil, rest)) }
-        let pcts = percents(parts.map { $0.1 })
-        return zip(parts, pcts).map { Slice(category: $0.0.0, amount: $0.0.1, percent: $0.1) }
-    }
-
-    /// Whole percents that add up to 100: each share rounded down, and the
-    /// points left over go to the largest remainders.
-    static func percents(_ amounts: [Double]) -> [Int] {
-        let total = amounts.reduce(0, +)
-        guard total > 0 else { return amounts.map { _ in 0 } }
-        let exact = amounts.map { $0 / total * 100 }
-        var whole = exact.map { Int($0.rounded(.down)) }
-        let left = 100 - whole.reduce(0, +)
-        let order = exact.indices.sorted { (exact[$0] - Double(whole[$0])) > (exact[$1] - Double(whole[$1])) }
-        for i in order.prefix(left) { whole[i] += 1 }
-        return whole
-    }
-}
-
-/// "Your spending" as drawn: the title and "See all", a ring of the
-/// categories, and each one's share beside it. On the page, not a card.
-/// The ring takes the categories' own colours, as on every other screen
-/// (ADR-014).
-struct HomeSpendingCard: View {
-    let slices: [HomeSpending.Slice]
-    var onSeeAll: () -> Void
-
-    @ScaledMetric(relativeTo: .body) private var ring: CGFloat = 92
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(loc("home.spending_title"))
-                    .font(.system(.headline))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                Button {
-                    HapticManager.shared.tap()
-                    onSeeAll()
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(loc("home.see_all"))
-                        Image(systemName: "arrow.right").accessibilityHidden(true)
-                    }
-                    .font(.system(.subheadline))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            HStack(alignment: .center, spacing: 28) {
-                SpendingRing(slices: slices, lineWidth: ring * 0.19)
-                    .frame(width: ring, height: ring)
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(slices) { slice in
-                        HStack(spacing: 10) {
-                            Circle().fill(slice.color).frame(width: 9, height: 9)
-                                .accessibilityHidden(true)
-                            Text(slice.name)
-                                .font(.system(.subheadline))
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Spacer(minLength: 8)
-                            Text(verbatim: "\(slice.percent)%")
-                                .font(.system(.subheadline, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(AppTheme.textPrimary)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(String(format: loc("home.spending_a11y"), slice.name, slice.percent))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// The ring: each slice an arc in its colour, starting at the top and
-/// going clockwise.
-private struct SpendingRing: View {
-    let slices: [HomeSpending.Slice]
-    let lineWidth: CGFloat
-
-    var body: some View {
-        let total = slices.reduce(0) { $0 + $1.amount }
-        ZStack {
-            Circle().stroke(AppTheme.cardMid, lineWidth: lineWidth)
-            if total > 0 {
-                ForEach(Array(slices.enumerated()), id: \.element.id) { index, slice in
-                    let start = slices.prefix(index).reduce(0) { $0 + $1.amount } / total
-                    Circle()
-                        .trim(from: start, to: start + slice.amount / total)
-                        .stroke(slice.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
-                        .rotationEffect(.degrees(-90))
-                }
-            }
-        }
-        .padding(lineWidth / 2)
-        .accessibilityHidden(true)
     }
 }

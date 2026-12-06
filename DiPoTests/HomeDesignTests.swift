@@ -147,6 +147,9 @@ final class HomeDesignTests: XCTestCase {
         XCTAssertEqual(royal.onMark, AppTheme.onRoyalFill)
         XCTAssertEqual(royal.shine, AppTheme.royalGoldLight)
         XCTAssertEqual(free.shine, AppTheme.flowWillow)
+        // The +'s metal is the splash logo's (ADR-019), light at the top.
+        XCTAssertEqual(royal.metal, [AppTheme.royalMetalLight, AppTheme.royalMetalDeep])
+        XCTAssertEqual(free.metal, [AppTheme.flowMint, AppTheme.accent])
     }
 
     /// No view on Home asks for the plan itself: the tint is set once, in

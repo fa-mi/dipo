@@ -2,60 +2,10 @@ import XCTest
 import SwiftUI
 @testable import DiPo
 
-/// The Royal gold Home (ADR-014, fa-mi/dipo-mcp): "Your spending", the four
-/// tabs, and Wallet opened from the accounts. Example figures only.
+/// The Royal gold Home (ADR-014, fa-mi/dipo-mcp): the four tabs, the + in the
+/// middle, and Wallet opened from the accounts.
 @MainActor
 final class HomeRoyalGoldTests: XCTestCase {
-
-    // MARK: Your spending
-
-    /// Statistics' rules: spending counts, a refund takes back its
-    /// category's spending, and transfers and income are left out.
-    func testSpendingFollowsStatisticsRules() {
-        let totals = HomeSpending.totals([
-            (category: .food, amount: -100, subtype: .normal),
-            (category: .food, amount: 20, subtype: .refund),
-            (category: .transport, amount: -50, subtype: .normal),
-            (category: .shopping, amount: -300, subtype: .transfer),
-            (category: .salary, amount: 1_000, subtype: .normal),
-            (category: .health, amount: 10, subtype: .refund),
-        ])
-        XCTAssertEqual(totals, [.food: 80, .transport: 50],
-                       "a refund with no spending against it leaves nothing")
-    }
-
-    /// The three largest categories by name, the rest together as "Others",
-    /// whose share Other joins whatever its size.
-    func testTheTopThreeAndTheRest() {
-        let slices = HomeSpending.slices([.food: 400, .transport: 300, .shopping: 200,
-                                          .bills: 60, .other: 40])
-        XCTAssertEqual(slices.map(\.category), [.food, .transport, .shopping, nil])
-        XCTAssertEqual(slices.map(\.amount), [400, 300, 200, 100])
-        XCTAssertEqual(slices.map(\.percent), [40, 30, 20, 10])
-        XCTAssertEqual(slices.last?.id, "others")
-
-        let few = HomeSpending.slices([.food: 10, .bills: 30])
-        XCTAssertEqual(few.map(\.category), [.bills, .food], "nothing left over, no Others")
-        XCTAssertTrue(HomeSpending.slices([:]).isEmpty)
-    }
-
-    /// The shares are whole and always add up to 100: the points left after
-    /// rounding down go to the largest remainders.
-    func testTheSharesAddUpTo100() {
-        XCTAssertEqual(HomeSpending.percents([1, 1, 1]), [34, 33, 33])
-        XCTAssertEqual(HomeSpending.percents([2, 1]), [67, 33])
-        XCTAssertEqual(HomeSpending.percents([5]), [100])
-        XCTAssertEqual(HomeSpending.percents([0, 0]), [0, 0])
-        let odd = HomeSpending.percents([123, 456, 789, 1011])
-        XCTAssertEqual(odd.reduce(0, +), 100)
-    }
-
-    /// Each slice wears its category's colour, Others the colour of Other.
-    func testSlicesWearTheirCategorysColour() {
-        let slices = HomeSpending.slices([.food: 10, .bills: 5, .travel: 3, .health: 1])
-        XCTAssertEqual(slices.first?.color, Color(hex: TxCategory.food.iconBg))
-        XCTAssertEqual(slices.last?.color, Color(hex: TxCategory.other.iconBg))
-    }
 
     // MARK: The tabs
 
