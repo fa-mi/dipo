@@ -256,33 +256,6 @@ extension StatisticsView {
     }
 
 
-    /// Lock overlay shown on top of the blurred Smart Insights card for
-    /// free users. Crown + "upgrade" affordance — tapping anywhere on the
-    /// card opens the Royal paywall.
-    var lockedInsightsOverlay: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: AppRadius.lg)
-                .fill(AppTheme.bg.opacity(0.35))
-            VStack(spacing: 8) {
-                ZStack {
-                    Circle().fill(AppTheme.purple.opacity(0.15)).frame(width: 46, height: 46)
-                    Image(systemName: "crown.fill")
-                        .font(.system(.title3, weight: .semibold))
-                        .foregroundStyle(AppTheme.purple)
-                }
-                Text(loc("stats.insights"))
-                    .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                HStack(spacing: 4) {
-                    Image(systemName: "lock.fill").font(.system(.caption2, weight: .bold)).imageScale(.small)
-                    Text(loc("stats.insights_locked"))
-                        .font(.system(.caption, weight: .bold))
-                }
-                .foregroundStyle(AppTheme.purple)
-            }
-        }
-    }
-
     // NOTE: Removed unused `allTx` property — it returned txs across all cards
     // without currency conversion. Use `filteredTx` (per-card) instead.
 

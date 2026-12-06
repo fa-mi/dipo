@@ -437,6 +437,7 @@ struct HomeView: View {
     private func recomputeHomeInsights() {
         guard SmartBudgetManager.shared.hasActiveBudget else {
             cachedInsights = []; cachedAnomalies = []; cachedRecurring = []
+            SmartInsightFeed.shared.publish(insights: [], anomalies: [])
             return
         }
         let tx = budgetTransactions
@@ -489,6 +490,8 @@ struct HomeView: View {
         cachedAnomalies = SmartBudgetManager.shared.spendingAnomalies(
             allTransactions: tx, periodStart: cycleStart, intents: intents)
         cachedRecurring = SmartBudgetManager.shared.detectRecurring(allTransactions: tx)
+        // Royal's Statistics shows the top one, from the same run (ADR-020).
+        SmartInsightFeed.shared.publish(insights: cachedInsights, anomalies: cachedAnomalies)
     }
 
     /// Everything on Home with something to say, most urgent first.
