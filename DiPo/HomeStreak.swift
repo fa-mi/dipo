@@ -86,69 +86,172 @@ enum StreakWeek {
         default:   return "🌱"
         }
     }
+
+    /// The marks a chain is worth reaching. Past the last there is nothing
+    /// to count down to; the streak itself stops counting at
+    /// DailyCheckIn.historyDays.
+    static let milestones = [3, 7, 14, 30, 60, 100]
+
+    /// The next mark past `n`, or nil past the last.
+    static func nextMilestone(after n: Int) -> Int? {
+        milestones.first { $0 > n }
+    }
+
+    /// The sentence under the figure: what today still needs, or that it is
+    /// done.
+    static func todayLineKey(streak: Int, today: DayKnowledge) -> String {
+        if today != .unknown { return "streak.today_done" }
+        return streak == 0 ? "streak.start" : "streak.today_open"
+    }
+
+    /// "3 more days to 7 days".
+    static func toGo(_ n: Int, next: Int) -> String {
+        let left = next - n
+        return left == 1
+            ? String(format: loc("streak.next_one"), length(next))
+            : String(format: loc("streak.next"), left, length(next))
+    }
+
+    /// Which days are linked to the next one in the chain: both accounted for.
+    static func links(_ week: [Day]) -> [Bool] {
+        guard week.count > 1 else { return [] }
+        return (0..<(week.count - 1)).map { week[$0].state == .done && week[$0 + 1].state == .done }
+    }
 }
 
-/// The streak and this week, Monday to Sunday. A day accounted for is a
-/// green tick (progress, which is what green is for), today is ringed until
-/// it is, a day that slipped by is a grey circle, and days to come are just
-/// their date.
+/// The streak, big, with what today still needs; this week as a chain, each
+/// day accounted for linked to the next; and how far it is to the next mark.
+/// Marks and links take the plan's colour (green for Free, gold for Royal):
+/// they are progress, which is what that colour is for. Fahmi asked for it to
+/// look better after build 198.
 struct StreakCard: View {
     let days: HomeDays
+    @Environment(\.brandTint) private var brand
+    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 46
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(loc("streak.title"))
-                        .font(.system(.caption, weight: .medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Text(StreakWeek.length(days.streak))
-                        .font(.system(.title2, design: .rounded, weight: .bold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .contentTransition(.numericText())
-                        .animation(.easeOut(duration: 0.4), value: days.streak)
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(loc("streak.title"))
+                    .font(.system(.caption, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+                hero
+            }
+
+            Text(loc(StreakWeek.todayLineKey(streak: days.streak, today: days.today)))
+                .font(.system(.subheadline, weight: .medium))
+                .foregroundStyle(AppTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            week
+
+            if let next = StreakWeek.nextMilestone(after: days.streak) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(StreakWeek.toGo(days.streak, next: next))
+                        Spacer(minLength: 8)
+                        Text(verbatim: "\(days.streak)/\(next)")
+                            .monospacedDigit()
+                    }
+                    .font(.system(.caption))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(AppTheme.cardMid)
+                            Capsule().fill(brand.mark)
+                                .frame(width: max(g.size.width * CGFloat(days.streak) / CGFloat(next),
+                                                  days.streak > 0 ? 6 : 0))
+                        }
+                    }
+                    .frame(height: 6)
                 }
-                Spacer(minLength: 8)
-                Text(verbatim: StreakWeek.badge(days.streak))
-                    .font(.system(size: 34))
-                    .accessibilityHidden(true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(StreakWeek.toGo(days.streak, next: next))
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+    }
+
+    /// The badge and the figure, big: the streak is the point of the sheet.
+    private var hero: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Text(verbatim: StreakWeek.badge(days.streak))
+                .font(.system(size: 52))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "\(days.streak)")
+                    .font(.system(size: figureSize, weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.4), value: days.streak)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(loc(days.streak == 1 ? "streak.in_a_row_one" : "streak.in_a_row"))
+                    .font(.system(.footnote, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(format: loc("streak.a11y"), StreakWeek.length(days.streak)))
+    }
+
+    /// Monday to Sunday: the names, then the days on one line, a link drawn
+    /// behind each pair accounted for in a row.
+    private var week: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 0) {
+                ForEach(days.week) { day in
+                    Text(day.label)
+                        .font(.system(.caption2, weight: day.isToday ? .bold : .medium))
+                        .foregroundStyle(day.isToday ? AppTheme.textPrimary : AppTheme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity)
+                }
             }
             HStack(spacing: 0) {
                 ForEach(days.week) { day in
-                    VStack(spacing: 6) {
-                        Text(day.label)
-                            .font(.system(.caption2, weight: day.isToday ? .bold : .medium))
-                            .foregroundStyle(day.isToday ? AppTheme.textPrimary : AppTheme.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        StreakDot(day: day)
-                    }
-                    .frame(maxWidth: .infinity)
+                    StreakDot(day: day).frame(maxWidth: .infinity)
                 }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(format: loc("streak.a11y_week"),
-                                       days.week.filter { $0.state == .done }.count))
+            .background {
+                GeometryReader { g in
+                    let links = StreakWeek.links(days.week)
+                    let column = g.size.width / CGFloat(max(days.week.count, 1))
+                    ForEach(links.indices, id: \.self) { i in
+                        if links[i] {
+                            Capsule()
+                                .fill(brand.mark.opacity(0.55))
+                                .frame(width: column, height: 4)
+                                .position(x: column * (CGFloat(i) + 1), y: g.size.height / 2)
+                        }
+                    }
+                }
+            }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(format: loc("streak.a11y_week"),
+                                   days.week.filter { $0.state == .done }.count))
     }
 }
 
 private struct StreakDot: View {
     let day: StreakWeek.Day
+    @Environment(\.brandTint) private var brand
 
     var body: some View {
         ZStack {
             switch day.state {
             case .done:
-                Circle().fill(AppTheme.accent)
+                Circle().fill(brand.mark)
                 Image(systemName: "checkmark")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(AppTheme.onVividFill)
+                    .font(.system(size: 12, weight: .heavy))
+                    .foregroundStyle(brand.onMark)
             case .open:
-                Circle().strokeBorder(AppTheme.accent, lineWidth: 2)
+                Circle().fill(AppTheme.cardDark)
+                Circle().strokeBorder(brand.mark, lineWidth: 2)
                 number(AppTheme.textPrimary)
             case .missed:
                 Circle().fill(AppTheme.cardMid)

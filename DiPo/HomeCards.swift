@@ -86,20 +86,26 @@ struct HomeHeader: View {
         }
     }
 
-    /// The flame and the days in a row; opens today's sheet.
+    /// The flame and the days in a row, on a pill of the card surface so
+    /// it reads as something to press; opens today's sheet. Grey until today
+    /// is accounted for.
     private var streakButton: some View {
         Button { HapticManager.shared.tap(); onStreak() } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Text(verbatim: "🔥")
                     .font(.system(.subheadline))
                     .grayscale(todayDone ? 0 : 1)
                     .opacity(todayDone ? 1 : 0.6)
                 Text(verbatim: "\(streak)")
-                    .font(.system(.subheadline, weight: .bold).monospacedDigit())
+                    .font(.system(.subheadline, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(AppTheme.textPrimary)
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.3), value: streak)
             }
             .fixedSize()
-            .padding(.horizontal, 6)
+            .padding(.leading, 10).padding(.trailing, 12)
+            .frame(minHeight: 34)
+            .background(AppTheme.cardDark, in: Capsule())
             .frame(minHeight: 44)
             .layoutPriority(1)
             .contentShape(Rectangle())
