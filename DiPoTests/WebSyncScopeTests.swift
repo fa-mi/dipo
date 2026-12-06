@@ -36,7 +36,7 @@ final class WebSyncScopeTests: XCTestCase {
     }
 
     func testTheMainCardAndItsBillCardsAreNamed() throws {
-        let bri = card("BRI", "5221845086220969")
+        let bri = card("BRI", "5221840000000969")
         let bca = card("Fahmi", "4111111111119331")
         let other = card("Mandiri", "4111111111111234")
         MainCard.set(bri)
@@ -49,7 +49,7 @@ final class WebSyncScopeTests: XCTestCase {
     }
 
     func testNoMainCardSendsNothing() {
-        let bri = card("BRI", "5221845086220969")
+        let bri = card("BRI", "5221840000000969")
         XCTAssertNil(WebSyncService.scope(cards: [bri]))
     }
 

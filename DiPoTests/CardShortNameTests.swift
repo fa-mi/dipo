@@ -34,7 +34,7 @@ final class CardShortNameTests: XCTestCase {
     /// Fahmi's Full analysis header read "Fahmi ••0969" and then "Fahmi
     /// Aquinas BCA ·· 9331, Fahmi Aquinas Mandiri ·· 3661".
     func testTheBankWrittenIntoTheNameIsWhatIsLeft() {
-        let bri = card("Fahmi Aquinas BRI", "5221845086220969")
+        let bri = card("Fahmi Aquinas BRI", "5221840000000969")
         let bca = card("Fahmi Aquinas BCA", "4111111111119331")
         let mandiri = card("Fahmi Aquinas Mandiri", "4111111111113661")
         let all = [wallet("GoPay"), bri, card("Tokopedia CC", "4111111111110000"), bca, mandiri]
@@ -60,7 +60,7 @@ final class CardShortNameTests: XCTestCase {
     }
 
     func testAloneACardKeepsItsWholeName() {
-        let c = card("Fahmi Aquinas BRI", "5221845086220969")
+        let c = card("Fahmi Aquinas BRI", "5221840000000969")
         XCTAssertEqual(c.shortName(among: [c]), "Fahmi Aquinas BRI ••0969", "never compared with itself")
         XCTAssertEqual(c.shortName(among: [c, wallet("OVO", holder: "Fahmi Aquinas")]),
                        "Fahmi Aquinas BRI ••0969", "a wallet's holder isn't a card name")
@@ -79,7 +79,7 @@ final class CardShortNameTests: XCTestCase {
     }
 
     func testAStoredMaskedNumberStillGivesItsLastFour() {
-        let c = card("Fahmi Aquinas BRI", CardNumber.stored("5221845086220969"))
+        let c = card("Fahmi Aquinas BRI", CardNumber.stored("5221840000000969"))
         XCTAssertEqual(c.shortName(among: [c]), "Fahmi Aquinas BRI ••0969")
     }
 }

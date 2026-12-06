@@ -282,7 +282,7 @@ final class NotificationTxTests: XCTestCase {
     /// The bank picked for a card, the wallet picked for it, or the bank
     /// written at the end of its name. Everyday words don't count there.
     func testACardsBankOrWallet() {
-        XCTAssertEqual(NotificationTx.issuer(of: card("Fahmi Aquinas BRI", "5221845086220969")), "bri")
+        XCTAssertEqual(NotificationTx.issuer(of: card("Fahmi Aquinas BRI", "5221840000000969")), "bri")
         XCTAssertEqual(NotificationTx.issuer(of: card("Tabungan", "4111111111110001", issuer: "mandiri")), "mandiri")
         XCTAssertEqual(NotificationTx.issuer(of: wallet("GoPay")), "gopay")
         XCTAssertEqual(NotificationTx.issuer(of: wallet("blu by BCA")), "blu")
@@ -297,7 +297,7 @@ final class NotificationTxTests: XCTestCase {
     /// Fahmi's cards: BRI, BCA and Mandiri, with the bank written in the name,
     /// and a GoPay wallet.
     private func fahmisCards() -> (bri: BankCard, bca: BankCard, mandiri: BankCard, gopay: BankCard) {
-        (card("Fahmi Aquinas BRI", "5221845086220969"), card("Fahmi Aquinas BCA", "4111111111119331"),
+        (card("Fahmi Aquinas BRI", "5221840000000969"), card("Fahmi Aquinas BCA", "4111111111119331"),
          card("Fahmi Aquinas Mandiri", "4111111111113661"), wallet("GoPay"))
     }
 
@@ -321,8 +321,8 @@ final class NotificationTxTests: XCTestCase {
     /// Two cards of the app's bank: the tail picks one, and with no tail the
     /// queue asks rather than guesses.
     func testTwoCardsOfOneBank() throws {
-        let one = card("Fahmi Aquinas BRI", "5221845086220969")
-        let two = card("Simpanan BRI", "5221845086221234")
+        let one = card("Fahmi Aquinas BRI", "5221840000000969")
+        let two = card("Simpanan BRI", "5221840000001234")
         let tailed = try XCTUnwrap(read("Transaksi Debit Rp50.000 dari rek ****1234 berhasil", app: "BRImo"))
         XCTAssertEqual(NotificationTx.card(for: tailed, in: [one, two])?.id, two.id)
         let bare = try XCTUnwrap(read("Tarik tunai Rp500.000 di ATM BRI berhasil", app: "BRImo"))

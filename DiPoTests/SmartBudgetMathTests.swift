@@ -58,7 +58,7 @@ final class SmartBudgetMathTests: XCTestCase {
     }
 
     private func card(_ name: String) -> BankCard {
-        BankCard(holderName: name, cardNumber: "5221845086220969", balance: 0, expireDate: "11/29",
+        BankCard(holderName: name, cardNumber: "5221840000000969", balance: 0, expireDate: "11/29",
                  gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
     }
 

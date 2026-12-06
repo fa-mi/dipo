@@ -24,7 +24,7 @@ final class CardPaymentDebtTests: XCTestCase {
     }
 
     private func creditCard(owed: Double) -> BankCard {
-        let c = BankCard(holderName: "Tokopedia CC", cardNumber: "5221845086220969", balance: 0, expireDate: "11/29",
+        let c = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000969", balance: 0, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         c.isCreditCard = true
         c.creditLimit = 40_000_000
