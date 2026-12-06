@@ -480,6 +480,17 @@ struct CustomTabBar: View {
     var onAdd: () -> Void
     @Environment(\.brandTint) private var brand
     @Environment(\.colorScheme) private var scheme
+    /// The strip under the bar for the home indicator: 34 pt on a phone
+    /// without a Home button, 0 on one with.
+    @State private var bottomInset: CGFloat = 0
+
+    /// How far the tabs sit down into that strip. Laid out wholly above it,
+    /// the bar stood 94 pt tall and read as too high (Fahmi, after build
+    /// 198). Sunk 14 pt, the labels still clear the home indicator by about
+    /// 17 pt. A phone with a Home button has no strip, and nothing moves.
+    static func sink(bottomInset: CGFloat) -> CGFloat {
+        max(0, min(bottomInset - 20, 14))
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -490,6 +501,7 @@ struct CustomTabBar: View {
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
+        .padding(.bottom, -Self.sink(bottomInset: bottomInset))
         .background {
             AppTheme.cardDark
                 .overlay(alignment: .top) {
@@ -498,6 +510,11 @@ struct CustomTabBar: View {
                         .frame(height: 0.5)
                 }
                 .ignoresSafeArea(edges: .bottom)
+                // Read where the ground runs past the safe area: the bar
+                // itself sits inside it, so its own inset is always 0.
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {
+                    bottomInset = $0
+                }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.activeTab)
     }
