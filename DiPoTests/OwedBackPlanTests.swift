@@ -124,13 +124,13 @@ final class OwedBackPlanTests: XCTestCase {
     // MARK: From the records
 
     func testTheDearDebtsAreReadFromTheRecords() {
-        let cc = BankCard(holderName: "Tokopedia CC", cardNumber: "5221845086220970", balance: 0, expireDate: "11/29",
+        let cc = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000970", balance: 0, expireDate: "11/29",
                           gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 1, currency: "IDR")
         cc.isCreditCard = true
         cc.creditLimit = 40_000_000
         cc.openingOwed = 5_250_000
         cc.creditSince = .distantPast
-        let bank = BankCard(holderName: "BRI", cardNumber: "5221845086220969", balance: 2_000_000, expireDate: "11/29",
+        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 2_000_000, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         let pinjol = DebtRecord(name: "Pinjol", type: DebtType.loan.rawValue, totalAmount: 3_000_000,
                                 currentBalance: 2_000_000, minimumPayment: 400_000, annualInterestRate: 30,

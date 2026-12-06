@@ -32,9 +32,9 @@ final class DebtAnalysisTests: XCTestCase {
     /// carried balance and the iPad, a loan to a friend, kos, a goal.
     private func fahmi() -> DebtAnalysisSnapshot.Inputs {
         let now = date(2026, 10, 18)
-        let bank = BankCard(holderName: "BRI", cardNumber: "5221845086220969", balance: 2_000_000, expireDate: "11/29",
+        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 2_000_000, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
-        let cc = BankCard(holderName: "Tokopedia CC", cardNumber: "5221845086220970", balance: 0, expireDate: "11/29",
+        let cc = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000970", balance: 0, expireDate: "11/29",
                           gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 1, currency: "IDR")
         cc.isCreditCard = true
         cc.creditLimit = 40_000_000

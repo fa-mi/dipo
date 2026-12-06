@@ -30,7 +30,7 @@ final class DiPoIntentsTests: XCTestCase {
         super.tearDown()
     }
 
-    private func card(_ holder: String, _ number: String = "5221845086220969", issuer: String = "",
+    private func card(_ holder: String, _ number: String = "5221840000000969", issuer: String = "",
                       balance: Double = 0, credit: Bool = false) -> BankCard {
         let c = BankCard(holderName: holder, cardNumber: number, balance: balance, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
@@ -59,7 +59,7 @@ final class DiPoIntentsTests: XCTestCase {
 
     func testSiriNamesACardByWhatTellsItApartNotItsHolder() {
         // Fahmi's cards: no bank chosen, the bank written into the name.
-        let bri = card("Fahmi Aquinas BRI", "5221845086220969")
+        let bri = card("Fahmi Aquinas BRI", "5221840000000969")
         let bca = card("Fahmi Aquinas BCA", "4111111111119331")
         let mandiri = card("Fahmi Aquinas Mandiri", "4111111111113661")
         let all = [bri, bca, mandiri]
@@ -72,7 +72,7 @@ final class DiPoIntentsTests: XCTestCase {
                               isDigitalWallet: true, walletProvider: "GoPay")
         context.insert(wallet)
         XCTAssertEqual(DiPoIntentSupport.spokenName(wallet, among: [wallet]), "GoPay")
-        let tabungan = card("Tabungan", "5221845086224821")
+        let tabungan = card("Tabungan", "5221840000004821")
         XCTAssertEqual(DiPoIntentSupport.spokenName(tabungan, among: [tabungan]), "Tabungan 4821")
     }
 

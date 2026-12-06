@@ -12,7 +12,7 @@ import XCTest
 final class CreditCardLiabilityTests: XCTestCase {
 
     private func creditCard(limit: Double, openingOwed: Double) -> BankCard {
-        let c = BankCard(holderName: "CC", cardNumber: "5221845086220969", balance: 0,
+        let c = BankCard(holderName: "CC", cardNumber: "5221840000000969", balance: 0,
                          expireDate: "11/29", gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")
         c.isCreditCard = true

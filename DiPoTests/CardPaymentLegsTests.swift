@@ -23,7 +23,7 @@ final class CardPaymentLegsTests: XCTestCase {
     }
 
     private func card(_ name: String, credit: Bool) -> BankCard {
-        let c = BankCard(holderName: name, cardNumber: credit ? "5221845086220969" : "0123456789010969",
+        let c = BankCard(holderName: name, cardNumber: credit ? "5221840000000969" : "0123456789010969",
                          balance: 0, expireDate: "11/29", gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")
         c.isCreditCard = credit

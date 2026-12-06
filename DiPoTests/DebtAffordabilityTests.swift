@@ -98,7 +98,7 @@ final class DebtAffordabilityTests: XCTestCase {
 
     private func records() -> (ModelContext, BankCard, SalarySchedule, Date) {
         let context = container.mainContext
-        let bank = BankCard(holderName: "BRI", cardNumber: "5221845086220969", balance: 0, expireDate: "11/29",
+        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 0, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         context.insert(bank)
         let salary = SalarySchedule(label: "Gaji", amount: 10_000_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
