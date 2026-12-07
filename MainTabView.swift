@@ -469,16 +469,16 @@ struct MainTabView: View {
 
 // MARK: - Custom Tab Bar
 
-/// ChatGPT's four tabs (ADR-014), the open one in the plan's colour over a
-/// soft glow of it, on a bar docked to the bottom edge: Fahmi wanted no gap
-/// under it, where the floating bar let the page show through (ADR-016).
+/// ChatGPT's four tabs (ADR-014), the open one in the plan's colour with
+/// nothing behind it (Fahmi took the glow out, ADR-023), on a bar docked to
+/// the bottom edge: Fahmi wanted no gap under it, where the floating bar let
+/// the page show through (ADR-016).
 /// The + stays in the middle, where everyone who used DiPo before knows it
 /// (ADR-017).
 struct CustomTabBar: View {
     @Bindable var vm: AppViewModel
     var namespace: Namespace.ID
     var onAdd: () -> Void
-    @Environment(\.brandTint) private var brand
     @Environment(\.colorScheme) private var scheme
     /// The strip under the bar for the home indicator: 34 pt on a phone
     /// without a Home button, 0 on one with.
@@ -527,14 +527,6 @@ struct CustomTabBar: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background {
-            // No taller than the bar, so the glow stays on it.
-            if vm.activeTab == tab {
-                RadialGradient(colors: [brand.mark.opacity(scheme == .dark ? 0.22 : 0.16), brand.mark.opacity(0)],
-                               center: .bottom, startRadius: 0, endRadius: 60)
-                    .matchedGeometryEffect(id: "tabGlow", in: namespace)
-            }
-        }
     }
 }
 
