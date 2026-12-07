@@ -4,11 +4,11 @@ import SwiftData
 
 /// The first days of a pay period, and a card bill paid on one of them.
 ///
-/// On Fahmi's payday Statistics projected one Rp 225.000 day across all 33:
-/// "Rp 0 left over each day", "Balance may run out before payday", payday at
-/// −Rp 2.072.887 and Rp 1.575.000 a week. Beside it, "1020% more than last
-/// time": a Rp 1,5 jt card bill plus the day's spending, set against the
-/// previous period's first day of Rp 154.000.
+/// On payday Statistics projected the first day's spending across the whole
+/// period: "Rp 0 left over each day", "Balance may run out before payday",
+/// and a weekly figure seven times that day. Beside it, a four-figure "% more
+/// than last time": a card bill plus the day's spending, set against the
+/// previous period's first day.
 @MainActor
 final class EarlyPeriodTests: XCTestCase {
 
@@ -111,7 +111,7 @@ final class EarlyPeriodTests: XCTestCase {
         let rows = [row("Makan", -145_000, day(10, 23, 9), .food),
                     row("Perabotan", -50_000, day(10, 23, 21), .shopping),
                     row("Bensin", -30_000, day(10, 23, 7), .transport),
-                    row("Tokopedia CC bill payment", -1_500_000, day(10, 23, 8), .debtPayment),
+                    row("Store CC bill payment", -1_500_000, day(10, 23, 8), .debtPayment),
                     row("Reksa dana", -300_000, day(10, 23, 10), .investment),
                     row("Transfer to BCA", -2_100_000, day(10, 23, 7), subtype: .transfer),
                     row("Refund perabotan", 20_000, day(10, 23, 22), .shopping, subtype: .refund)]

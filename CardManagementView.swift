@@ -96,7 +96,7 @@ enum CardNetwork {
 
     static func detect(from number: String) -> CardNetwork {
         // Digits only, so a stored number reads straight past its mask:
-        // "522184••••••0969" still starts 522184.
+        // "522184••••••2047" still starts 522184.
         let digits = number.filter(\.isNumber)
         func within(_ low: Int, _ high: Int, first count: Int) -> Bool {
             guard digits.count >= count, let n = Int(digits.prefix(count)) else { return false }

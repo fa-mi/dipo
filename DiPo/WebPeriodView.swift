@@ -4,9 +4,9 @@ import Foundation
 //
 // The dashboard's hero still read the period the way the phone stopped
 // reading it: income minus everything that went out, a credit-card payment
-// included, under "Over budget this cycle" in red. Fahmi's Rp 3,9 jt card
-// payment made a healthy card look like trouble on the big screen while the
-// phone said "Safe until payday".
+// included, under "Over budget this cycle" in red. A card bill payment made
+// a healthy period look like trouble on the big screen while the phone said
+// "Safe until payday".
 //
 // The phone now opens on whether the money lasts to payday, the balance, what
 // payday should find, living costs against income with debt paid kept apart,

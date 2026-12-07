@@ -4,11 +4,10 @@ import SwiftData
 
 /// A billed instalment goes onto the bill, and only a payment takes it off.
 ///
-/// Fahmi's Tokopedia CC (17 Oct): limit Rp 40 jt, Rp 5.750.000 owed besides,
-/// and an iPad on 12× at 0% — Rp 10.250.000, Rp 854.167 a month. The
+/// A credit card with an older balance and a 12× instalment at 0%. The
 /// instalment used to leave "locked" by the calendar alone, as though paid,
 /// and the payment that really covered it came off the rest of the balance
-/// too: Rp 854.167 short for every month paid.
+/// too: one month's instalment short for every month paid.
 @MainActor
 final class CardInstallmentBillingTests: XCTestCase {
 
@@ -27,7 +26,7 @@ final class CardInstallmentBillingTests: XCTestCase {
     }
 
     private func tokopediaCC() -> BankCard {
-        let c = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000969", balance: 0, expireDate: "11/29",
+        let c = BankCard(holderName: "Store CC", cardNumber: "5221840000002047", balance: 0, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         c.isCreditCard = true
         c.creditLimit = 40_000_000
@@ -47,7 +46,7 @@ final class CardInstallmentBillingTests: XCTestCase {
     }
 
     private func pay(_ amount: Double, on card: BankCard, at date: Date) {
-        let t = TxRecord(name: "Payment received — Tokopedia CC", date: date, amount: amount, type: "tx.type.income",
+        let t = TxRecord(name: "Payment received — Store CC", date: date, amount: amount, type: "tx.type.income",
                          icon: "CC", iconBgHex: TxCategory.other.iconBg, category: .other, currency: "IDR",
                          notes: "tx.note.cc_payment", subtype: .transfer)
         context.insert(t)
@@ -153,9 +152,9 @@ final class CardInstallmentBillingTests: XCTestCase {
         card.transactions.append(t)
     }
 
-    /// Fahmi's card on 27 Oct, as the pay screen showed it: Rp 14.699.000
-    /// used, Rp 10.250.000 of it the iPad not billed yet, Rp 199.000 of
-    /// purchases and Rp 4.250.000 older on the bill.
+    /// The card as the pay screen shows it: what is used, the part of it that
+    /// is the instalment not billed yet, this month's purchases and the older
+    /// balance on the bill.
     private func cardBeforeThePayment() -> (BankCard, CardInstallment) {
         let card = tokopediaCC()
         let ipad = iPad(on: card, start: day(10, 9))

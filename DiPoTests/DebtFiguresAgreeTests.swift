@@ -5,12 +5,12 @@ import SwiftData
 /// The Debts screen and the Financial ladder describe the same money, so they
 /// have to agree — or say why they differ.
 ///
-/// Fahmi's phone on 13 Oct: Debts read "Total you owe Rp 8.500.000" while the
-/// ladder read "Credit card: Rp 8.000.000 still owed". Both were right: the
-/// other Rp 500.000 was this month's shopping, not yet due, which the ladder
-/// leaves out of what is carried (and charged interest). Nothing said so. And
-/// the ladder's "You spend Rp 2.085.800 a month more than you earn" counted
-/// the salary but not the Rp 1 jt of side income that came every month.
+/// Debts read one total owed while the ladder read a smaller "Credit card:
+/// … still owed". Both were right: the difference was this month's shopping,
+/// not yet due, which the ladder leaves out of what is carried (and charged
+/// interest). Nothing said so. And the ladder's "You spend … a month more
+/// than you earn" counted the salary but not the side income that came every
+/// month.
 @MainActor
 final class DebtFiguresAgreeTests: XCTestCase {
 
@@ -24,7 +24,7 @@ final class DebtFiguresAgreeTests: XCTestCase {
     }
 
     private func card(credit: Bool, owed: Double = 0) -> BankCard {
-        let c = BankCard(holderName: credit ? "Tokopedia CC" : "BRI", cardNumber: "5221840000000969",
+        let c = BankCard(holderName: credit ? "Store CC" : "BRI", cardNumber: "5221840000002047",
                          balance: 0, expireDate: "11/29", gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")
         c.isCreditCard = credit

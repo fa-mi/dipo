@@ -26,7 +26,7 @@ final class RecurringManualMatchTests: XCTestCase {
     // MARK: Helpers
 
     private func makeCard() -> BankCard {
-        let c = BankCard(holderName: "BRI", cardNumber: "5221840000000969",
+        let c = BankCard(holderName: "BRI", cardNumber: "5221840000002047",
                          balance: 0, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")

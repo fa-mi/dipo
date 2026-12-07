@@ -38,7 +38,7 @@ final class CreditCardIntegrationTests: XCTestCase {
 
     @discardableResult
     private func makeCreditCard(limit: Double, owed: Double) -> BankCard {
-        let c = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000969",
+        let c = BankCard(holderName: "Store CC", cardNumber: "5221840000002047",
                          balance: 0, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")

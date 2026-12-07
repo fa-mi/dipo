@@ -3,8 +3,8 @@ import UIKit
 @testable import DiPo
 
 /// The shared spending report carries DiPo's mascot as its signature, so a
-/// picture passed around on its own still says which app made it. Fahmi:
-/// the mascot was there but couldn't be seen.
+/// picture passed around on its own still says which app made it. The mascot
+/// used to be there but couldn't be seen.
 @MainActor
 final class ShareSignatureTests: XCTestCase {
 

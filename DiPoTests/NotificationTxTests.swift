@@ -202,7 +202,7 @@ final class NotificationTxTests: XCTestCase {
     func testBankMessagesAreScreenedToo() {
         let payments = [
             "BCA: 27/09 DB Rp50.000,00 QRIS WARKOP PAK BUDI",
-            "Trx Rek. xxxx0969: Transfer IBNK ke BUDI SANTOSO Rp. 250000.00 27/09/26 21:22:13",
+            "Trx Rek. xxxx2047: Transfer IBNK ke BUDI SANTOSO Rp. 250000.00 27/09/26 21:22:13",
             "BCA: 27/09 CR Rp10.000.000,00 TRANSFER DARI PT SUMBER REJEKI",
             "BRI: Transaksi Rp50.000 di INDOMARET",
         ]
@@ -282,7 +282,7 @@ final class NotificationTxTests: XCTestCase {
     /// The bank picked for a card, the wallet picked for it, or the bank
     /// written at the end of its name. Everyday words don't count there.
     func testACardsBankOrWallet() {
-        XCTAssertEqual(NotificationTx.issuer(of: card("Budi Santoso BRI", "5221840000000969")), "bri")
+        XCTAssertEqual(NotificationTx.issuer(of: card("Budi Santoso BRI", "5221840000002047")), "bri")
         XCTAssertEqual(NotificationTx.issuer(of: card("Tabungan", "4111111111110001", issuer: "mandiri")), "mandiri")
         XCTAssertEqual(NotificationTx.issuer(of: wallet("GoPay")), "gopay")
         XCTAssertEqual(NotificationTx.issuer(of: wallet("blu by BCA")), "blu")
@@ -297,8 +297,8 @@ final class NotificationTxTests: XCTestCase {
     /// Three cards, BRI, BCA and Mandiri, with the bank written in the name,
     /// and a GoPay wallet.
     private func threeCards() -> (bri: BankCard, bca: BankCard, mandiri: BankCard, gopay: BankCard) {
-        (card("Budi Santoso BRI", "5221840000000969"), card("Budi Santoso BCA", "4111111111119331"),
-         card("Budi Santoso Mandiri", "4111111111113661"), wallet("GoPay"))
+        (card("Budi Santoso BRI", "5221840000002047"), card("Budi Santoso BCA", "4111111111115508"),
+         card("Budi Santoso Mandiri", "4111111111116624"), wallet("GoPay"))
     }
 
     func testTheSendingAppPicksTheCard() throws {
@@ -310,18 +310,18 @@ final class NotificationTxTests: XCTestCase {
         XCTAssertEqual(NotificationTx.card(for: gopay, in: all)?.id, f.gopay.id)
     }
 
-    /// "Transfer ke rek ****9331" in a Mandiri notification names where the
+    /// "Transfer ke rek ****5508" in a Mandiri notification names where the
     /// money went. It left Mandiri.
     func testAnAccountTailFromAnotherBankDoesNotMoveThePayment() throws {
         let f = threeCards()
-        let r = try XCTUnwrap(read("Transfer Rp500.000 ke rek ****9331 berhasil", app: "Livin' by Mandiri"))
+        let r = try XCTUnwrap(read("Transfer Rp500.000 ke rek ****5508 berhasil", app: "Livin' by Mandiri"))
         XCTAssertEqual(NotificationTx.card(for: r, in: [f.bri, f.bca, f.mandiri, f.gopay])?.id, f.mandiri.id)
     }
 
     /// Two cards of the app's bank: the tail picks one, and with no tail the
     /// queue asks rather than guesses.
     func testTwoCardsOfOneBank() throws {
-        let one = card("Budi Santoso BRI", "5221840000000969")
+        let one = card("Budi Santoso BRI", "5221840000002047")
         let two = card("Simpanan BRI", "5221840000001234")
         let tailed = try XCTUnwrap(read("Transaksi Debit Rp50.000 dari rek ****1234 berhasil", app: "BRImo"))
         XCTAssertEqual(NotificationTx.card(for: tailed, in: [one, two])?.id, two.id)

@@ -6,7 +6,7 @@ import XCTest
 /// AMOUNT without saying so, and it is not allowed to invent one.
 ///
 /// These are the shapes Indonesian banks and wallets actually write in. Real
-/// messages from Fahmi's own banks should be added here as they turn up; that
+/// messages from the banks people use should be added here as they turn up; that
 /// is the only way this stays honest as the banks change their formats.
 final class BankMessageParserTests: XCTestCase {
 
@@ -47,9 +47,9 @@ final class BankMessageParserTests: XCTestCase {
 
     func testTransferOutWithMaskedAccount() throws {
         let parsed = try XCTUnwrap(BankMessageParser.parse(
-            "Trx Rek. xxxx0969: Transfer IBNK ke BUDI SANTOSO Rp. 250000.00 27/09/26 21:22:13"))
+            "Trx Rek. xxxx2047: Transfer IBNK ke BUDI SANTOSO Rp. 250000.00 27/09/26 21:22:13"))
         XCTAssertEqual(parsed.amount, -250_000)
-        XCTAssertEqual(parsed.accountTail, "0969")
+        XCTAssertEqual(parsed.accountTail, "2047")
         XCTAssertTrue(parsed.merchant.contains("BUDI"), "Got: \(parsed.merchant)")
     }
 

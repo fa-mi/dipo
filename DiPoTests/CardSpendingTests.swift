@@ -116,7 +116,7 @@ final class CardSpendingTests: XCTestCase {
     /// A card's purchases are counted; the payment arriving on it is not.
     func testOnlyPurchasesAndRefundsComeFromTheCard() throws {
         let ctx = container.mainContext
-        let bri = BankCard(holderName: "BRI", cardNumber: "0123456789010969", balance: 0, expireDate: "11/29",
+        let bri = BankCard(holderName: "BRI", cardNumber: "0123456789012047", balance: 0, expireDate: "11/29",
                            gradientStart: "#000000", gradientEnd: "#000000", sortOrder: 0, currency: "IDR")
         let cc = BankCard(holderName: "Kartu Kredit", cardNumber: "0123456789010001", balance: 0, expireDate: "11/29",
                           gradientStart: "#000000", gradientEnd: "#000000", sortOrder: 1, currency: "IDR")

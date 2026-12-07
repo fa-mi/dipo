@@ -9,7 +9,7 @@ import SwiftData
 // one-line alert that named four digits and nothing else.
 //
 // A confirmation is only a safeguard if it states the consequence. "Delete card
-// ··0969?" asks whether you meant to tap the button; it does not ask the
+// ··2047?" asks whether you meant to tap the button; it does not ask the
 // question that matters, which is whether you know what leaves with it.
 //
 // So this shows the inventory, and it names the one condition that cannot be

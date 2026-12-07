@@ -7,9 +7,9 @@ import SwiftData
 // Budget can tell the part that pays off debt (a debt payment) from the part
 // covering purchases it already counted (a transfer) — see CardPaymentDebt —
 // and a third row on the card. To the person who paid, it was one payment:
-// Home showed "Tokopedia CC bill payment" twice, Rp 4.250.000 and
-// Rp 449.000, for one Rp 4.699.000 transfer, and deleting the one that looked
-// like a duplicate left the other two saying money had moved.
+// Home showed "Store CC bill payment" twice, for one transfer, and deleting
+// the one that looked like a duplicate left the other two saying money had
+// moved.
 //
 // So lists show the cash side as one row, and a payment is deleted whole.
 

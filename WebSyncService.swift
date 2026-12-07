@@ -347,7 +347,7 @@ final class WebSyncService {
     /// figures here — like Statistics — are the main card and the cards it
     /// pays bills from, so the page names them, or its balance reads as a
     /// different total from Home's. Labels as the card picker shows them
-    /// ("BRI ·· 0969"); nil without a main card, when every card is read.
+    /// ("BRI ·· 2047"); nil without a main card, when every card is read.
     static func scope(cards: [BankCard]) -> [String: Any]? {
         guard let main = MainCard.resolve(in: cards) else { return nil }
         return ["label": main.pickerLabel,

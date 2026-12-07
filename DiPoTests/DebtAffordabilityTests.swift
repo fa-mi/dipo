@@ -6,16 +6,16 @@ import SwiftData
 /// payments — and Smart Budget's one piece of advice: clear dear debt before
 /// saving or investing.
 ///
-/// Fahmi's screen on 17 Oct read "Debt: Very healthy · payments take 11% of
-/// income" and, right under it, "This pay period you've spent Rp 1.175.718
-/// more than planned", then a four-way split of the salary. How a pay period
-/// is going is Statistics' question; it no longer reaches this screen.
+/// The screen used to read "Debt: Very healthy" and, right under it, "This
+/// pay period you've spent more than planned", then a four-way split of the
+/// salary. How a pay period is going is Statistics' question; it no longer
+/// reaches this screen.
 @MainActor
 final class DebtAffordabilityTests: XCTestCase {
 
     private func english<T>(_ body: () -> T) -> T { LanguageManager.shared.withLanguage(.english, body) }
 
-    /// Fahmi's figures: Rp 10 jt income, Rp 1.129.167 a month in payments.
+    /// A salary and the month's debt payments.
     private func reading(spending: Double, payments: Double = 1_129_167,
                          income: Double = 10_000_000) -> DebtAffordability {
         DebtAffordability(monthlyIncome: income, monthlySpending: spending, monthlyPayments: payments)
@@ -98,7 +98,7 @@ final class DebtAffordabilityTests: XCTestCase {
 
     private func records() -> (ModelContext, BankCard, SalarySchedule, Date) {
         let context = container.mainContext
-        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 0, expireDate: "11/29",
+        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000002047", balance: 0, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         context.insert(bank)
         let salary = SalarySchedule(label: "Gaji", amount: 10_000_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
@@ -144,7 +144,7 @@ final class DebtAffordabilityTests: XCTestCase {
 
     // MARK: Smart Budget: clear dear debt first
 
-    /// Fahmi's card: Rp 5.500.000 carried, Rp 1.500.000 set aside a month.
+    /// A card with a balance carried and a sum set aside for it each month.
     func testTheRestOfTheShareGoesToACarriedCardBalance() {
         let a = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 1_129_167,
                                 target: .card(carried: 5_500_000))

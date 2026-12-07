@@ -32,7 +32,7 @@ final class DebtAnalysisTests: XCTestCase {
     /// balance and a laptop on instalments, a loan to a friend, rent, a goal.
     private func household() -> DebtAnalysisSnapshot.Inputs {
         let now = date(2026, 10, 18)
-        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 2_000_000, expireDate: "11/29",
+        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000002047", balance: 2_000_000, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         let cc = BankCard(holderName: "Store CC", cardNumber: "5221840000000970", balance: 0, expireDate: "11/29",
                           gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 1, currency: "IDR")

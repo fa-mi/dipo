@@ -4,10 +4,10 @@ import SwiftData
 
 /// A savings goal kept in investments counts them at today's price.
 ///
-/// Fahmi's trip to Mecca is saved in BBRI shares at two brokers. The goal said
-/// Rp 30.500.000, typed in once, while the shares sat on the Investments
-/// screen: the goal never moved with the price, and Home counted the same money
-/// twice — once in the goal, once in the portfolio.
+/// A goal saved in shares held at two brokers said a sum typed in once, while
+/// the shares sat on the Investments screen: the goal never moved with the
+/// price, and Home counted the same money twice — once in the goal, once in
+/// the portfolio.
 @MainActor
 final class GoalInvestmentsTests: XCTestCase {
 

@@ -8,7 +8,7 @@ final class WalletPocketTests: XCTestCase {
 
     private func card(_ balance: Double, currency: String = "IDR", hidden: Bool = false,
                       owed: Double? = nil) -> BankCard {
-        let c = BankCard(holderName: "Budi", cardNumber: "5221840000000969", balance: balance,
+        let c = BankCard(holderName: "Budi", cardNumber: "5221840000002047", balance: balance,
                          expireDate: "11/29", gradientStart: "#00A0E3", gradientEnd: "#005AA5",
                          sortOrder: 0, currency: currency)
         c.isHidden = hidden

@@ -19,7 +19,7 @@ final class LocalDataWipeTests: XCTestCase {
                                            configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
         let context = container.mainContext
 
-        let card = BankCard(holderName: "Bank", cardNumber: "5221840000000969", balance: 0,
+        let card = BankCard(holderName: "Bank", cardNumber: "5221840000002047", balance: 0,
                             expireDate: "11/29", gradientStart: "#000000", gradientEnd: "#111111",
                             sortOrder: 0, currency: "IDR")
         context.insert(card)

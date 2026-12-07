@@ -2,9 +2,8 @@ import XCTest
 @testable import DiPo
 
 /// Smart Budget's forecast for a group the monthly expenses still to come
-/// will push past its limit. Fahmi read "Will go Rp 177.213 over" and asked
-/// what it meant: it named no limit and no reason. The words now say what is
-/// passed and why.
+/// will push past its limit. It used to read "Will go Rp … over", which named
+/// no limit and no reason. The words now say what is passed and why.
 @MainActor
 final class BudgetForecastWordsTests: XCTestCase {
 

@@ -36,7 +36,7 @@ final class CardFaceTests: XCTestCase {
     func testThePrincipalIsReadFromTheFirstDigits() {
         let cases: [(String, CardNetwork)] = [
             ("4532118766204821", .visa),
-            ("5221840000000969", .mastercard),
+            ("5221840000002047", .mastercard),
             ("2221000000000009", .mastercard),
             ("2720990000000007", .mastercard),
             ("371449635398431", .amex),
@@ -71,9 +71,9 @@ final class CardFaceTests: XCTestCase {
 
     /// The store keeps only the BIN and the last four; the principal still reads.
     func testAStoredNumberStillNamesItsPrincipal() {
-        XCTAssertEqual(CardNetwork.detect(from: CardNumber.stored("5221840000000969")), .mastercard)
+        XCTAssertEqual(CardNetwork.detect(from: CardNumber.stored("5221840000002047")), .mastercard)
         XCTAssertEqual(CardNetwork.detect(from: CardNumber.stored("6013014008254073")), .gpn)
-        XCTAssertEqual(CardNetwork.detect(from: "5221 84•• •••• 0969"), .mastercard)
+        XCTAssertEqual(CardNetwork.detect(from: "5221 84•• •••• 2047"), .mastercard)
     }
 
     func testEachPrincipalAcceptsItsOwnLengths() {
@@ -94,9 +94,9 @@ final class CardFaceTests: XCTestCase {
     // MARK: Words on the face
 
     func testTheFaceNamesTheBankAndKeepsTheCardsOwnName() {
-        let bri = card("Budi", CardNumber.stored("5221840000000969"), issuer: "bri")
+        let bri = card("Budi", CardNumber.stored("5221840000002047"), issuer: "bri")
         XCTAssertEqual(WalletCard.title(for: bri), "BRI")
-        XCTAssertEqual(WalletCard.subtitle(for: bri), "Budi •• 0969")
+        XCTAssertEqual(WalletCard.subtitle(for: bri), "Budi •• 2047")
     }
 
     /// Without a known bank the card's own name is the title, and the

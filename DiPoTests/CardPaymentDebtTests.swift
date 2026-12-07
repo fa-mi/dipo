@@ -24,7 +24,7 @@ final class CardPaymentDebtTests: XCTestCase {
     }
 
     private func creditCard(owed: Double) -> BankCard {
-        let c = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000969", balance: 0, expireDate: "11/29",
+        let c = BankCard(holderName: "Store CC", cardNumber: "5221840000002047", balance: 0, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         c.isCreditCard = true
         c.creditLimit = 40_000_000
@@ -70,10 +70,10 @@ final class CardPaymentDebtTests: XCTestCase {
         XCTAssertEqual(s.purchases, 1_500_000, accuracy: 0.01)
     }
 
-    /// Fahmi's question: Rp 5.250.000 of older balance, Rp 500.000 bought
-    /// this month, Rp 1.500.000 paid. The debt went down by Rp 1.000.000, and
-    /// that is what Savings & debt counts — not Rp 1.500.000, which counted
-    /// the Rp 500.000 a second time after Needs and Wants had it.
+    /// An older balance, some purchases this month, and a payment bigger than
+    /// the purchases. The debt goes down by the payment less the purchases,
+    /// and that is what Savings & debt counts — not the whole payment, which
+    /// counted the purchases a second time after Needs and Wants had them.
     func testPurchasesArePaidBeforeTheOlderBalance() {
         let card = creditCard(owed: 5_250_000)
         buy(500_000, on: card, at: day(10, 10))

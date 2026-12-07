@@ -20,7 +20,7 @@ enum ScopeBalance {
         cards > 1 ? String(format: loc("stats.balance_today_cards"), cards) : loc("stats.card_balance_now")
     }
 
-    /// "BRI ••0969 Rp 7.686.000 · BCA ••9331 Rp 1.900.000", in `currency`.
+    /// "BRI ••2047 Rp 1.200.000 · BCA ••5508 Rp 800.000", in `currency`.
     /// Nil for a pot of one card: its balance is the figure itself.
     static func split(_ cards: [BankCard], among all: [BankCard], currency: String) -> String? {
         guard cards.count > 1 else { return nil }

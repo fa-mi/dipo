@@ -367,8 +367,8 @@ extension StatisticsView {
         return bills.isEmpty ? nil : bills.map { $0.shortName(among: appVM.cards) }.joined(separator: ", ")
     }
 
-    /// Every card the figures cover, on one line: "BRI ••0969 (main) · BCA
-    /// ••9331 · Mandiri ••3661". Nil without a main card.
+    /// Every card the figures cover, on one line: "BRI ••2047 (main) · BCA
+    /// ••5508 · Mandiri ••6624". Nil without a main card.
     var scopeCardsLine: String? {
         guard let main = scopeCards.first else { return nil }
         return ([String(format: loc("stats.scope_main"), main.shortName(among: appVM.cards))]
@@ -723,11 +723,10 @@ extension StatisticsView {
     // MARK: A period's first week
     //
     // A period's own days set its pace once there are enough of them. On its
-    // first day there is one. Fahmi's payday, Rp 225.000 of ordinary spending,
-    // was projected across all 33 days: "Rp 0 left over each day", "Balance
-    // may run out before payday", payday at −Rp 2.072.887 and Rp 1.575.000 a
-    // week, on the morning a Rp 10 jt salary landed. Until a period is a week
-    // old its day-to-day figures lean on the period before it.
+    // first day there is one. A payday's ordinary spending was projected
+    // across the whole period: "Rp 0 left over each day", "Balance may run
+    // out before payday", on the morning the salary landed. Until a period is
+    // a week old its day-to-day figures lean on the period before it.
 
     /// Days a period needs before its own day-to-day figures stand alone.
     static let settledDays = 7
@@ -1260,7 +1259,7 @@ extension StatisticsView {
 
     /// Single largest purchase — the anchor a list of five recent rows never
     /// gave. A card bill or money put away is not a purchase: "Biggest single
-    /// spend: Tokopedia CC bill payment, 87% of everything" named a repayment
+    /// spend: Store CC bill payment, 87% of everything" named a repayment
     /// as the period's spending.
     var biggestExpense: TxRecord? {
         filteredTx.filter { $0.amount < 0 && $0.txSubtype == .normal

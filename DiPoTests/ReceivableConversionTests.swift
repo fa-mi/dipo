@@ -75,8 +75,8 @@ final class ReceivableConversionTests: XCTestCase {
         XCTAssertEqual(loan.notes, ReceivableConversion.lentNote)
     }
 
-    /// Fahmi's case: "Mom" was written down on 4 October for Rp 10 jt; the
-    /// Rp 5 jt that left on 18 August is most likely inside that figure.
+    /// A loan to family written down weeks after the money left: the earlier
+    /// transfer is most likely inside that figure.
     func testAttachingAnEarlierRowKeepsTheAmountByDefault() {
         let mom = Receivable(personName: "Mom", amount: 10_000_000, currency: "IDR", lentAt: day(10, 4))
         mom.createdAt = day(10, 4)

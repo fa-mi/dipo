@@ -10,7 +10,7 @@ import Foundation
 // So this reads the SHAPE they share rather than any particular format:
 //
 //     BCA: 27/09 DB Rp50.000,00 QRIS WARKOP PAK BUDI
-//     Trx Rek. xxxx0969: Transfer IBNK ke BUDI Rp. 250000.00 27/09/26 21:22:13
+//     Trx Rek. xxxx2047: Transfer IBNK ke BUDI Rp. 250000.00 27/09/26 21:22:13
 //     DANA: Pembayaran Rp15.000 berhasil di Tokopedia
 //
 // An amount with a currency in front of it, a word that says which way the
@@ -183,7 +183,7 @@ enum BankMessageParser {
         return matches.max { $0.count < $1.count }
     }
 
-    /// A masked account or card tail: "xxxx0969", "**0969", "Rek. ...0969".
+    /// A masked account or card tail: "xxxx2047", "**2047", "Rek. ...2047".
     static func accountTail(in text: String) -> String? {
         let pattern = #"(?i)(?:[x*.•]{2,}|rek\.?\s*|a/c\s*|kartu\s*)\s*([0-9]{4})\b"#
         guard let r = text.range(of: pattern, options: .regularExpression) else { return nil }

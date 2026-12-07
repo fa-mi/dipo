@@ -6,7 +6,7 @@ import XCTest
 final class MainCardTests: XCTestCase {
 
     private func card(_ name: String, credit: Bool = false) -> BankCard {
-        let c = BankCard(holderName: name, cardNumber: "5221840000000969", balance: 0,
+        let c = BankCard(holderName: name, cardNumber: "5221840000002047", balance: 0,
                          expireDate: "11/29", gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")
         c.isCreditCard = credit
