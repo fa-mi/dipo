@@ -56,7 +56,7 @@ final class JointAccountTests: XCTestCase {
 
     func testInitials() {
         XCTAssertEqual(JointText.initials("rina"), "R")
-        XCTAssertEqual(JointText.initials("Fahmi Aquinas Putra"), "FA")
+        XCTAssertEqual(JointText.initials("Budi Santoso Putra"), "BS")
         XCTAssertEqual(JointText.initials(""), "?")
     }
 
@@ -65,7 +65,7 @@ final class JointAccountTests: XCTestCase {
     func testAnAccountDecodesIntegersFromFirestore() {
         let data: [String: Any] = [
             "name": "Rumah Tangga", "emoji": "🏠", "currency": "IDR",
-            "ownerUid": "a1", "ownerName": "Fahmi",
+            "ownerUid": "a1", "ownerName": "Budi",
             "memberUids": ["a1", "b1"], "memberCount": NSNumber(value: Int64(2)), "maxMembers": NSNumber(value: Int64(5)),
             "balance": NSNumber(value: Int64(4_250_000)), "monthlyBudget": NSNumber(value: Int64(3_000_000)),
             "status": "active",
@@ -275,7 +275,7 @@ final class JointAccountTests: XCTestCase {
         XCTAssertTrue(JointText.isPlaceholder("  "))
         XCTAssertTrue(JointText.isPlaceholder("Someone"))
         XCTAssertTrue(JointText.isPlaceholder("seseorang"))
-        XCTAssertFalse(JointText.isPlaceholder("Fahmi"))
+        XCTAssertFalse(JointText.isPlaceholder("Budi"))
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in ["joint.name.title", "joint.name.field", "joint.name.placeholder", "joint.name.edit"] {

@@ -37,14 +37,14 @@ final class WebSyncScopeTests: XCTestCase {
 
     func testTheMainCardAndItsBillCardsAreNamed() throws {
         let bri = card("BRI", "5221840000000969")
-        let bca = card("Fahmi", "4111111111119331")
+        let bca = card("Budi", "4111111111119331")
         let other = card("Mandiri", "4111111111111234")
         MainCard.set(bri)
         MainCard.setBillCard(bca, true)
 
         let scope = try XCTUnwrap(WebSyncService.scope(cards: [bri, bca, other]))
         XCTAssertEqual(scope["label"] as? String, "BRI ·· 0969")
-        XCTAssertEqual(scope["billCards"] as? [String], ["Fahmi ·· 9331"], "a card it doesn't pay from is left out")
+        XCTAssertEqual(scope["billCards"] as? [String], ["Budi ·· 9331"], "a card it doesn't pay from is left out")
         XCTAssertTrue(JSONSerialization.isValidJSONObject(scope))
     }
 

@@ -28,17 +28,17 @@ final class DebtAnalysisTests: XCTestCase {
         card.transactions.append(t)
     }
 
-    /// Fahmi's figures, roughly: a bank account, the Tokopedia card with a
-    /// carried balance and the iPad, a loan to a friend, kos, a goal.
-    private func fahmi() -> DebtAnalysisSnapshot.Inputs {
+    /// A made-up household: a bank account, a store card with a carried
+    /// balance and a laptop on instalments, a loan to a friend, rent, a goal.
+    private func household() -> DebtAnalysisSnapshot.Inputs {
         let now = date(2026, 10, 18)
         let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 2_000_000, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
-        let cc = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000970", balance: 0, expireDate: "11/29",
+        let cc = BankCard(holderName: "Store CC", cardNumber: "5221840000000970", balance: 0, expireDate: "11/29",
                           gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 1, currency: "IDR")
         cc.isCreditCard = true
         cc.creditLimit = 40_000_000
-        cc.openingOwed = 5_250_000
+        cc.openingOwed = 4_600_000
         cc.creditSince = .distantPast
         [bank, cc].forEach(context.insert)
         spend(50_000, .food, on: bank, at: date(2026, 6, 5))
@@ -46,40 +46,40 @@ final class DebtAnalysisTests: XCTestCase {
             spend(3_000_000, .food, on: bank, at: date(2026, month, 10))
             spend(2_000_000, .shopping, on: bank, at: date(2026, month, 12))
         }
-        let ipad = CardInstallment(cardID: cc.id, merchant: "iPad Air M3", totalAmount: 10_250_000, tenorMonths: 12,
-                                   startDate: date(2026, 10, 9), currency: "IDR")
-        ipad.createdAt = date(2026, 10, 9)
-        context.insert(ipad)
-        let salary = SalarySchedule(label: "Gaji", amount: 11_200_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
+        let laptop = CardInstallment(cardID: cc.id, merchant: "Laptop", totalAmount: 9_600_000, tenorMonths: 12,
+                                     startDate: date(2026, 10, 9), currency: "IDR")
+        laptop.createdAt = date(2026, 10, 9)
+        context.insert(laptop)
+        let salary = SalarySchedule(label: "Gaji", amount: 9_500_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
         let loan = Receivable(personName: "Budi Santoso", amount: 3_000_000, currency: "IDR", lentAt: date(2026, 8, 18))
-        let kos = RecurringExpense(label: "Kos", amount: 2_100_000, dayOfMonth: 1, currency: "IDR", cardID: bank.id)
+        let kos = RecurringExpense(label: "Kos", amount: 1_800_000, dayOfMonth: 1, currency: "IDR", cardID: bank.id)
         let goal = SavingsGoal(name: "Dana darurat", targetAmount: 30_000_000, savedAmount: 1_000_000)
         context.insert(salary); context.insert(loan); context.insert(kos); context.insert(goal)
 
-        var advice = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 1_116_667, target: .card(carried: 5_250_000))
-        advice.monthLeft = -2_102_467
+        var advice = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 960_000, target: .card(carried: 4_600_000))
+        advice.monthLeft = -1_580_000
         advice.owedToYou = 3_000_000
-        return .init(cards: [bank, cc], installments: [ipad], debts: [], receivables: [loan], salaries: [salary],
+        return .init(cards: [bank, cc], installments: [laptop], debts: [], receivables: [loan], salaries: [salary],
                      recurrings: [kos], goals: [goal],
-                     reading: DebtAffordability(monthlyIncome: 11_200_000, monthlySpending: 12_185_800,
-                                                monthlyPayments: 1_116_667),
+                     reading: DebtAffordability(monthlyIncome: 9_500_000, monthlySpending: 10_120_000,
+                                                monthlyPayments: 960_000),
                      advice: advice, budget: (0.50, 0.35, 0.15), currency: "IDR", now: now)
     }
 
     // MARK: What is sent
 
     func testTheSnapshotCarriesTheFiguresTheScreenShows() {
-        let s = DebtAnalysisSnapshot.build(fahmi())
+        let s = DebtAnalysisSnapshot.build(household())
         for expected in [
-            "income Rp 11.200.000; living costs Rp 12.185.800",
-            "Debt payments each month (minimums and instalments): Rp 1.116.667",
-            "Rp 2.102.467 short",
+            "income Rp 9.500.000; living costs Rp 10.120.000",
+            "Debt payments each month (minimums and instalments): Rp 960.000",
+            "Rp 1.580.000 short",
             "The app's verdict: Too heavy",
-            "Credit card 'Tokopedia CC'",
-            "Rp 5.250.000 of it carried over from earlier bills and charged interest",
-            "Instalment 'iPad Air M3' on it",
+            "Credit card 'Store CC'",
+            "Rp 4.600.000 of it carried over from earlier bills and charged interest",
+            "Instalment 'Laptop' on it",
             "Loan 1: Rp 3.000.000, lent 2026-08-18, no repayment date agreed",
-            "Fixed bills the user declared: Kos Rp 2.100.000",
+            "Fixed bills the user declared: Kos Rp 1.800.000",
             "Food & Drinks Rp 3.000.000",
             "Shopping Rp 2.000.000",
             "Smart Budget plan: daily needs 50%, lifestyle 35%, savings & debt 15%",
@@ -92,13 +92,13 @@ final class DebtAnalysisTests: XCTestCase {
 
     /// Who owes the user money is theirs to know, not the AI provider's.
     func testThePeopleWhoOweMoneyAreNotNamed() {
-        let s = DebtAnalysisSnapshot.build(fahmi())
+        let s = DebtAnalysisSnapshot.build(household())
         XCTAssertFalse(s.contains("Budi"), s)
         XCTAssertFalse(s.contains("Santoso"), s)
     }
 
     func testTheSnapshotStaysUnderTheWorkersLimit() {
-        var inputs = fahmi()
+        var inputs = household()
         for n in 0..<200 {
             inputs.recurrings.append(RecurringExpense(label: "Tagihan panjang sekali nomor \(n)", amount: 100_000,
                                                       dayOfMonth: 1, currency: "IDR"))
@@ -112,12 +112,12 @@ final class DebtAnalysisTests: XCTestCase {
 
     func testTheWorkersPlanDecodes() throws {
         let body = """
-        {"headline":"Tutup kekurangan dulu.","summary":"Bulan biasa kurang Rp 2.102.467.",
-         "steps":[{"title":"Kurangi belanja","detail":"Mulai dari Shopping.","amount":"Rp 2.102.467","when":"bulan ini"}],
+        {"headline":"Tutup kekurangan dulu.","summary":"Bulan biasa kurang Rp 1.580.000.",
+         "steps":[{"title":"Kurangi belanja","detail":"Mulai dari Shopping.","amount":"Rp 1.580.000","when":"bulan ini"}],
          "watchOut":["Jangan tambah utang."],"question":""}
         """
         var plan = try JSONDecoder().decode(DebtAnalysis.self, from: Data(body.utf8))
-        XCTAssertEqual(plan.steps.first?.amount, "Rp 2.102.467")
+        XCTAssertEqual(plan.steps.first?.amount, "Rp 1.580.000")
         XCTAssertNil(plan.createdAt)
         plan.createdAt = date(2026, 10, 18)
         let again = try JSONDecoder().decode(DebtAnalysis.self, from: JSONEncoder().encode(plan))
@@ -126,13 +126,13 @@ final class DebtAnalysisTests: XCTestCase {
 
     /// Kept on the phone sealed: the stored text names no debt and no amount.
     func testTheKeptPlanIsSealed() throws {
-        let plan = DebtAnalysis(headline: "Lunasi Tokopedia CC dulu.", summary: "Kartu membawa Rp 5.250.000.",
+        let plan = DebtAnalysis(headline: "Lunasi Store CC dulu.", summary: "Kartu membawa Rp 4.600.000.",
                                 steps: [.init(title: "Bayar kartu", detail: "Mulai bulan ini.",
-                                              amount: "Rp 5.250.000", when: "bulan ini")],
+                                              amount: "Rp 4.600.000", when: "bulan ini")],
                                 watchOut: [], question: "", createdAt: date(2026, 10, 18))
         let sealed = try XCTUnwrap(DebtAnalysisClient.seal(plan))
-        XCTAssertFalse(sealed.contains("Tokopedia"))
-        XCTAssertFalse(sealed.contains("5.250.000"))
+        XCTAssertFalse(sealed.contains("Store CC"))
+        XCTAssertFalse(sealed.contains("4.600.000"))
         XCTAssertEqual(DebtAnalysisClient.open(sealed), plan)
         XCTAssertNil(DebtAnalysisClient.open("{\"headline\":\"plain\"}"), "plaintext is not taken as a plan")
     }

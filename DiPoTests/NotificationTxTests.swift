@@ -271,7 +271,7 @@ final class NotificationTxTests: XCTestCase {
         return c
     }
 
-    private func wallet(_ provider: String, holder: String = "Fahmi Aquinas") -> BankCard {
+    private func wallet(_ provider: String, holder: String = "Budi Santoso") -> BankCard {
         let w = BankCard(holderName: holder, cardNumber: provider, balance: 0, expireDate: "Digital",
                          gradientStart: "#00AED6", gradientEnd: "#006E8A", sortOrder: 0, currency: "IDR",
                          isDigitalWallet: true, walletProvider: provider)
@@ -282,7 +282,7 @@ final class NotificationTxTests: XCTestCase {
     /// The bank picked for a card, the wallet picked for it, or the bank
     /// written at the end of its name. Everyday words don't count there.
     func testACardsBankOrWallet() {
-        XCTAssertEqual(NotificationTx.issuer(of: card("Fahmi Aquinas BRI", "5221840000000969")), "bri")
+        XCTAssertEqual(NotificationTx.issuer(of: card("Budi Santoso BRI", "5221840000000969")), "bri")
         XCTAssertEqual(NotificationTx.issuer(of: card("Tabungan", "4111111111110001", issuer: "mandiri")), "mandiri")
         XCTAssertEqual(NotificationTx.issuer(of: wallet("GoPay")), "gopay")
         XCTAssertEqual(NotificationTx.issuer(of: wallet("blu by BCA")), "blu")
@@ -294,15 +294,15 @@ final class NotificationTxTests: XCTestCase {
                      "Brian is not BRI.")
     }
 
-    /// Fahmi's cards: BRI, BCA and Mandiri, with the bank written in the name,
+    /// Three cards, BRI, BCA and Mandiri, with the bank written in the name,
     /// and a GoPay wallet.
-    private func fahmisCards() -> (bri: BankCard, bca: BankCard, mandiri: BankCard, gopay: BankCard) {
-        (card("Fahmi Aquinas BRI", "5221840000000969"), card("Fahmi Aquinas BCA", "4111111111119331"),
-         card("Fahmi Aquinas Mandiri", "4111111111113661"), wallet("GoPay"))
+    private func threeCards() -> (bri: BankCard, bca: BankCard, mandiri: BankCard, gopay: BankCard) {
+        (card("Budi Santoso BRI", "5221840000000969"), card("Budi Santoso BCA", "4111111111119331"),
+         card("Budi Santoso Mandiri", "4111111111113661"), wallet("GoPay"))
     }
 
     func testTheSendingAppPicksTheCard() throws {
-        let f = fahmisCards()
+        let f = threeCards()
         let all = [f.bri, f.bca, f.mandiri, f.gopay]
         let livin = try XCTUnwrap(read("Transfer ke BUDI SANTOSO sebesar Rp250.000 berhasil.", app: "Livin' by Mandiri"))
         XCTAssertEqual(NotificationTx.card(for: livin, in: all)?.id, f.mandiri.id)
@@ -313,7 +313,7 @@ final class NotificationTxTests: XCTestCase {
     /// "Transfer ke rek ****9331" in a Mandiri notification names where the
     /// money went. It left Mandiri.
     func testAnAccountTailFromAnotherBankDoesNotMoveThePayment() throws {
-        let f = fahmisCards()
+        let f = threeCards()
         let r = try XCTUnwrap(read("Transfer Rp500.000 ke rek ****9331 berhasil", app: "Livin' by Mandiri"))
         XCTAssertEqual(NotificationTx.card(for: r, in: [f.bri, f.bca, f.mandiri, f.gopay])?.id, f.mandiri.id)
     }
@@ -321,7 +321,7 @@ final class NotificationTxTests: XCTestCase {
     /// Two cards of the app's bank: the tail picks one, and with no tail the
     /// queue asks rather than guesses.
     func testTwoCardsOfOneBank() throws {
-        let one = card("Fahmi Aquinas BRI", "5221840000000969")
+        let one = card("Budi Santoso BRI", "5221840000000969")
         let two = card("Simpanan BRI", "5221840000001234")
         let tailed = try XCTUnwrap(read("Transaksi Debit Rp50.000 dari rek ****1234 berhasil", app: "BRImo"))
         XCTAssertEqual(NotificationTx.card(for: tailed, in: [one, two])?.id, two.id)
@@ -331,7 +331,7 @@ final class NotificationTxTests: XCTestCase {
 
     /// A shop's app says nothing about the card; a wallet its message names does.
     func testAShopsNotificationUsesTheWalletItNames() throws {
-        let f = fahmisCards()
+        let f = threeCards()
         let spay = wallet("Other", holder: "ShopeePay")
         let named = try XCTUnwrap(read("Pembayaran ShopeePay Rp45.000 berhasil", app: "Shopee"))
         XCTAssertEqual(NotificationTx.card(for: named, in: [f.bri, f.gopay, spay])?.id, spay.id)
@@ -342,7 +342,7 @@ final class NotificationTxTests: XCTestCase {
     /// A payment from an app whose bank has no card in DiPo goes to no card,
     /// not to whichever card its words happen to mention.
     func testAnAppWithNoCardInDiPoPicksNone() throws {
-        let f = fahmisCards()
+        let f = threeCards()
         let r = try XCTUnwrap(read("Kamu bayar Rp20.000 ke Toko BRI Link pakai DANA", app: "DANA"))
         XCTAssertNil(NotificationTx.card(for: r, in: [f.bri, f.bca, f.mandiri, f.gopay]))
     }
