@@ -180,44 +180,50 @@ struct HomeRangePicker: View {
 
 // MARK: Quick actions
 
-/// The row of four under the total. Send and Top Up in the picture became
-/// Add and Scan: DiPo records money, it never sends it (ADR-014).
+/// Two shortcuts under the accounts: Scan, and More for the features that
+/// have no tab. Add and Analytics are gone: the tab bar's + and Stats
+/// already go there (ADR-024).
 struct HomeQuickActions: View {
-    var onAdd: () -> Void
     var onScan: () -> Void
-    var onAnalytics: () -> Void
     var onMore: () -> Void
 
     var body: some View {
         HStack(spacing: 11) {
-            tile("square.and.pencil", loc("home.quick_add"), onAdd)
-            tile("doc.text.viewfinder", loc("home.quick_scan"), onScan)
-            tile("chart.bar", loc("home.quick_analytics"), onAnalytics)
-            tile("ellipsis", loc("home.quick_more"), onMore)
+            tile("doc.text.viewfinder", loc("home.quick_scan"), loc("home.quick_scan_sub"), onScan)
+            tile("ellipsis", loc("home.quick_more"), loc("home.quick_more_sub"), onMore)
         }
     }
 
-    private func tile(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+    private func tile(_ icon: String, _ label: String, _ detail: String,
+                      _ action: @escaping () -> Void) -> some View {
         Button {
             HapticManager.shared.tap()
             action()
         } label: {
-            VStack(spacing: 8) {
+            HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.system(.title3, weight: .light))
                     .foregroundStyle(AppTheme.textPrimary)
-                    .frame(height: 24)
+                    .frame(width: 28)
                     .accessibilityHidden(true)
-                Text(label)
-                    .font(.system(.subheadline))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                        .font(.system(.subheadline, weight: .medium))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                    Text(detail)
+                        .font(.system(.footnote))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .homeSurface(radius: AppRadius.lg)
             .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
         .buttonStyle(ScaleButtonStyle())
     }
