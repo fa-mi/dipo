@@ -109,6 +109,17 @@ final class StreakLookTests: XCTestCase {
         XCTAssertTrue(tabs.contains(".onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom }"))
     }
 
+    /// The open tab is its filled icon and label in the plan's colour, with
+    /// no glow behind it (ADR-023).
+    func testNothingIsDrawnBehindTheOpenTab() throws {
+        let tabs = try code("MainTabView.swift")
+        let start = try XCTUnwrap(tabs.range(of: "struct CustomTabBar"))
+        let end = try XCTUnwrap(tabs.range(of: "struct TabRail"))
+        let bar = String(tabs[start.lowerBound..<end.lowerBound])
+        XCTAssertFalse(bar.contains("RadialGradient"))
+        XCTAssertFalse(bar.contains("tabGlow"))
+    }
+
     // MARK: Words
 
     func testTheWordsInBothLanguages() {
