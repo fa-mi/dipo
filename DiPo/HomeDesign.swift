@@ -8,11 +8,11 @@ import SwiftUI
 //   2. the greeting and one line under it;
 //   3. the total as the hero, with its line and range;
 //   4. the accounts as small chips;
-//   5. the quick actions (HomeRoyalGold.swift);
-//   6. DiPo's card;
-//   7. this period, the ladder and the latest transactions, below where
+//   5. DiPo's card;
+//   6. this period, the ladder and the latest transactions, below where
 //      the picture stops.
-// The picture's "Your spending" ring left Home (ADR-019).
+// The picture's "Your spending" ring left Home (ADR-019), and its row of
+// quick actions too (ADR-024, ADR-027).
 // Places and sizes are measured from the picture at 393 pt. The type is
 // larger than drawn (ADR-015): what is read at 15 pt (subheadline) or
 // more, small labels at 13 (footnote), in Dynamic Type styles.

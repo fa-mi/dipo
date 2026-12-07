@@ -60,16 +60,16 @@ final class DuoLayoutTests: XCTestCase {
     /// The period card is the first card after the accounts, in both layouts
     /// and on every page, and once in each. (It used to move up only on a
     /// short page; since the picture, streak and missions went above the
-    /// money, the two sit together everywhere.) The quick actions, and on a
-    /// phone DiPo's card, sit between them, as the Royal gold picture has
-    /// them (ADR-014).
+    /// money, the two sit together everywhere.) On a phone DiPo's card sits
+    /// between them, as the Royal gold picture has it (ADR-014); the quick
+    /// actions that sat there too left (ADR-027).
     func testHomePutsThePeriodCardUnderTheCards() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let home = try String(contentsOf: root.appendingPathComponent("HomeView.swift"), encoding: .utf8)
         let lines = home.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         let cards = lines.indices.filter { lines[$0] == "moneyTop" }
         XCTAssertEqual(cards.count, 2, "one column and two columns")
-        let between: Set<String> = ["quickActions", "dipoSection"]
+        let between: Set<String> = ["dipoSection"]
         for i in cards {
             let next = lines[(i + 1)...].first { !between.contains($0) }
             XCTAssertEqual(next, "flowCard")

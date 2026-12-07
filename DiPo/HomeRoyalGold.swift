@@ -6,10 +6,10 @@ import SwiftUI
 // (desain/chatgpt/2026-12-05-beranda-royal-emas.png) and every part of it.
 // This file holds what that picture adds to Home:
 //   - the arc on the page's ground;
-//   - the total's range (1M, 3M, 6M, 1Y);
-//   - the row of quick actions, and the sheet behind "More".
+//   - the total's range (1M, 3M, 6M, 1Y).
 // The picture's "Your spending" ring left Home (ADR-019); Statistics has
-// the categories.
+// the categories. Its row of quick actions left too (ADR-024, ADR-027):
+// each one opened a place the tab bar or the page already reaches.
 // Free wears the same layout in green, and light mode on light surfaces.
 // Measured from the picture at 393 pt.
 
@@ -175,137 +175,5 @@ struct HomeRangePicker: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-    }
-}
-
-// MARK: Quick actions
-
-/// Two shortcuts under the accounts: Scan, and More for the features that
-/// have no tab. Add and Analytics are gone: the tab bar's + and Stats
-/// already go there (ADR-024).
-struct HomeQuickActions: View {
-    var onScan: () -> Void
-    var onMore: () -> Void
-
-    var body: some View {
-        HStack(spacing: 11) {
-            tile("doc.text.viewfinder", loc("home.quick_scan"), loc("home.quick_scan_sub"), onScan)
-            tile("ellipsis", loc("home.quick_more"), loc("home.quick_more_sub"), onMore)
-        }
-    }
-
-    private func tile(_ icon: String, _ label: String, _ detail: String,
-                      _ action: @escaping () -> Void) -> some View {
-        Button {
-            HapticManager.shared.tap()
-            action()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(.title3, weight: .light))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label)
-                        .font(.system(.subheadline, weight: .medium))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(detail)
-                        .font(.system(.footnote))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .homeSurface(radius: AppRadius.lg)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(ScaleButtonStyle())
-    }
-}
-
-/// What "More" opens: the features that left the tab bar and the page.
-struct HomeMoreSheet: View {
-    enum Item: String, CaseIterable, Identifiable {
-        case wallet, search, recap, obligations, emoney
-        var id: String { rawValue }
-
-        var icon: String {
-            switch self {
-            case .wallet:      return "wallet.bifold"
-            case .search:      return "magnifyingglass"
-            case .recap:       return "calendar"
-            case .obligations: return "creditcard"
-            case .emoney:      return "wave.3.right"
-            }
-        }
-
-        var title: String {
-            switch self {
-            case .wallet:      return loc("tab.cards")
-            case .search:      return loc("home.more_search")
-            case .recap:       return loc("recap.title")
-            case .obligations: return loc("oblig.nav")
-            case .emoney:      return loc("emoney.entry_title")
-            }
-        }
-    }
-
-    /// The e-money row shows only on a phone that can read a card.
-    var showsEMoney: Bool
-    var onPick: (Item) -> Void
-
-    private var items: [Item] { Item.allCases.filter { $0 != .emoney || showsEMoney } }
-
-    var body: some View {
-        ScrollView {
-            rows
-                .containerRelativeFrame(.horizontal)
-        }
-    }
-
-    private var rows: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(loc("home.quick_more"))
-                .font(.system(.title3, weight: .semibold))
-                .foregroundStyle(AppTheme.textPrimary)
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, 8)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(items) { item in
-                Button {
-                    HapticManager.shared.tap()
-                    onPick(item)
-                } label: {
-                    HStack(spacing: 14) {
-                        // A plain icon, as on every sheet: no tile behind it.
-                        Image(systemName: item.icon)
-                            .font(.system(.body))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .frame(width: 28)
-                            .accessibilityHidden(true)
-                        Text(item.title)
-                            .font(.system(.body))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right")
-                            .font(.system(.footnote, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 56)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.bottom, 16)
     }
 }

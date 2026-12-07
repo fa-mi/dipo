@@ -33,7 +33,7 @@ final class AppViewModel {
         planPath = [route]
     }
 
-    /// Wallet, pushed on Home: from an account chip, the total or "More".
+    /// Wallet, pushed on Home: from an account chip or the total.
     func openWallet() {
         activeTab = .home
         homePath = [.wallet]

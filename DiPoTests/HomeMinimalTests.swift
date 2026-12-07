@@ -36,7 +36,6 @@ final class HomeMinimalTests: XCTestCase {
         ("HomeAccountChips", "DiPo/HomeDesign.swift"),
         ("HomePeriodCard", "DiPo/HomeDesign.swift"),
         ("HomeLadderCard", "DiPo/HomeDesign.swift"),
-        ("HomeQuickActions", "DiPo/HomeRoyalGold.swift"),
     ]
 
     /// The card ADR-008 lets keep a tint of the brand's colour.
@@ -89,26 +88,39 @@ final class HomeMinimalTests: XCTestCase {
         }
         XCTAssertTrue(try source(of: "DiPoInsightCard", in: "DiPo/DiPoInsightCard.swift")
             .joined(separator: "\n").contains(".homeSurface()"))
-        XCTAssertTrue(try source(of: "HomeQuickActions", in: "DiPo/HomeRoyalGold.swift")
-            .joined(separator: "\n").contains(".homeSurface("))
     }
 
-    /// Home's shortcuts don't repeat the tab bar: adding is the +, and Stats
-    /// is its own tab (ADR-024). Scan and More stay, each with a line saying
-    /// what is behind it.
-    func testTheShortcutsDoNotRepeatTheTabBar() throws {
-        let row = try source(of: "HomeQuickActions", in: "DiPo/HomeRoyalGold.swift").joined(separator: "\n")
-        for gone in ["home.quick_add", "home.quick_analytics", "selectTab", "requestOpenAddTransaction"] {
-            XCTAssertFalse(row.contains(gone), gone)
+    /// Home has no row of shortcuts. Add and Analytics went first, as the
+    /// tab bar's + and Stats tab (ADR-024); Scan and More followed (ADR-027):
+    /// the scan is in the + form, the wallet opens from the account chips,
+    /// search from the list, debts from Plan, and e-money from the wallet.
+    func testHomeHasNoShortcutRow() throws {
+        let home = try String(contentsOf: root.appendingPathComponent("HomeView.swift"), encoding: .utf8)
+        let gold = try String(contentsOf: root.appendingPathComponent("DiPo/HomeRoyalGold.swift"), encoding: .utf8)
+        for gone in ["quickActions", "HomeQuickActions", "HomeMoreSheet", "ReceiptScanFlow("] {
+            XCTAssertFalse(home.contains(gone), "HomeView: \(gone)")
         }
-        XCTAssertTrue(row.contains("home.quick_scan") && row.contains("home.quick_more"))
+        for gone in ["struct HomeQuickActions", "struct HomeMoreSheet"] {
+            XCTAssertFalse(gold.contains(gone), gone)
+        }
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
-                for key in ["home.quick_scan_sub", "home.quick_more_sub"] {
-                    XCTAssertNotEqual(loc(key), key, "\(key) in \(language)")
+                for key in ["home.quick_scan", "home.quick_more", "home.more_search"] {
+                    XCTAssertEqual(loc(key), key, "\(key) left the \(language) table")
                 }
             }
         }
+        // Each of More's rows still has a way in.
+        XCTAssertTrue(home.contains("onOpen: { vm.openWallet() }"), "the wallet, from the chips")
+        XCTAssertTrue(home.contains("onOpenSearch:"), "search, from the list")
+        let plan = try String(contentsOf: root.appendingPathComponent("PlanView.swift"), encoding: .utf8)
+        XCTAssertTrue(plan.contains("row(.obligations"), "debts, from Plan")
+        let form = try String(contentsOf: root.appendingPathComponent("DiPo/AddTransactionSheet.swift"), encoding: .utf8)
+        XCTAssertTrue(form.contains("ReceiptScanFlow("), "the scan, from the + form")
+        let wallet = try String(contentsOf: root.appendingPathComponent("DiPo/WalletDeck.swift"), encoding: .utf8)
+        XCTAssertTrue(wallet.contains("showEMoney = true"), "e-money, from its card in the wallet")
+        // The monthly summary opens from its reminder; ChatGPT draws where
+        // else it goes (ADR-027).
     }
 
     /// The total's label was spaced-out capitals; it reads in sentence case
