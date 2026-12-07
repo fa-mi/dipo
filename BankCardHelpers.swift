@@ -26,7 +26,7 @@ extension BankCard {
         isHidden ? "•••• •••• •••• ••••" : formattedNumber
     }
 
-    /// How a transfer's two legs name the other card: "Transfer to •••• 0969",
+    /// How a transfer's two legs name the other card: "Transfer to •••• 2047",
     /// "Transfer from GoPay". Written into the rows' names, by the transfer
     /// form and by the review queue's "Record as a transfer".
     var transferLabel: String {
@@ -35,7 +35,7 @@ extension BankCard {
         return l4.isEmpty ? (holderName.isEmpty ? loc("transfer.card") : holderName) : "•••• \(l4)"
     }
 
-    /// Compact one-line name for choosers ("BRI ·· 0969", "GoPay"). Wallets show
+    /// Compact one-line name for choosers ("BRI ·· 2047", "GoPay"). Wallets show
     /// their provider; cards show the holder name plus the last four digits so
     /// two cards from the same bank stay distinguishable.
     var pickerLabel: String {
@@ -69,7 +69,7 @@ extension BankCard {
         return (shared < words.count ? words.dropFirst(shared) : words[...]).joined(separator: " ")
     }
 
-    /// `distinctName` and the last four digits: "BCA ••9331", "GoPay".
+    /// `distinctName` and the last four digits: "BCA ••5508", "GoPay".
     func shortName(among cards: [BankCard]) -> String {
         let name = distinctName(among: cards)
         let last4 = String(cardNumber.filter(\.isNumber).suffix(4))
@@ -154,8 +154,8 @@ extension BankCard {
     /// Sets what the card owes as of now, from its edit form — when the
     /// figure the form showed was changed. Saving the form unchanged, to
     /// rename the card say, re-based the card on that figure anyway, and it
-    /// can't hold money paid beyond the bill: the Rp 250.000 overpaid on a
-    /// Tokopedia CC was dropped, and the card read Rp 10.250.000 owed again.
+    /// can't hold money paid beyond the bill: what was overpaid on a card was
+    /// dropped, and the card read its old figure owed again.
     func setOwed(_ owed: Double, shown: Double, at date: Date = .now) {
         guard abs(owed - shown) >= 0.5 else { return }
         openingOwed = owed

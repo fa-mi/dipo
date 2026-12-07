@@ -293,7 +293,7 @@ enum DiPoIntentSupport {
         loc(cards.isEmpty ? "appintent.no_card" : "appintent.no_main")
     }
 
-    /// How Siri names a card: "BCA 9331", "GoPay" — the name Statistics
+    /// How Siri names a card: "BCA 5508", "GoPay" — the name Statistics
     /// shows (`BankCard.shortName`), without the dots, which are read out.
     /// Not `pickerLabel`: it leads with the holder, the same person on every
     /// card, so it said whose phone it was rather than which card.

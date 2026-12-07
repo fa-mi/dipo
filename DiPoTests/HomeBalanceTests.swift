@@ -42,9 +42,9 @@ final class HomeBalanceTests: XCTestCase {
         XCTAssertEqual(MonthFlowCard.remaining(income: 5_000_000, expense: 6_250_000, putAway: 0, extra: 0), -1_250_000)
     }
 
-    /// What is left takes the debts and savings out too. Fahmi's period:
-    /// Rp 19 jt in, Rp 5.353.060 spent, Rp 5.750.000 to his cards. "Left of
-    /// income Rp 13.646.940" while the money had gone; left is Rp 7.896.940.
+    /// What is left takes the debts and savings out too. "Left of income"
+    /// used to be income less spending alone, while the money paid to the
+    /// cards had gone as well.
     func testLeftTakesOutDebtPaid() {
         XCTAssertEqual(MonthFlowCard.left(income: 19_000_000, expense: 11_103_060, putAway: 5_750_000, extra: 0),
                        7_896_940)

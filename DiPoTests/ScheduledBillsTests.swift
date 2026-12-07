@@ -3,9 +3,9 @@ import SwiftData
 @testable import DiPo
 
 /// Smart Budget takes monthly expenses still to come out of what each group
-/// has left. Fahmi on payday, 23 Oct 2026: Needs read "Rp 0 spent" and Rp
-/// 196.970 a day for 33 days, with kos, the transfer home and subscriptions —
-/// Rp 3,9 jt — due before the salary of 25 Nov.
+/// has left. On payday Needs read "Rp 0 spent" and a daily sum for the whole
+/// period, with rent, the transfer home and subscriptions still due before
+/// the next salary.
 @MainActor
 final class ScheduledBillsTests: XCTestCase {
 

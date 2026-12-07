@@ -30,7 +30,7 @@ final class DiPoIntentsTests: XCTestCase {
         super.tearDown()
     }
 
-    private func card(_ holder: String, _ number: String = "5221840000000969", issuer: String = "",
+    private func card(_ holder: String, _ number: String = "5221840000002047", issuer: String = "",
                       balance: Double = 0, credit: Bool = false) -> BankCard {
         let c = BankCard(holderName: holder, cardNumber: number, balance: balance, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
@@ -59,14 +59,14 @@ final class DiPoIntentsTests: XCTestCase {
 
     func testSiriNamesACardByWhatTellsItApartNotItsHolder() {
         // Cards with no bank chosen, the bank written into the name.
-        let bri = card("Budi Santoso BRI", "5221840000000969")
-        let bca = card("Budi Santoso BCA", "4111111111119331")
-        let mandiri = card("Budi Santoso Mandiri", "4111111111113661")
+        let bri = card("Budi Santoso BRI", "5221840000002047")
+        let bca = card("Budi Santoso BCA", "4111111111115508")
+        let mandiri = card("Budi Santoso Mandiri", "4111111111116624")
         let all = [bri, bca, mandiri]
         XCTAssertEqual(all.map { DiPoIntentSupport.spokenName($0, among: all) },
-                       ["BRI 0969", "BCA 9331", "Mandiri 3661"])
+                       ["BRI 2047", "BCA 5508", "Mandiri 6624"])
         let chosen = card("Budi Santoso", issuer: "bri")
-        XCTAssertEqual(DiPoIntentSupport.spokenName(chosen, among: [chosen]), "BRI 0969")
+        XCTAssertEqual(DiPoIntentSupport.spokenName(chosen, among: [chosen]), "BRI 2047")
         let wallet = BankCard(holderName: "Budi", cardNumber: "GoPay", balance: 0, expireDate: "Digital",
                               gradientStart: "#00AED6", gradientEnd: "#006E8A", sortOrder: 0, currency: "IDR",
                               isDigitalWallet: true, walletProvider: "GoPay")
@@ -173,7 +173,7 @@ final class DiPoIntentsTests: XCTestCase {
 
     private func summary(start: Date? = nil, income: Double, living: Double,
                          days: Int? = nil) -> MoneyLeftSummary {
-        MoneyLeftSummary(cardName: "BRI 0969", balance: 4_200_000, currency: "IDR", periodStart: start,
+        MoneyLeftSummary(cardName: "BRI 2047", balance: 4_200_000, currency: "IDR", periodStart: start,
                          income: income, living: living, daysToPayday: days)
     }
 
@@ -182,13 +182,13 @@ final class DiPoIntentsTests: XCTestCase {
         LanguageManager.shared.withLanguage(.english) {
             let d = DateFormatterCache.template("dMMM").string(from: start)
             XCTAssertEqual(summary(start: start, income: 10_000_000, living: 2_150_000, days: 32).text,
-                           "BRI 0969 has \(money(4_200_000)). Since payday on \(d): \(money(2_150_000)) on spending"
+                           "BRI 2047 has \(money(4_200_000)). Since payday on \(d): \(money(2_150_000)) on spending"
                            + " and bills, \(money(7_850_000)) of your income left. Payday is in 32 days.")
         }
         LanguageManager.shared.withLanguage(.indonesian) {
             let d = DateFormatterCache.template("dMMM").string(from: start)
             XCTAssertEqual(summary(start: start, income: 10_000_000, living: 2_150_000, days: 32).text,
-                           "Saldo BRI 0969: \(money(4_200_000)). Sejak gajian \(d): belanja & tagihan"
+                           "Saldo BRI 2047: \(money(4_200_000)). Sejak gajian \(d): belanja & tagihan"
                            + " \(money(2_150_000)), sisa pemasukan \(money(7_850_000)). Gajian 32 hari lagi.")
         }
     }
@@ -196,7 +196,7 @@ final class DiPoIntentsTests: XCTestCase {
     func testSpendingPastIncomeIsSaidAsHowFarPastNotAsAMinus() {
         LanguageManager.shared.withLanguage(.english) {
             XCTAssertEqual(summary(income: 2_000_000, living: 2_350_000).text,
-                           "BRI 0969 has \(money(4_200_000)). This month: \(money(2_350_000)) on spending"
+                           "BRI 2047 has \(money(4_200_000)). This month: \(money(2_350_000)) on spending"
                            + " and bills, \(money(350_000)) more than your income.")
         }
     }
@@ -204,7 +204,7 @@ final class DiPoIntentsTests: XCTestCase {
     func testWithNoIncomeInThePeriodNothingIsLeftOfIt() {
         LanguageManager.shared.withLanguage(.english) {
             XCTAssertEqual(summary(income: 0, living: 150_000, days: 1).text,
-                           "BRI 0969 has \(money(4_200_000)). This month: \(money(150_000)) on spending"
+                           "BRI 2047 has \(money(4_200_000)). This month: \(money(150_000)) on spending"
                            + " and bills. Payday is tomorrow.")
         }
     }
@@ -215,13 +215,13 @@ final class DiPoIntentsTests: XCTestCase {
         let bri = card("Budi Santoso", issuer: "bri", balance: 1_000_000)
         row("Gaji", 10_000_000, day(10, 1), .salary, on: bri)
         row("Makan", -150_000, day(10, 20), .food, on: bri)
-        row("Tokopedia CC bill payment", -1_500_000, day(10, 21), .debtPayment, on: bri)
+        row("Store CC bill payment", -1_500_000, day(10, 21), .debtPayment, on: bri)
         row("Refund baju", 20_000, day(10, 22), .shopping, subtype: .refund, on: bri)
         row("Transfer ke BCA", -2_000_000, day(10, 22), .other, subtype: .transfer, on: bri)
         row("Kopi", -50_000, day(9, 28), .food, on: bri)
 
         let s = MoneyLeftSummary.make(main: bri, cards: [bri], schedules: [], now: day(10, 23))
-        XCTAssertEqual(s.cardName, "BRI 0969")
+        XCTAssertEqual(s.cardName, "BRI 2047")
         XCTAssertNil(s.periodStart, "no salary schedule: the calendar month, as on Home")
         XCTAssertNil(s.daysToPayday)
         XCTAssertEqual(s.income, 10_000_000, accuracy: 0.5)

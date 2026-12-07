@@ -97,7 +97,7 @@ final class LoanAffordabilityTests: XCTestCase {
     // MARK: Credit cards in the fixed load
 
     private func creditCard(openingOwed: Double) -> BankCard {
-        let c = BankCard(holderName: "CC", cardNumber: "5221840000000969", balance: 0,
+        let c = BankCard(holderName: "CC", cardNumber: "5221840000002047", balance: 0,
                          expireDate: "11/29", gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")
         c.isCreditCard = true

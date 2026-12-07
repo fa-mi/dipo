@@ -11,7 +11,7 @@ import SwiftUI
 //
 // So the toast carries the actual figure and its category colour:
 //     ✓  Rp 50.000 recorded
-//        Food & Drinks · BRI ·· 0969
+//        Food & Drinks · BRI ·· 2047
 //
 // Design rules:
 //   • Appears at the TOP — the bottom belongs to the tab bar and the sheets

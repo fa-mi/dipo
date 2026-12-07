@@ -4,7 +4,7 @@ import UIKit
 @testable import DiPo
 
 /// The pockets as they land on screen, not as their arithmetic says they
-/// should. Fahmi's Wallet showed a three-card pocket under two cards' worth of
+/// should. The Wallet showed a three-card pocket under two cards' worth of
 /// empty space while the other pocket held five; this renders the pager the
 /// way the Wallet page does, in a vertical scroll view with something under
 /// it, and reads where that something lands.
@@ -17,7 +17,7 @@ final class WalletPocketLayoutTests: XCTestCase {
     }
 
     private func card(_ issuer: String) -> BankCard {
-        let c = BankCard(holderName: "Budi", cardNumber: "5221840000000969", balance: 100_000,
+        let c = BankCard(holderName: "Budi", cardNumber: "5221840000002047", balance: 100_000,
                          expireDate: "11/29", gradientStart: "#00A0E3", gradientEnd: "#005AA5",
                          sortOrder: 0, currency: "IDR")
         c.issuerID = issuer

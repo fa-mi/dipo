@@ -1,7 +1,7 @@
 import XCTest
 @testable import DiPo
 
-// Every case here is a real receipt that produced wrong data on Fahmi's phone.
+// Every case here is a real receipt shape that produced wrong data on a phone.
 // They are written from the OCR text those screens actually yield, because the
 // defects were never in the arithmetic — they were in deciding which line on a
 // payment slip is the shop.
@@ -75,7 +75,7 @@ final class ReceiptParsingTests: XCTestCase {
         XCTAssertEqual(r.merchantName, "COTR CALF 99 QR")
     }
 
-    /// The full BRI Qita QRIS e-receipt (Fahmi's Warung Kopi RDTX scan): the
+    /// The full BRI Qita QRIS e-receipt (a coffee shop scan): the
     /// "by BRI" logo lockup was read as the shop, the clock time was thrown
     /// away for a midday default, and the category never auto-filled.
     func testQitaByBriReceiptReadsShopTimeAndCategory() {

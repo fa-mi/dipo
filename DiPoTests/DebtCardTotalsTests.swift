@@ -21,8 +21,8 @@ final class DebtCardTotalsTests: XCTestCase {
         return e
     }
 
-    /// Fahmi's screen on 9 Oct: Tokopedia CC owed Rp 8.030.000, and the
-    /// summary above it read "Total you owe Rp 0 — no active debts".
+    /// A credit card showed money owed, and the summary above it read "Total
+    /// you owe Rp 0 — no active debts".
     func testACardBalanceIsMoneyOwed() {
         let e = engine(cardOwed: 8_030_000, cardMonthly: 401_500)
         XCTAssertEqual(e.totalDebt, 8_030_000)

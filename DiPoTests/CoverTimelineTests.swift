@@ -29,17 +29,17 @@ final class CoverTimelineTests: XCTestCase {
         return t
     }
 
-    /// Fahmi's period: Mom's Rp 5 jt arrived on 4 Oct, the salary was used up
-    /// on 8 Oct paying the card. The repayment was there in time, so it is
-    /// named — with the part it actually paid, not its full Rp 5 jt.
+    /// A repayment from family arrives early in the period, and the salary is
+    /// used up a few days later paying the card. The repayment was there in
+    /// time, so it is named — with the part it actually paid, not all of it.
     func testMomsRepaymentPaidWhatTheSalaryCouldNot() {
         let rows = [tx("Main Salary", 10_000_000, at(9, 25, 0), .salary),
                     tx("Belanja", -4_500_000, at(9, 26)),
                     tx("Repaid by Mom", 5_000_000, at(10, 4, 18, 38), .incomeOther, subtype: .transfer,
                        notes: "tx.note.receivable_repaid"),
-                    tx("Tokopedia CC bill payment", -2_000_000, at(10, 4, 18, 40), .debtPayment),
+                    tx("Store CC bill payment", -2_000_000, at(10, 4, 18, 40), .debtPayment),
                     tx("kos", -2_100_000, at(10, 8, 0), .bills),
-                    tx("Tokopedia CC bill payment", -1_882_381, at(10, 8, 19, 8), .debtPayment)]
+                    tx("Store CC bill payment", -1_882_381, at(10, 8, 19, 8), .debtPayment)]
         let c = CoverTimeline.walk(rows, start: -75_485, convert: { $0.amount })
         XCTAssertEqual(c.incomeRanOutOn, at(10, 8, 19, 8))
         XCTAssertEqual(c.coveredBy, [.init(label: "Repaid by Mom", amount: 482_381)])

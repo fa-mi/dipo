@@ -44,7 +44,7 @@ final class PerformanceTests: XCTestCase {
         let container = try ModelContainer(for: schema,
                                            configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
         let ctx = container.mainContext
-        let bank = card("Bank", "5221840000000969", order: 0)
+        let bank = card("Bank", "5221840000002047", order: 0)
         let wallet = card("E-wallet", "081200000000", order: 1)
         let cc = card("CC", "4111111111111111", credit: true, order: 2)
         for c in [bank, wallet, cc] { ctx.insert(c) }

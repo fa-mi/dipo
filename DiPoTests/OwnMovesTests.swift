@@ -45,12 +45,12 @@ final class OwnMovesTests: XCTestCase {
                                   subtype: .transfer, icon: "⇄"))
     }
 
-    /// Fahmi's period from 25 Sep: Rp 1.950.000 net, and Dad's Rp 2.500.000
-    /// repayment arriving on BCA just before Rp 2.600.000 went to BRI.
+    /// A period where a family repayment arrives on one account just before
+    /// a bigger sum moves to another.
     func testTheLineOpensIntoCardsAndNamesDadsRepayment() {
-        let bri = card("Budi", "5221840000000969")
-        let bca = card("Budi", "4111111111119331")
-        let mandiri = card("Budi", "4111111111113661")
+        let bri = card("Budi", "5221840000002047")
+        let bca = card("Budi", "4111111111115508")
+        let mandiri = card("Budi", "4111111111116624")
         let ovo = card("OVO", "")
         ovo.isDigitalWallet = true
         ovo.walletProvider = "OVO"
@@ -81,8 +81,8 @@ final class OwnMovesTests: XCTestCase {
     /// With BCA read together with BRI as a bill card, moves between them
     /// cancel out inside the pot and drop out of the breakdown.
     func testMovesInsideThePotAreLeftOut() {
-        let bri = card("Budi", "5221840000000969")
-        let bca = card("Budi", "4111111111119331")
+        let bri = card("Budi", "5221840000002047")
+        let bca = card("Budi", "4111111111115508")
         let ovo = card("OVO", "")
         move(400_000, from: bri, to: bca, at: day(10, 5))
         move(2_600_000, from: bca, to: bri, at: day(10, 8, 11))
@@ -96,7 +96,7 @@ final class OwnMovesTests: XCTestCase {
     }
 
     func testALegWhoseOtherHalfIsGoneKeepsItsOwnName() {
-        let bri = card("Budi", "5221840000000969")
+        let bri = card("Budi", "5221840000002047")
         bri.transactions.append(row("Transfer from DANA", 50_000, day(10, 1), subtype: .transfer, icon: "⇄"))
         let lines = OwnMoves.lines(bri.transactions, scope: [bri], cards: [bri], convert: { $0.amount })
         XCTAssertEqual(lines.map(\.label), ["Transfer from DANA"])
@@ -105,12 +105,12 @@ final class OwnMovesTests: XCTestCase {
 
     // MARK: What paid for the spending, on a card read on its own
 
-    /// Fahmi's Mandiri on Home, 1 Nov: no income since payday, Rp 1.020.000
-    /// spent, and Rp 1.000.000 of it moved in from BRI first. The note said
-    /// all of it "came out of money already on the card".
+    /// One account on Home: no income since payday, some spending, and most of
+    /// it moved in from another account first. The note said all of it "came
+    /// out of money already on the card".
     func testMoneyMovedInFromACardOutsideIsWhatPaid() {
-        let bri = card("Budi Santoso BRI", "5221840000000969")
-        let mandiri = card("Budi Santoso Mandiri", "4616991234563661")
+        let bri = card("Budi Santoso BRI", "5221840000002047")
+        let mandiri = card("Budi Santoso Mandiri", "4616991234566624")
         let cards = [bri, mandiri]
         move(1_000_000, from: bri, to: mandiri, at: day(10, 25))
         mandiri.transactions.append(row("Listrik", -1_020_000, day(10, 26), .bills))
@@ -128,8 +128,8 @@ final class OwnMovesTests: XCTestCase {
     /// The same move read over the pot it stays inside (BRI with Mandiri as
     /// a bill card) cancels out, as before.
     func testAMoveBetweenTheCardsReadStillCancelsOut() {
-        let bri = card("Budi Santoso BRI", "5221840000000969")
-        let mandiri = card("Budi Santoso Mandiri", "4616991234563661")
+        let bri = card("Budi Santoso BRI", "5221840000002047")
+        let mandiri = card("Budi Santoso Mandiri", "4616991234566624")
         move(1_000_000, from: bri, to: mandiri, at: day(10, 25))
         mandiri.transactions.append(row("Listrik", -1_020_000, day(10, 26), .bills))
 
@@ -142,8 +142,8 @@ final class OwnMovesTests: XCTestCase {
 
     /// Money that left a card is never what paid for that card's spending.
     func testOnlyMoneyComingInIsNamed() {
-        let bri = card("Budi Santoso BRI", "5221840000000969")
-        let mandiri = card("Budi Santoso Mandiri", "4616991234563661")
+        let bri = card("Budi Santoso BRI", "5221840000002047")
+        let mandiri = card("Budi Santoso Mandiri", "4616991234566624")
         move(300_000, from: mandiri, to: bri, at: day(10, 25))
         let arrivals = OwnMoves.arrivals(into: [mandiri], cards: [bri, mandiri])
         XCTAssertNil(arrivals(mandiri.transactions[0]), "the leg leaving Mandiri")

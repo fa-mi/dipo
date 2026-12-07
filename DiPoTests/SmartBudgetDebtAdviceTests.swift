@@ -4,10 +4,9 @@ import XCTest
 /// Smart Budget's card on the Debts screen, told how a usual month really
 /// goes and what others still owe.
 ///
-/// Fahmi's screen on 18 Oct: "Debt: Too heavy" — a usual month Rp 2.102.467
-/// short — and right under it Smart Budget advised an extra Rp 383.333 on the
-/// card, money the month does not have. And nothing said what to do with the
-/// money people owed him.
+/// The screen read "Debt: Too heavy" — a usual month short — and right under
+/// it Smart Budget advised an extra payment on the card, money the month does
+/// not have. And nothing said what to do with the money people owed.
 @MainActor
 final class SmartBudgetDebtAdviceTests: XCTestCase {
 

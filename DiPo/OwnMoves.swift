@@ -3,9 +3,9 @@ import Foundation
 // MARK: - Where "between your own accounts" came from and went
 //
 // The cash book folds every move between the person's own cards into one
-// line: "Between your own accounts +Rp 1.950.000". On 8 Oct Dad paid back
-// Rp 2.500.000 into BCA, and Fahmi moved Rp 2.600.000 from BCA to BRI the
-// same day. Statistics reads BRI, so the repayment seemed to have vanished.
+// line: "Between your own accounts +Rp …". A family member paid back a loan
+// into BCA, and a bigger sum moved from BCA to BRI the same day. Statistics
+// reads BRI, so the repayment seemed to have vanished.
 // It had arrived, but as part of a transfer, inside a total.
 //
 // This breaks the line down by the other card and direction. For money that
@@ -61,7 +61,7 @@ enum OwnMoves {
     }
 
     /// For the cover walk (CoverTimeline): the card a move into `scope` came
-    /// from, by its short name ("BRI ••0969"), when that card is outside
+    /// from, by its short name ("BRI ••2047"), when that card is outside
     /// `scope`. Nil for a move between `scope`'s own cards, which cancels out,
     /// and for one whose other leg can't be found.
     ///

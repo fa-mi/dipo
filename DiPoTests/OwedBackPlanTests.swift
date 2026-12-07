@@ -130,7 +130,7 @@ final class OwedBackPlanTests: XCTestCase {
         cc.creditLimit = 40_000_000
         cc.openingOwed = 4_600_000
         cc.creditSince = .distantPast
-        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 2_000_000, expireDate: "11/29",
+        let bank = BankCard(holderName: "BRI", cardNumber: "5221840000002047", balance: 2_000_000, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         let pinjol = DebtRecord(name: "Pinjol", type: DebtType.loan.rawValue, totalAmount: 3_000_000,
                                 currentBalance: 2_000_000, minimumPayment: 400_000, annualInterestRate: 30,

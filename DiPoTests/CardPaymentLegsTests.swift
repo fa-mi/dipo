@@ -4,11 +4,11 @@ import SwiftData
 
 /// A card bill payment is one payment, however many rows it is written as.
 ///
-/// Fahmi paid Rp 4.699.000 from BRI to his Tokopedia CC on 28 Oct. The cash
-/// side was written in two parts — Rp 4.250.000 paying off debt, Rp 449.000
-/// covering purchases and the extra — and Home listed "Tokopedia CC bill
-/// payment" twice. Deleting the one that looked like a duplicate would have
-/// left the other two saying money had moved.
+/// A credit card bill paid from a bank account was written in two parts on
+/// the cash side — one paying off debt, one covering purchases and the
+/// extra — and Home listed "Store CC bill payment" twice. Deleting the one
+/// that looked like a duplicate would have left the other two saying money
+/// had moved.
 @MainActor
 final class CardPaymentLegsTests: XCTestCase {
 
@@ -23,7 +23,7 @@ final class CardPaymentLegsTests: XCTestCase {
     }
 
     private func card(_ name: String, credit: Bool) -> BankCard {
-        let c = BankCard(holderName: name, cardNumber: credit ? "5221840000000969" : "0123456789010969",
+        let c = BankCard(holderName: name, cardNumber: credit ? "5221840000002047" : "0123456789012047",
                          balance: 0, expireDate: "11/29", gradientStart: "#000000", gradientEnd: "#111111",
                          sortOrder: 0, currency: "IDR")
         c.isCreditCard = credit
@@ -52,9 +52,9 @@ final class CardPaymentLegsTests: XCTestCase {
     /// Written the way the pay screen writes it (CreditCardPaymentSheet).
     private func pay(debt: Double, moved: Double, from bri: BankCard, to cc: BankCard, at date: Date) -> Payment {
         let note = CardPaymentLegs.note
-        let d = row("Tokopedia CC bill payment", -debt, at: date, on: bri, category: .debtPayment, notes: note)
-        let m = row("Tokopedia CC bill payment", -moved, at: date, on: bri, notes: note, subtype: .transfer)
-        let c = row("Payment received — Tokopedia CC", debt + moved, at: date.addingTimeInterval(0.001), on: cc,
+        let d = row("Store CC bill payment", -debt, at: date, on: bri, category: .debtPayment, notes: note)
+        let m = row("Store CC bill payment", -moved, at: date, on: bri, notes: note, subtype: .transfer)
+        let c = row("Payment received — Store CC", debt + moved, at: date.addingTimeInterval(0.001), on: cc,
                     notes: note, subtype: .transfer)
         return Payment(debt: d, moved: m, onCard: c)
     }
@@ -64,7 +64,7 @@ final class CardPaymentLegsTests: XCTestCase {
     // MARK: One row
 
     func testOnePaymentIsOneRowOnTheList() {
-        let bri = card("BRI", credit: false), cc = card("Tokopedia CC", credit: true)
+        let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
         let p = pay(debt: 4_250_000, moved: 449_000, from: bri, to: cc, at: paidAt)
         let salary = row("interim", 8_500_000, at: paidAt.addingTimeInterval(-7 * 60), on: bri, category: .salary)
         let gold = row("Gold invest", -200_000, at: paidAt.addingTimeInterval(-6 * 3600), on: bri, category: .investment)
@@ -90,7 +90,7 @@ final class CardPaymentLegsTests: XCTestCase {
     // MARK: The whole payment, from any part
 
     func testEveryPartFindsTheWholePayment() throws {
-        let bri = card("BRI", credit: false), cc = card("Tokopedia CC", credit: true)
+        let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
         let p = pay(debt: 4_250_000, moved: 449_000, from: bri, to: cc, at: paidAt)
         try context.save()
         let all: Set<UUID> = [p.debt.id, p.moved.id, p.onCard.id]
@@ -101,7 +101,7 @@ final class CardPaymentLegsTests: XCTestCase {
 
     /// Two payments a minute apart: each keeps to its own rows.
     func testTwoPaymentsCloseTogetherStayApart() throws {
-        let bri = card("BRI", credit: false), cc = card("Tokopedia CC", credit: true)
+        let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
         let first = pay(debt: 1_000_000, moved: 250_000, from: bri, to: cc, at: paidAt)
         let second = pay(debt: 500_000, moved: 100_000, from: bri, to: cc, at: paidAt.addingTimeInterval(60))
         try context.save()
@@ -114,10 +114,10 @@ final class CardPaymentLegsTests: XCTestCase {
     /// A payment written before payments were split: one row on each side,
     /// the card's a few seconds later.
     func testAnOlderOneRowPaymentFindsItsCardSide() throws {
-        let bri = card("BRI", credit: false), cc = card("Tokopedia CC", credit: true)
-        let out = row("Tokopedia CC bill payment", -1_500_000, at: paidAt, on: bri,
+        let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
+        let out = row("Store CC bill payment", -1_500_000, at: paidAt, on: bri,
                       notes: CardPaymentLegs.note, subtype: .transfer)
-        let onCard = row("Payment received — Tokopedia CC", 1_500_000, at: paidAt.addingTimeInterval(3), on: cc,
+        let onCard = row("Payment received — Store CC", 1_500_000, at: paidAt.addingTimeInterval(3), on: cc,
                          notes: CardPaymentLegs.note, subtype: .transfer)
         try context.save()
         XCTAssertEqual(ids(CardPaymentLegs.all(of: out, in: context)), [out.id, onCard.id])
@@ -127,7 +127,7 @@ final class CardPaymentLegsTests: XCTestCase {
     // MARK: Deleting
 
     func testDeletingOnePartDeletesTheWholePayment() throws {
-        let bri = card("BRI", credit: false), cc = card("Tokopedia CC", credit: true)
+        let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
         cc.openingOwed = 4_449_000
         row("interim", 8_500_000, at: paidAt.addingTimeInterval(-7 * 60), on: bri, category: .salary)
         let p = pay(debt: 4_250_000, moved: 449_000, from: bri, to: cc, at: paidAt)
