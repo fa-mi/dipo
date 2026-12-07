@@ -2368,8 +2368,10 @@ final class LanguageManager {
         "receipt.permission.open_settings": "Open Settings",
 
         // Receipt scanner — new 3-screen flow
-        "receipt.entry.title":            "Scan Receipt",
-        "receipt.entry.subtitle":         "Auto-fill from a receipt photo",
+        "plus.scan":                      "Scan receipt",
+        "plus.emoney":                    "Read e-money",
+        "plus.wallet":                    "Wallet",
+        "plus.search":                    "Find a transaction",
         "receipt.landing.title":          "Scan",
         "receipt.landing.tab_scan":       "Scan Receipt",
         "receipt.landing.tab_upload":     "Upload Receipt",
@@ -5774,8 +5776,10 @@ final class LanguageManager {
         "receipt.permission.open_settings": "Buka Pengaturan",
 
         // Receipt scanner — alur 3 layar baru
-        "receipt.entry.title":            "Scan Struk",
-        "receipt.entry.subtitle":         "Isi otomatis dari foto struk",
+        "plus.scan":                      "Scan struk",
+        "plus.emoney":                    "Baca e-money",
+        "plus.wallet":                    "Dompet",
+        "plus.search":                    "Cari transaksi",
         "receipt.landing.title":          "Scan",
         "receipt.landing.tab_scan":       "Scan Struk",
         "receipt.landing.tab_upload":     "Unggah Struk",

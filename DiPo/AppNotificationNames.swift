@@ -41,4 +41,7 @@ extension Notification.Name {
     static let requestOpenSavingsGoals   = Notification.Name("requestOpenSavingsGoals")
     /// The monthly summary's reminder or its card in the bell was tapped.
     static let requestOpenMonthlyRecap   = Notification.Name("requestOpenMonthlyRecap")
+    /// A shortcut on the + sheet that leaves the form (PlusShortcuts.swift).
+    /// The object is the `PlusShortcut` raw value.
+    static let requestOpenPlusShortcut   = Notification.Name("requestOpenPlusShortcut")
 }
