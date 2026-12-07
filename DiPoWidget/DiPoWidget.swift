@@ -808,9 +808,9 @@ struct DiPoWidget: Widget {
 // MARK: - Preview
 
 private let sampleEntry = MonthlyExpensesEntry(
-    date: .now, expenses: 7_900_000, income: 10_000_000,
-    expensesFormatted: "Rp 7.900.000", incomeFormatted: "Rp 10.000.000",
-    leftFormatted: "Rp 2.100.000", monthLabel: "Sejak gajian 25 Agu",
+    date: .now, expenses: 6_600_000, income: 9_000_000,
+    expensesFormatted: "Rp 6.600.000", incomeFormatted: "Rp 9.000.000",
+    leftFormatted: "Rp 2.400.000", monthLabel: "Sejak gajian 25 Agu",
     isRoyal: true, topCategoryLabel: "Makan & Minum", topCategoryPercent: 42,
     labelExpenses: "Pengeluaran", labelQuickAdd: "Catat", labelTopCategory: "Terbesar",
     labelUpgrade: "Buka dengan Royal", labelLeft: "Sisa", labelOver: "Lebih",

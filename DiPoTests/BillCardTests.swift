@@ -83,30 +83,30 @@ final class BillCardTests: XCTestCase {
         XCTAssertEqual(SmartBudgetManager.shared.billCardIDs, [], "the new main card is not its own bill card")
     }
 
-    /// Salary on BRI, Rp 2.500.000 moved to BCA, kos Rp 2.100.000 paid from BCA.
-    /// The kos is spending; the move is not; the Rp 400.000 moved over and not
+    /// Salary on BRI, Rp 2.500.000 moved to BCA, kos Rp 1.900.000 paid from BCA.
+    /// The kos is spending; the move is not; the Rp 600.000 moved over and not
     /// spent is still the person's money.
     func testSpendingOnABillCardCountsAndMovesBetweenThemDoNot() {
         let bri = card("BRI"), bca = card("BCA")
-        bri.transactions = [tx("Gaji", 10_000_000, .salary),
+        bri.transactions = [tx("Gaji", 9_000_000, .salary),
                             tx("To BCA", -2_500_000, .other, subtype: .transfer, icon: "⇄"),
                             tx("Makan", -100_000, .food)]
         bca.transactions = [tx("From BRI", 2_500_000, .other, subtype: .transfer, icon: "⇄"),
-                            tx("Kos", -2_100_000, .commitment)]
+                            tx("Kos", -1_900_000, .commitment)]
         MainCard.set(bri)
         MainCard.setBillCard(bca, true)
 
         let pot = MainCard.budgetTransactions(in: [bri, bca])
         let same: (TxRecord) -> Double = { $0.amount }
-        XCTAssertEqual(StatisticsView.income(pot, convert: same), 10_000_000)
-        XCTAssertEqual(StatisticsView.expenses(pot, convert: same), 2_200_000)
+        XCTAssertEqual(StatisticsView.income(pot, convert: same), 9_000_000)
+        XCTAssertEqual(StatisticsView.expenses(pot, convert: same), 2_000_000)
         XCTAssertEqual(SmartBudgetManager.shared.spent(in: .daily, transactions: pot, targetCurrency: "IDR",
                                                        periodStart: .distantPast),
-                       2_200_000, accuracy: 0.5, "kos is a daily need of the main card's budget")
+                       2_000_000, accuracy: 0.5, "kos is a daily need of the main card's budget")
 
         let book = PeriodCashBook.build(pot, start: 0, convert: same)
         XCTAssertEqual(book.ownMoves, 0, "both legs are inside the pot")
-        XCTAssertEqual(book.end, 7_800_000, "Rp 400.000 still on BCA is counted")
+        XCTAssertEqual(book.end, 7_000_000, "Rp 600.000 still on BCA is counted")
 
         // Without the bill card the kos is in no budget at all.
         MainCard.setBillCard(bca, false)
@@ -116,25 +116,25 @@ final class BillCardTests: XCTestCase {
 
     func testABillOnABillCardIsProjectedAndCommitted() {
         let bri = card("BRI"), bca = card("BCA")
-        let kos = RecurringExpense(label: "Kos", amount: 2_100_000, dayOfMonth: 28,
+        let kos = RecurringExpense(label: "Kos", amount: 1_900_000, dayOfMonth: 28,
                                    category: .commitment, currency: "IDR", cardID: bca.id)
         context.insert(kos)
         let end = Date.now.addingTimeInterval(40 * 86_400)
         XCTAssertEqual(StatisticsView.upcomingFixed(recurrings: [kos], cardIDs: [bri.id],
                                                     periodEnd: end, currency: "IDR"), 0)
         XCTAssertEqual(StatisticsView.upcomingFixed(recurrings: [kos], cardIDs: [bri.id, bca.id],
-                                                    periodEnd: end, currency: "IDR"), 2_100_000)
+                                                    periodEnd: end, currency: "IDR"), 1_900_000)
 
         MainCard.set(bri)
-        let pay = SalarySchedule(label: "Gaji", amount: 10_000_000, dayOfMonth: 25,
+        let pay = SalarySchedule(label: "Gaji", amount: 9_000_000, dayOfMonth: 25,
                                  currency: "IDR", cardID: bri.id)
         context.insert(pay)
         let alone = StatisticsView.dailyAllowance(cycleDays: 30, salarySchedules: [pay], recurringPlans: [kos],
                                                   mainCardID: bri.id, currency: "IDR")
         let withBills = StatisticsView.dailyAllowance(cycleDays: 30, salarySchedules: [pay], recurringPlans: [kos],
                                                       mainCardID: bri.id, billCardIDs: [bca.id], currency: "IDR")
-        XCTAssertEqual(alone ?? 0, 10_000_000 / 30, accuracy: 0.5)
-        XCTAssertEqual(withBills ?? 0, 7_900_000 / 30, accuracy: 0.5)
+        XCTAssertEqual(alone ?? 0, 9_000_000 / 30, accuracy: 0.5)
+        XCTAssertEqual(withBills ?? 0, 7_100_000 / 30, accuracy: 0.5)
     }
 
     func testRollupBucketsCanBeReadOverSeveralCards() {

@@ -78,11 +78,11 @@ final class DiPoTalkTests: XCTestCase {
     }
 
     func testHomeRemindersInOrderAndOnlyInsideTheWindow() {
-        let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 2.100.000", daysLeft: 1, autoRecord: true)
+        let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 1.900.000", daysLeft: 1, autoRecord: true)
         let all = DiPoNudge.all(unread: 2, bill: bill, daysToPayday: 2, payDate: .now)
         XCTAssertEqual(all.map(\.action), [.notifications, .bills, .salary])
-        XCTAssertTrue(all[1].text.contains("kos") && all[1].text.contains("Rp 2.100.000"))
-        let far = DiPoNudge.Bill(label: "kos", amount: "Rp 2.100.000", daysLeft: 9, autoRecord: true)
+        XCTAssertTrue(all[1].text.contains("kos") && all[1].text.contains("Rp 1.900.000"))
+        let far = DiPoNudge.Bill(label: "kos", amount: "Rp 1.900.000", daysLeft: 9, autoRecord: true)
         XCTAssertTrue(DiPoNudge.all(unread: 0, bill: far, daysToPayday: 16, payDate: .now).isEmpty,
                       "nothing to say: DiPo just invites a question")
     }
@@ -91,7 +91,7 @@ final class DiPoTalkTests: XCTestCase {
     /// sentence. A bill is its date and amount, then the balance after.
     func testHomeRowSaysTheThingNotTheExclamation() {
         LanguageManager.shared.withLanguage(.indonesian) {
-            let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 2.100.000", daysLeft: 1, autoRecord: true,
+            let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 1.900.000", daysLeft: 1, autoRecord: true,
                                       balanceAfter: "Rp 4.036.015")
             let all = DiPoNudge.all(unread: 2, bill: bill, daysToPayday: 2, payDate: .now)
             XCTAssertEqual(all.map(\.action), [.notifications, .bills, .salary])
@@ -100,7 +100,7 @@ final class DiPoTalkTests: XCTestCase {
             XCTAssertEqual(all[0].rowDetail, loc("dipo.link.notifications"))
             XCTAssertFalse(all[0].rowTitle.contains("Psst"))
 
-            XCTAssertEqual(all[1].rowTitle, "Besok tagihan kos, Rp 2.100.000.")
+            XCTAssertEqual(all[1].rowTitle, "Besok tagihan kos, Rp 1.900.000.")
             XCTAssertEqual(all[1].rowDetail, "Saldo setelahnya Rp 4.036.015.")
 
             // Payday keeps its own short heading, with the advice under it.
@@ -128,7 +128,7 @@ final class DiPoTalkTests: XCTestCase {
     }
 
     func testBillSaysTheBalanceAfterWhenKnown() {
-        let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 2.100.000", daysLeft: 1, autoRecord: true,
+        let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 1.900.000", daysLeft: 1, autoRecord: true,
                                   balanceAfter: "Rp 4.036.015")
         let text = DiPoNudge.all(unread: 0, bill: bill, daysToPayday: nil, payDate: nil).first?.text ?? ""
         XCTAssertTrue(text.contains("Rp 4.036.015"))
@@ -143,7 +143,7 @@ final class DiPoTalkTests: XCTestCase {
     }
 
     func testCheckInRanksAfterUnreadBeforeBills() {
-        let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 2.100.000", daysLeft: 1, autoRecord: false)
+        let bill = DiPoNudge.Bill(label: "kos", amount: "Rp 1.900.000", daysLeft: 1, autoRecord: false)
         let all = DiPoNudge.all(unread: 1, checkIn: true, bill: bill, daysToPayday: 2, payDate: .now)
         XCTAssertEqual(all.map(\.action), [.notifications, .checkIn, .bills, .salary])
         XCTAssertEqual(DiPoNudge.all(unread: 0, checkIn: true, bill: nil, daysToPayday: nil, payDate: nil).map(\.action),

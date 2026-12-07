@@ -44,7 +44,7 @@ final class CardSpendingTests: XCTestCase {
     private func cardRows() -> [TxRecord] {
         [
             tx("Sepatu", -1_500_000, .shopping),
-            tx("Gym", -500_000, .health),
+            tx("Gym", -400_000, .health),
             tx("Refund sepatu", 100_000, .shopping, subtype: .refund),
         ]
     }
@@ -52,11 +52,11 @@ final class CardSpendingTests: XCTestCase {
     func testCardPurchasesCountButLeaveTheBalanceAlone() {
         let book = PeriodCashBook.build(potRows(), start: 300_000, convert: { $0.amount },
                                         cardSpending: cardRows())
-        XCTAssertEqual(book.onCard, 1_900_000, accuracy: 0.5, "two purchases less the refund")
-        XCTAssertEqual(book.spent, 6_000_000 + 2_000_000 + 1_900_000, accuracy: 0.5)
+        XCTAssertEqual(book.onCard, 1_800_000, accuracy: 0.5, "two purchases less the refund")
+        XCTAssertEqual(book.spent, 6_000_000 + 2_000_000 + 1_800_000, accuracy: 0.5)
         XCTAssertEqual(book.debtPaid, 2_000_000, accuracy: 0.5)
-        XCTAssertEqual(book.living, 7_900_000, accuracy: 0.5, "living costs include what went on the card")
-        XCTAssertEqual(book.livingNet, 2_100_000, accuracy: 0.5)
+        XCTAssertEqual(book.living, 7_800_000, accuracy: 0.5, "living costs include what went on the card")
+        XCTAssertEqual(book.livingNet, 2_200_000, accuracy: 0.5)
         // The balance is the cash: 300.000 + 10 jt − 6 jt − 2 jt − 500.000.
         XCTAssertEqual(book.end, 1_800_000, accuracy: 0.5)
     }
@@ -102,7 +102,7 @@ final class CardSpendingTests: XCTestCase {
         let money: (Double) -> String = { "Rp \(Int($0.rounded()))" }
         LanguageManager.shared.withLanguage(.indonesian) {
             let text = book.cardSentence(money: money) ?? ""
-            XCTAssertTrue(text.contains("Rp 1900000"), text)
+            XCTAssertTrue(text.contains("Rp 1800000"), text)
             XCTAssertTrue(text.contains("kartu kredit"), text)
             XCTAssertTrue(book.livingSentence(money: money).contains("kartu kredit"))
         }

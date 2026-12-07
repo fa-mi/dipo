@@ -44,7 +44,7 @@ final class ExtraFundsTests: XCTestCase {
                        "income already counts")
         XCTAssertFalse(ExtraFunds.canFlag(tx("From BCA", 2_600_000, on: day(10, 8), subtype: .transfer, icon: "⇄")),
                        "the person's own money moving between cards")
-        XCTAssertFalse(ExtraFunds.canFlag(tx("Kos", -2_100_000, on: day(10, 8), .commitment)))
+        XCTAssertFalse(ExtraFunds.canFlag(tx("Kos", -1_900_000, on: day(10, 8), .commitment)))
     }
 
     func testOffByDefaultAndCountedOnlyInsideTheWindow() {

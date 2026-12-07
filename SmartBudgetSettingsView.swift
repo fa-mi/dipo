@@ -1879,8 +1879,8 @@ enum BudgetGroupMath {
     /// How far `parts` pass `limit`, worked out from the figures as the
     /// screen shows them: each rounded to `unit` first, so spent plus still to
     /// come, less the limit, adds up on the page. Rounding the difference
-    /// instead put "Rp 177.213 over" under Rp 4.895.810 spent and
-    /// Rp 2.281.402 to come, against a Rp 7.000.000 limit.
+    /// instead put "Rp 50.371 over" under Rp 3.900.250 spent and
+    /// Rp 2.150.120 to come, against a Rp 6.000.000 limit.
     static func past(_ limit: Double, by parts: [Double], unit: Double = 1) -> Double {
         func shown(_ v: Double) -> Double { (v / unit).rounded() * unit }
         return parts.reduce(0) { $0 + shown($1) } - shown(limit)

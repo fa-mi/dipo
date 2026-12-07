@@ -58,23 +58,23 @@ final class OwnMovesTests: XCTestCase {
         move(50_000, from: bri, to: ovo, at: day(9, 28))
         move(400_000, from: bri, to: bca, at: day(10, 5))
         move(200_000, from: bri, to: mandiri, at: day(10, 5, 10, 5))
-        bca.transactions.append(row("Repaid by Dad", 2_500_000, day(10, 8, 9), .incomeOther,
+        bca.transactions.append(row("Repaid by Dad", 2_000_000, day(10, 8, 9), .incomeOther,
                                     subtype: .transfer, icon: "DA", notes: "tx.note.receivable_repaid"))
         bca.transactions.append(row("laundry", -62_000, day(10, 8, 9, 30), .bills))
-        move(2_600_000, from: bca, to: bri, at: day(10, 8, 11))
+        move(2_200_000, from: bca, to: bri, at: day(10, 8, 11))
 
         let window = bri.transactions.filter { $0.date >= day(9, 25, 0) }
         let lines = OwnMoves.lines(window, scope: [bri], cards: [bri, bca, mandiri, ovo], convert: { $0.amount })
 
         XCTAssertEqual(lines.map(\.incoming), [true, false, false, false], "money in first")
-        XCTAssertEqual(lines.map(\.amount), [2_600_000, 400_000, 200_000, 50_000])
+        XCTAssertEqual(lines.map(\.amount), [2_200_000, 400_000, 200_000, 50_000])
         XCTAssertEqual(lines.map(\.label), [bca.pickerLabel, bca.pickerLabel, mandiri.pickerLabel, "OVO"])
         let net = lines.reduce(0.0) { $0 + ($1.incoming ? $1.amount : -$1.amount) }
-        XCTAssertEqual(net, 1_950_000, "adds up to the cash book's line")
+        XCTAssertEqual(net, 1_550_000, "adds up to the cash book's line")
 
         XCTAssertEqual(lines[0].sources.map(\.name), ["Repaid by Dad"],
                        "the BRI→BCA top-up and the laundry are not sources")
-        XCTAssertEqual(lines[0].sources.first?.amount, 2_500_000)
+        XCTAssertEqual(lines[0].sources.first?.amount, 2_000_000)
         XCTAssertTrue(lines[1].sources.isEmpty, "only money coming in gets sources")
     }
 
@@ -85,7 +85,7 @@ final class OwnMovesTests: XCTestCase {
         let bca = card("Budi", "4111111111115508")
         let ovo = card("OVO", "")
         move(400_000, from: bri, to: bca, at: day(10, 5))
-        move(2_600_000, from: bca, to: bri, at: day(10, 8, 11))
+        move(2_200_000, from: bca, to: bri, at: day(10, 8, 11))
         move(50_000, from: bri, to: ovo, at: day(9, 28))
 
         let window = (bri.transactions + bca.transactions).filter { $0.date >= day(9, 25, 0) }
@@ -112,17 +112,17 @@ final class OwnMovesTests: XCTestCase {
         let bri = card("Budi Santoso BRI", "5221840000002047")
         let mandiri = card("Budi Santoso Mandiri", "4616991234566624")
         let cards = [bri, mandiri]
-        move(1_000_000, from: bri, to: mandiri, at: day(10, 25))
-        mandiri.transactions.append(row("Listrik", -1_020_000, day(10, 26), .bills))
+        move(800_000, from: bri, to: mandiri, at: day(10, 25))
+        mandiri.transactions.append(row("Listrik", -850_000, day(10, 26), .bills))
 
         let window = mandiri.transactions.filter { $0.date >= day(10, 23, 0) }
         let book = PeriodCashBook.build(window, start: 100_000, convert: { $0.amount },
                                         movedFrom: OwnMoves.arrivals(into: [mandiri], cards: cards))
         let from = bri.shortName(among: cards)
         XCTAssertTrue(from.hasPrefix("BRI"), from)
-        XCTAssertEqual(book.cover.coveredBy, [CoverTimeline.Source(label: from, amount: 1_000_000)])
-        XCTAssertEqual(book.cover.fromSavings, 20_000, accuracy: 0.5)
-        XCTAssertEqual(book.overspend(deficit: 1_020_000), .partly(label: from, amount: 1_000_000))
+        XCTAssertEqual(book.cover.coveredBy, [CoverTimeline.Source(label: from, amount: 800_000)])
+        XCTAssertEqual(book.cover.fromSavings, 50_000, accuracy: 0.5)
+        XCTAssertEqual(book.overspend(deficit: 850_000), .partly(label: from, amount: 800_000))
     }
 
     /// The same move read over the pot it stays inside (BRI with Mandiri as
@@ -130,14 +130,14 @@ final class OwnMovesTests: XCTestCase {
     func testAMoveBetweenTheCardsReadStillCancelsOut() {
         let bri = card("Budi Santoso BRI", "5221840000002047")
         let mandiri = card("Budi Santoso Mandiri", "4616991234566624")
-        move(1_000_000, from: bri, to: mandiri, at: day(10, 25))
-        mandiri.transactions.append(row("Listrik", -1_020_000, day(10, 26), .bills))
+        move(800_000, from: bri, to: mandiri, at: day(10, 25))
+        mandiri.transactions.append(row("Listrik", -850_000, day(10, 26), .bills))
 
         let window = (bri.transactions + mandiri.transactions).filter { $0.date >= day(10, 23, 0) }
         let book = PeriodCashBook.build(window, start: 2_000_000, convert: { $0.amount },
                                         movedFrom: OwnMoves.arrivals(into: [bri, mandiri], cards: [bri, mandiri]))
         XCTAssertTrue(book.cover.coveredBy.isEmpty)
-        XCTAssertEqual(book.overspend(deficit: 1_020_000), .savings)
+        XCTAssertEqual(book.overspend(deficit: 850_000), .savings)
     }
 
     /// Money that left a card is never what paid for that card's spending.

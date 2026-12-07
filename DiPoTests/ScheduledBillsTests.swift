@@ -65,8 +65,8 @@ final class ScheduledBillsTests: XCTestCase {
     func testEveryBillDueBeforePaydayIsListedOnceInDateOrder() {
         let bri = bank("BRI")
         let plans = [
-            plan("kos", 2_100_000, day: 8, .bills, on: bri, charged: 10),
-            plan("transfer mom", 1_000_000, day: 1, .commitment, on: bri, charged: 10),
+            plan("kos", 1_900_000, day: 8, .bills, on: bri, charged: 10),
+            plan("transfer mom", 800_000, day: 1, .commitment, on: bri, charged: 10),
             plan("parkir motor kantor", 55_000, day: 25, .bills, on: bri),
             plan("Gold invest", 200_000, day: 28, .commitment, on: bri),
             plan("claude ai", 25, day: 4, .commitment, on: bri, charged: 10, currency: "USD"),
@@ -78,7 +78,7 @@ final class ScheduledBillsTests: XCTestCase {
         XCTAssertEqual(bills.map { cal.component(.day, from: $0.due) }, [25, 28, 1, 4, 8, 13])
 
         let usd = CurrencyManager.shared.convert(35, from: "USD", to: "IDR")
-        XCTAssertEqual(ScheduledBills.total(bills, in: .daily), 3_355_000 + usd, accuracy: 1)
+        XCTAssertEqual(ScheduledBills.total(bills, in: .daily), 2_955_000 + usd, accuracy: 1)
         XCTAssertEqual(ScheduledBills.total(bills, in: .investDebt), 0, "Gold invest is filed under Commitment")
         let netlify = bills.last!
         XCTAssertEqual(netlify.planAmount, 10)
@@ -100,9 +100,9 @@ final class ScheduledBillsTests: XCTestCase {
     /// that one payment covers one bill, not both bills of the same amount.
     func testABillPaidByHandIsNotDueAgain() {
         let bri = bank("BRI")
-        let kos = plan("kos", 2_100_000, day: 8, .bills, on: bri, charged: 10)
-        let motor = plan("cicilan motor", 2_100_000, day: 10, .commitment, on: bri, charged: 10)
-        spend(2_100_000, "Bayar kos", .bills, on: bri, at: day(11, 5, hour: 9))
+        let kos = plan("kos", 1_900_000, day: 8, .bills, on: bri, charged: 10)
+        let motor = plan("cicilan motor", 1_900_000, day: 10, .commitment, on: bri, charged: 10)
+        spend(1_900_000, "Bayar kos", .bills, on: bri, at: day(11, 5, hour: 9))
         let bills = upcoming([kos, motor], cards: [bri], now: day(11, 6, hour: 9))
         XCTAssertEqual(bills.map(\.label), ["cicilan motor"])
     }
@@ -112,7 +112,7 @@ final class ScheduledBillsTests: XCTestCase {
     func testOnlyActivePlansOnTheBudgetsCards() {
         let bri = bank("BRI")
         let bca = bank("BCA")
-        let elsewhere = plan("kos", 2_100_000, day: 8, .bills, on: bca, charged: 10)
+        let elsewhere = plan("kos", 1_900_000, day: 8, .bills, on: bca, charged: 10)
         let paused = plan("gym", 300_000, day: 2, .health, on: bri)
         paused.isActive = false
         let manual = plan("arisan", 500_000, day: 5, .commitment, on: bri, charged: 11, autoRecord: false)
@@ -122,7 +122,7 @@ final class ScheduledBillsTests: XCTestCase {
 
     func testNothingIsDueOncePaydayHasCome() {
         let bri = bank("BRI")
-        let kos = plan("kos", 2_100_000, day: 8, .bills, on: bri, charged: 10)
+        let kos = plan("kos", 1_900_000, day: 8, .bills, on: bri, charged: 10)
         XCTAssertTrue(upcoming([kos], cards: [bri], now: day(11, 25, hour: 8)).isEmpty)
     }
 
@@ -145,13 +145,13 @@ final class ScheduledBillsTests: XCTestCase {
     /// Paying the kos by hand early is the kos, not a purchase on top of it.
     func testAnEntryThatIsABillPaidEarlyIsNotCountedTwice() {
         let bri = bank("BRI")
-        let bills = upcoming([plan("kos", 2_100_000, day: 8, .bills, on: bri, charged: 10),
-                              plan("transfer mom", 1_000_000, day: 1, .commitment, on: bri, charged: 10)],
+        let bills = upcoming([plan("kos", 1_900_000, day: 8, .bills, on: bri, charged: 10),
+                              plan("transfer mom", 800_000, day: 1, .commitment, on: bri, charged: 10)],
                              cards: [bri], now: day(10, 23, hour: 8))
-        let paidKos = ScheduledBills.removingEntry(from: bills, amount: 2_100_000, name: "Bayar kos",
+        let paidKos = ScheduledBills.removingEntry(from: bills, amount: 1_900_000, name: "Bayar kos",
                                                    category: .bills, currency: "IDR")
         XCTAssertEqual(paidKos.map(\.label), ["transfer mom"])
-        let groceries = ScheduledBills.removingEntry(from: bills, amount: 2_100_000, name: "Belanja bulanan",
+        let groceries = ScheduledBills.removingEntry(from: bills, amount: 1_900_000, name: "Belanja bulanan",
                                                      category: .food, currency: "IDR")
         XCTAssertEqual(groceries.count, 2, "groceries of the same amount are not the kos")
     }
@@ -166,8 +166,8 @@ final class ScheduledBillsTests: XCTestCase {
         XCTAssertEqual(last, DateFormatterCache.template("dMMM").string(from: day(11, 24)))
         XCTAssertNotEqual(last, DateFormatterCache.template("dMMM").string(from: periodEnd))
         LanguageManager.shared.withLanguage(.indonesian) {
-            XCTAssertEqual(String(format: loc("budget.pace_hint"), "Rp 77.697", 33, "24 Nov"),
-                           "Kamu bisa pakai Rp 77.697 per hari selama 33 hari, dari hari ini sampai 24 Nov.")
+            XCTAssertEqual(String(format: loc("budget.pace_hint"), "Rp 75.000", 33, "24 Nov"),
+                           "Kamu bisa pakai Rp 75.000 per hari selama 33 hari, dari hari ini sampai 24 Nov.")
         }
     }
 }

@@ -12,10 +12,10 @@ final class SmartBudgetDebtAdviceTests: XCTestCase {
 
     private func english<T>(_ body: () -> T) -> T { LanguageManager.shared.withLanguage(.english, body) }
 
-    /// Rp 1.500.000 set aside, Rp 1.116.667 in minimums, Rp 5.250.000 carried.
-    private func fahmi(monthLeft: Double?, owed: Double = 0) -> DebtFirstAdvice {
-        var a = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 1_116_667,
-                                target: .card(carried: 5_250_000))
+    /// Rp 1.350.000 set aside, Rp 1.000.000 in minimums, Rp 4.600.000 carried.
+    private func household(monthLeft: Double?, owed: Double = 0) -> DebtFirstAdvice {
+        var a = DebtFirstAdvice(share: 1_350_000, ratio: 0.15, minimums: 1_000_000,
+                                target: .card(carried: 4_600_000))
         a.monthLeft = monthLeft
         a.owedToYou = owed
         return a
@@ -24,23 +24,23 @@ final class SmartBudgetDebtAdviceTests: XCTestCase {
     // MARK: A month that runs short
 
     func testAShortMonthClosesTheGapBeforeAnyExtraPayment() {
-        let a = fahmi(monthLeft: -2_102_467)
+        let a = household(monthLeft: -1_720_000)
         XCTAssertTrue(a.closeTheGapFirst)
-        XCTAssertEqual(a.shortfall, 2_102_467, accuracy: 0.5)
-        XCTAssertEqual(a.extra, 0, "the Rp 383.333 is not there")
-        XCTAssertEqual(a.plannedExtra, 383_333, accuracy: 0.5)
+        XCTAssertEqual(a.shortfall, 1_720_000, accuracy: 0.5)
+        XCTAssertEqual(a.extra, 0, "the Rp 350.000 is not there")
+        XCTAssertEqual(a.plannedExtra, 350_000, accuracy: 0.5)
         english {
             XCTAssertEqual(a.title(), "First spend less, then pay the card")
             let share = a.shareLine(currency: "IDR") ?? ""
-            XCTAssertTrue(share.contains("2.102.467") && share.contains("1.500.000"), share)
+            XCTAssertTrue(share.contains("1.720.000") && share.contains("1.350.000"), share)
             let body = a.body(currency: "IDR")
-            XCTAssertTrue(body.contains("5.250.000"), body)
+            XCTAssertTrue(body.contains("4.600.000"), body)
             XCTAssertFalse(body.contains("goes back to saving"), body)
         }
     }
 
     func testCheapDebtsInAShortMonthPointAtTheSpending() {
-        var a = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 854_167, target: nil)
+        var a = DebtFirstAdvice(share: 1_350_000, ratio: 0.15, minimums: 750_000, target: nil)
         a.monthLeft = -500_000
         english {
             XCTAssertEqual(a.title(), "First, spend less")
@@ -55,17 +55,17 @@ final class SmartBudgetDebtAdviceTests: XCTestCase {
 
     /// The extra is what a usual month leaves, never more than the plan.
     func testTheExtraIsWhatAUsualMonthLeaves() {
-        let tight = fahmi(monthLeft: 200_000)
+        let tight = household(monthLeft: 200_000)
         XCTAssertFalse(tight.closeTheGapFirst)
         XCTAssertEqual(tight.extra, 200_000, accuracy: 0.5)
         XCTAssertTrue(tight.extraCapped)
         let body = english { tight.body(currency: "IDR") }
         XCTAssertTrue(body.contains("only have Rp 200.000 left"), body)
 
-        let roomy = fahmi(monthLeft: 2_000_000)
-        XCTAssertEqual(roomy.extra, 383_333, accuracy: 0.5)
+        let roomy = household(monthLeft: 2_000_000)
+        XCTAssertEqual(roomy.extra, 350_000, accuracy: 0.5)
         XCTAssertFalse(roomy.extraCapped)
-        XCTAssertEqual(fahmi(monthLeft: nil).extra, 383_333, accuracy: 0.5, "no income to weigh: the plan stands")
+        XCTAssertEqual(household(monthLeft: nil).extra, 350_000, accuracy: 0.5, "no income to weigh: the plan stands")
     }
 
     func testAPayoffDateUsesWhatTheMonthCanReallyPay() throws {
@@ -79,22 +79,22 @@ final class SmartBudgetDebtAdviceTests: XCTestCase {
     // MARK: Money owed back
 
     func testMoneyOwedBackGoesOnTheCardBalanceFirst() {
-        let all = english { fahmi(monthLeft: -2_102_467, owed: 6_000_000).body(currency: "IDR") }
+        let all = english { household(monthLeft: -1_720_000, owed: 6_000_000).body(currency: "IDR") }
         XCTAssertTrue(all.contains("6.000.000") && all.contains("covers all of it"), all)
         XCTAssertTrue(all.contains("When it comes back"), "money owed is used once it is back, never before: \(all)")
         XCTAssertTrue(all.hasSuffix(english { loc("debt.first.no_lending") }), all)
 
-        let part = english { fahmi(monthLeft: 1_000_000, owed: 2_000_000).body(currency: "IDR") }
-        XCTAssertTrue(part.contains("2.000.000") && part.contains("5.250.000"), part)
+        let part = english { household(monthLeft: 1_000_000, owed: 2_000_000).body(currency: "IDR") }
+        XCTAssertTrue(part.contains("2.000.000") && part.contains("4.600.000"), part)
         XCTAssertFalse(part.contains("covers all of it"), part)
 
-        let none = english { fahmi(monthLeft: 1_000_000).body(currency: "IDR") }
+        let none = english { household(monthLeft: 1_000_000).body(currency: "IDR") }
         XCTAssertFalse(none.contains("owe you"), none)
     }
 
     func testMoneyOwedBackIsNamedWhenTheMinimumsTakeTheWholeShare() {
-        var a = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 1_700_000,
-                                target: .card(carried: 5_250_000))
+        var a = DebtFirstAdvice(share: 1_350_000, ratio: 0.15, minimums: 1_700_000,
+                                target: .card(carried: 4_600_000))
         a.owedToYou = 1_000_000
         let body = english { a.body(currency: "IDR") }
         XCTAssertTrue(body.contains("1.700.000") && body.contains("owe you Rp 1.000.000"), body)

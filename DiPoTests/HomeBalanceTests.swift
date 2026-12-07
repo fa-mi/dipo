@@ -32,10 +32,10 @@ final class HomeBalanceTests: XCTestCase {
 
     /// What is left of the period comes from one formula, the period card's.
     func testRemainingCountsDebtPaidAndAddedMoneyRight() {
-        XCTAssertEqual(MonthFlowCard.remaining(income: 10_000_000, expense: 9_283_500, putAway: 0, extra: 0), 716_500)
+        XCTAssertEqual(MonthFlowCard.remaining(income: 9_000_000, expense: 8_350_000, putAway: 0, extra: 0), 650_000)
         // A card bill paid is debt cleared, not living costs.
-        XCTAssertEqual(MonthFlowCard.remaining(income: 10_000_000, expense: 12_000_000, putAway: 3_900_000, extra: 0),
-                       1_900_000)
+        XCTAssertEqual(MonthFlowCard.remaining(income: 9_000_000, expense: 11_000_000, putAway: 3_500_000, extra: 0),
+                       1_500_000)
         // Money the person added to the period widens what is left.
         XCTAssertEqual(MonthFlowCard.remaining(income: 1_000_000, expense: 2_000_000, putAway: 0, extra: 1_500_000),
                        500_000)
@@ -46,10 +46,10 @@ final class HomeBalanceTests: XCTestCase {
     /// used to be income less spending alone, while the money paid to the
     /// cards had gone as well.
     func testLeftTakesOutDebtPaid() {
-        XCTAssertEqual(MonthFlowCard.left(income: 19_000_000, expense: 11_103_060, putAway: 5_750_000, extra: 0),
-                       7_896_940)
+        XCTAssertEqual(MonthFlowCard.left(income: 17_500_000, expense: 10_480_000, putAway: 5_500_000, extra: 0),
+                       7_020_000)
         // Nothing to debts: the same as before.
-        XCTAssertEqual(MonthFlowCard.left(income: 10_000_000, expense: 9_283_500, putAway: 0, extra: 0), 716_500)
+        XCTAssertEqual(MonthFlowCard.left(income: 9_000_000, expense: 8_350_000, putAway: 0, extra: 0), 650_000)
         // Debts took more than living costs left: the rest came from the balance.
         XCTAssertEqual(MonthFlowCard.left(income: 5_000_000, expense: 7_000_000, putAway: 4_000_000, extra: 0),
                        -2_000_000)

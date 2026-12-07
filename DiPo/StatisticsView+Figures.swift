@@ -608,8 +608,8 @@ extension StatisticsView {
     /// transfers, subscriptions, investments, debt instalments.
     ///
     /// Defined once and shared by every figure that expresses a RATE, because
-    /// they were each deciding separately and disagreeing. Rp 2.100.000 of kos
-    /// is not "what a day costs" — it is one charge that happens to land on a
+    /// they were each deciding separately and disagreeing. A month's kos is
+    /// not "what a day costs" — it is one charge that happens to land on a
     /// day, and dividing it by elapsed days invents a spending habit nobody has.
     static let fixedMonthlyCats: Set<TxCategory> = [.bills, .investment, .debtPayment, .commitment]
 
@@ -823,9 +823,9 @@ extension StatisticsView {
         // This used to subtract `fixedSpend + upcomingFixed`, and `fixedSpend`
         // had quietly grown to mean "everything not day-to-day", which now
         // includes episodic travel and health and anything the user marked a
-        // one-off. So a Rp 1.150.000 trip reduced the daily allowance as though
-        // it were rent, and the figure read Rp 149.839 where the honest answer
-        // — (Rp 10.000.000 − Rp 3.705.000) ÷ 31 — is Rp 203.065.
+        // one-off. So a trip reduced the daily allowance as though it were
+        // rent, and the figure read well below the honest answer: (income −
+        // the month's plans) ÷ the cycle's days.
         //
         // A discretionary trip is spending measured AGAINST the allowance, not
         // a deduction FROM it. Using the plan total also makes the figure
@@ -1060,9 +1060,9 @@ extension StatisticsView {
 
     /// Straight-lining EVERYTHING multiplied the monthly charges by however
     /// much of the cycle had elapsed. On day 9 of 31 that is 3.4×, so a single
-    /// Rp 2.100.000 kos payment projected as Rp 7.200.000 of rent for one
-    /// month, and the screen announced a pace of Rp 13.565.600 against
-    /// Rp 10.000.000 of income. The alarm was arithmetic, not behaviour.
+    /// kos payment projected as more than three months of rent in one, and
+    /// the screen announced a pace well past the income. The alarm was
+    /// arithmetic, not behaviour.
     ///
     /// Three parts, each treated as what it is:
     ///   • day-to-day spending, projected at the rate it is actually running;

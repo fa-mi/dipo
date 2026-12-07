@@ -6,8 +6,8 @@ import SwiftData
 // The card tile on Debts & Credits says what is owed and offers "Log a
 // purchase", but the purchase then went nowhere you could see. Home lists the
 // card picked in its carousel (here the credit card is the last of ten), and
-// this screen listed nothing. Logging Rp 470.000 moved "Owed" from
-// Rp 8.030.000 to Rp 8.500.000 with no row to check it against.
+// this screen listed nothing. Logging a purchase moved "Owed" up with no row
+// to check it against.
 //
 // The latest few sit under the card; the rest are one tap away. Each row opens
 // the usual transaction detail, so a wrong entry can be fixed or deleted here.

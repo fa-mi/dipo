@@ -95,16 +95,16 @@ final class StoreMigrationTests: XCTestCase {
                                                configurations: ModelConfiguration(schema: schemaV4, url: url))
             let context = ModelContext(container)
             let goal = DiPoSchemaV1.SavingsGoal()
-            goal.name = "Trip to Mecca"
-            goal.targetAmount = 150_000_000
-            goal.savedAmount = 30_500_000
+            goal.name = "Holiday"
+            goal.targetAmount = 120_000_000
+            goal.savedAmount = 12_000_000
             context.insert(goal)
             let holding = DiPoSchemaV1.InvestmentHolding()
             holding.typeRaw = "stock"
-            holding.name = "AJAIB"
-            holding.symbol = "BBRI"
+            holding.name = "Broker A"
+            holding.symbol = "TLKM"
             holding.currency = "IDR"
-            holding.lastPrice = 2_628
+            holding.lastPrice = 2_750
             context.insert(holding)
             let want = DiPoSchemaV4.HeldWant()
             want.name = "Sepatu lari"
@@ -119,8 +119,8 @@ final class StoreMigrationTests: XCTestCase {
                                            configurations: ModelConfiguration(schema: schema, url: url))
         let context = ModelContext(container)
         let goals = try context.fetch(FetchDescriptor<SavingsGoal>())
-        XCTAssertEqual(goals.map(\.name), ["Trip to Mecca"])
-        XCTAssertEqual(goals.first?.savedAmount, 30_500_000)
+        XCTAssertEqual(goals.map(\.name), ["Holiday"])
+        XCTAssertEqual(goals.first?.savedAmount, 12_000_000)
         XCTAssertEqual(goals.first?.holdings.count, 0)
         let holdings = try context.fetch(FetchDescriptor<InvestmentHolding>())
         XCTAssertEqual(holdings.map(\.id), [holdingID])

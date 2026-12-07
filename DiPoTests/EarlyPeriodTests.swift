@@ -38,8 +38,8 @@ final class EarlyPeriodTests: XCTestCase {
     // MARK: The rate the days still to come are projected at
 
     func testOneDayDecidesASeventhOfTheRateNotAllOfIt() {
-        let rate = StatisticsView.dailyRate(variable: 225_000, elapsed: 1, priorDaily: 150_000)
-        XCTAssertEqual(rate ?? 0, (225_000 + 150_000 * 6) / 7, accuracy: 0.5)
+        let rate = StatisticsView.dailyRate(variable: 210_000, elapsed: 1, priorDaily: 150_000)
+        XCTAssertEqual(rate ?? 0, (210_000 + 150_000 * 6) / 7, accuracy: 0.5)
     }
 
     func testFromTheSeventhDayThePeriodStandsOnItsOwnDays() {
@@ -50,27 +50,27 @@ final class EarlyPeriodTests: XCTestCase {
     }
 
     func testAFirstWeekWithNothingBeforeItIsTooEarlyToProject() {
-        XCTAssertNil(StatisticsView.dailyRate(variable: 225_000, elapsed: 3, priorDaily: nil))
-        XCTAssertNil(StatisticsView.projection(variable: 225_000, fixed: 0, upcoming: 0,
+        XCTAssertNil(StatisticsView.dailyRate(variable: 210_000, elapsed: 3, priorDaily: nil))
+        XCTAssertNil(StatisticsView.projection(variable: 210_000, fixed: 0, upcoming: 0,
                                                progress: (elapsed: 3, total: 33)))
         XCTAssertNil(StatisticsView.dailyRate(variable: 0, elapsed: 0, priorDaily: 150_000))
     }
 
-    /// Payday as it happened: Rp 225.000 of day-to-day spending, the Rp 1,5 jt
-    /// card bill (fixed, counted once) and Rp 3.987.887 of monthly plans still
-    /// to come. Straight-lined from one day that was Rp 12.912.887.
+    /// A payday: Rp 210.000 of day-to-day spending, a Rp 1,4 jt card bill
+    /// (fixed, counted once) and Rp 3,5 jt of monthly plans still to come.
+    /// Straight-lined from one day that was Rp 11.830.000.
     func testPaydayIsProjectedFromLastPeriodsPaceNotFromOneDay() throws {
-        let p = try XCTUnwrap(StatisticsView.projection(variable: 225_000, fixed: 1_500_000, upcoming: 3_987_887,
+        let p = try XCTUnwrap(StatisticsView.projection(variable: 210_000, fixed: 1_400_000, upcoming: 3_500_000,
                                                         progress: (elapsed: 1, total: 33), priorDaily: 150_000))
-        let rate = (225_000.0 + 150_000 * 6) / 7
-        XCTAssertEqual(p, 225_000 + rate * 32 + 1_500_000 + 3_987_887, accuracy: 0.5)
-        XCTAssertLessThan(p - 1_500_000, 10_000_000, "living costs stay inside a Rp 10 jt salary")
+        let rate = (210_000.0 + 150_000 * 6) / 7
+        XCTAssertEqual(p, 210_000 + rate * 32 + 1_400_000 + 3_500_000, accuracy: 0.5)
+        XCTAssertLessThan(p - 1_400_000, 9_000_000, "living costs stay inside a Rp 9 jt salary")
     }
 
     func testFromTheSecondWeekTheProjectionIsTheStraightLineItWas() throws {
-        let p = try XCTUnwrap(StatisticsView.projection(variable: 2_400_000, fixed: 4_300_000, upcoming: 2_265_000,
+        let p = try XCTUnwrap(StatisticsView.projection(variable: 2_400_000, fixed: 4_000_000, upcoming: 2_150_000,
                                                         progress: (elapsed: 12, total: 28), priorDaily: 999_999))
-        XCTAssertEqual(p, 2_400_000 / 12 * 28 + 4_300_000 + 2_265_000, accuracy: 0.5)
+        XCTAssertEqual(p, 2_400_000 / 12 * 28 + 4_000_000 + 2_150_000, accuracy: 0.5)
     }
 
     // MARK: The period before, for the first week
@@ -80,19 +80,19 @@ final class EarlyPeriodTests: XCTestCase {
         for d in 0..<28 {
             rows.append(row("Makan", -150_000, Calendar.current.date(byAdding: .day, value: d, to: day(9, 25))!, .food))
         }
-        rows.append(row("kos", -2_100_000, day(10, 8), .bills))      // a fixed charge, not a day's spending
-        rows.append(row("Payday", -225_000, day(10, 23, 9), .food))   // the new period, outside the window
+        rows.append(row("kos", -1_900_000, day(10, 8), .bills))      // a fixed charge, not a day's spending
+        rows.append(row("Payday", -210_000, day(10, 23, 9), .food))   // the new period, outside the window
         let rhythm = SpendingRhythm(history: rows) { $0.amount }
         let prior = try XCTUnwrap(StatisticsView.priorPeriod(rows, from: day(9, 25, 0), to: day(10, 23, 0),
                                                             rhythm: rhythm, convert: idr))
         XCTAssertEqual(prior.days, 28)
         XCTAssertEqual(prior.dailyRate, 150_000, accuracy: 0.5)
-        XCTAssertEqual(StatisticsView.median(prior.figures.dailyTotals + [225_000]), 150_000, accuracy: 0.5,
+        XCTAssertEqual(StatisticsView.median(prior.figures.dailyTotals + [210_000]), 150_000, accuracy: 0.5,
                        "payday's typical day leans on the 28 before it")
     }
 
     func testNoPriorPeriodWhenNothingWasSpentInIt() {
-        let rows = [row("Gaji", 10_000_000, day(9, 25, 0), .salary)]
+        let rows = [row("Gaji", 9_000_000, day(9, 25, 0), .salary)]
         let rhythm = SpendingRhythm(history: rows) { $0.amount }
         XCTAssertNil(StatisticsView.priorPeriod(rows, from: day(9, 25, 0), to: day(10, 23, 0),
                                                 rhythm: rhythm, convert: idr))
@@ -100,7 +100,7 @@ final class EarlyPeriodTests: XCTestCase {
 
     func testMedianOfDays() {
         XCTAssertEqual(StatisticsView.median([]), 0)
-        XCTAssertEqual(StatisticsView.median([225_000]), 225_000)
+        XCTAssertEqual(StatisticsView.median([210_000]), 210_000)
         XCTAssertEqual(StatisticsView.median([300, 100, 200]), 200)
         XCTAssertEqual(StatisticsView.median([100, 400, 200, 300]), 250)
     }
@@ -108,19 +108,19 @@ final class EarlyPeriodTests: XCTestCase {
     // MARK: Living costs and the comparison
 
     func testLivingCostsLeaveOutDebtPaidMoneyPutAwayAndTransfers() {
-        let rows = [row("Makan", -145_000, day(10, 23, 9), .food),
+        let rows = [row("Makan", -130_000, day(10, 23, 9), .food),
                     row("Perabotan", -50_000, day(10, 23, 21), .shopping),
                     row("Bensin", -30_000, day(10, 23, 7), .transport),
-                    row("Store CC bill payment", -1_500_000, day(10, 23, 8), .debtPayment),
+                    row("Store CC bill payment", -1_400_000, day(10, 23, 8), .debtPayment),
                     row("Reksa dana", -300_000, day(10, 23, 10), .investment),
-                    row("Transfer to BCA", -2_100_000, day(10, 23, 7), subtype: .transfer),
+                    row("Transfer to BCA", -1_900_000, day(10, 23, 7), subtype: .transfer),
                     row("Refund perabotan", 20_000, day(10, 23, 22), .shopping, subtype: .refund)]
-        XCTAssertEqual(StatisticsView.expenses(rows, convert: idr), 2_005_000, accuracy: 0.5)
-        XCTAssertEqual(StatisticsView.living(rows, convert: idr), 205_000, accuracy: 0.5)
+        XCTAssertEqual(StatisticsView.expenses(rows, convert: idr), 1_890_000, accuracy: 0.5)
+        XCTAssertEqual(StatisticsView.living(rows, convert: idr), 190_000, accuracy: 0.5)
     }
 
     func testLivingTotalIsNilWhenNothingWasSpent() {
-        let salary = [row("Gaji", 10_000_000, day(10, 23, 0), .salary)]
+        let salary = [row("Gaji", 9_000_000, day(10, 23, 0), .salary)]
         XCTAssertNil(StatisticsView.livingTotal(salary, from: day(10, 1, 0), to: day(11, 1, 0), convert: idr))
         let withCoffee = salary + [row("Kopi", -20_000, day(10, 24), .food)]
         XCTAssertEqual(StatisticsView.livingTotal(withCoffee, from: day(10, 1, 0), to: day(11, 1, 0),
@@ -128,7 +128,7 @@ final class EarlyPeriodTests: XCTestCase {
     }
 
     func testTheFirstWeekHasNoComparison() {
-        XCTAssertNil(StatisticsView.livingChange(225_000, previous: 154_000, elapsed: 1))
+        XCTAssertNil(StatisticsView.livingChange(210_000, previous: 150_000, elapsed: 1))
         XCTAssertNil(StatisticsView.livingChange(900_000, previous: 700_000, elapsed: 6))
         XCTAssertEqual(StatisticsView.livingChange(990_000, previous: 900_000, elapsed: 7) ?? 0, 10, accuracy: 0.001)
     }

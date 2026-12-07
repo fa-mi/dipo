@@ -22,7 +22,7 @@ final class GoalInvestmentsTests: XCTestCase {
 
     private func holding(_ name: String, _ type: InvestmentType = .stock,
                          units: Double, boughtAt: Double, price: Double) -> InvestmentHolding {
-        let h = InvestmentHolding(type: type, name: name, symbol: "BBRI", currency: "IDR",
+        let h = InvestmentHolding(type: type, name: name, symbol: "TLKM", currency: "IDR",
                                   lastPrice: price, prevClose: price)
         context.insert(h)
         let lot = InvestmentLot(kind: .buy, units: units, pricePerUnit: boughtAt)
@@ -31,64 +31,64 @@ final class GoalInvestmentsTests: XCTestCase {
         return h
     }
 
-    private func mecca(saved: Double = 0, due: Date? = nil) -> SavingsGoal {
-        let g = SavingsGoal(name: "Trip to Mecca", emoji: "✈️", targetAmount: 150_000_000, savedAmount: saved,
+    private func holiday(saved: Double = 0, due: Date? = nil) -> SavingsGoal {
+        let g = SavingsGoal(name: "Holiday", emoji: "✈️", targetAmount: 120_000_000, savedAmount: saved,
                             targetDate: due, monthlyContribution: 1_000_000)
         context.insert(g)
         return g
     }
 
-    /// AJAIB: 10.000 shares bought at 3.900, now 2.628. BRIGHTS: 1.000 at 5.500, now 4.964.
+    /// Broker A: 8.000 shares bought at 4.100, now 2.750. Broker B: 1.500 at 5.200, now 4.800.
     private func brokers() -> (ajaib: InvestmentHolding, brights: InvestmentHolding) {
-        (holding("AJAIB", units: 10_000, boughtAt: 3_900, price: 2_628),
-         holding("BRIGHTS", units: 1_000, boughtAt: 5_500, price: 4_964))
+        (holding("Broker A", units: 8_000, boughtAt: 4_100, price: 2_750),
+         holding("Broker B", units: 1_500, boughtAt: 5_200, price: 4_800))
     }
 
     // MARK: Counting them
 
     func testAGoalKeptInSharesCountsThemAtTodaysPrice() throws {
-        let goal = mecca()
+        let goal = holiday()
         let b = brokers()
         goal.keep(in: [b.ajaib, b.brights])
         try context.save()
 
         XCTAssertTrue(goal.isInvested)
-        XCTAssertEqual(goal.investedValue, 26_280_000 + 4_964_000, accuracy: 0.5)
-        XCTAssertEqual(goal.investedCost, 39_000_000 + 5_500_000, accuracy: 0.5)
-        XCTAssertEqual(goal.currentValue, 31_244_000, accuracy: 0.5)
-        XCTAssertEqual(goal.progress, 31_244_000.0 / 150_000_000, accuracy: 1e-9)
-        XCTAssertEqual(goal.remaining, 118_756_000, accuracy: 0.5)
-        XCTAssertEqual(goal.monthsToGoal, 119, "from today's value and the monthly plan, no return guessed")
+        XCTAssertEqual(goal.investedValue, 22_000_000 + 7_200_000, accuracy: 0.5)
+        XCTAssertEqual(goal.investedCost, 32_800_000 + 7_800_000, accuracy: 0.5)
+        XCTAssertEqual(goal.currentValue, 29_200_000, accuracy: 0.5)
+        XCTAssertEqual(goal.progress, 29_200_000.0 / 120_000_000, accuracy: 1e-9)
+        XCTAssertEqual(goal.remaining, 90_800_000, accuracy: 0.5)
+        XCTAssertEqual(goal.monthsToGoal, 91, "from today's value and the monthly plan, no return guessed")
     }
 
     func testThePriceMovesTheGoal() throws {
-        let goal = mecca()
+        let goal = holiday()
         let b = brokers()
         goal.keep(in: [b.ajaib])
         try context.save()
         let before = goal.progress
 
-        b.ajaib.lastPrice = 3_900
-        XCTAssertEqual(goal.currentValue, 39_000_000, accuracy: 0.5)
+        b.ajaib.lastPrice = 4_100
+        XCTAssertEqual(goal.currentValue, 32_800_000, accuracy: 0.5)
         XCTAssertGreaterThan(goal.progress, before)
     }
 
     /// The goal's own cash and its investments add up; net worth takes only
     /// the cash from the goal, because the investments line already has them.
     func testCashAndInvestmentsAddUpButNetWorthCountsThemOnce() throws {
-        let goal = mecca(saved: 5_000_000)
+        let goal = holiday(saved: 5_000_000)
         let b = brokers()
         goal.keep(in: [b.ajaib])
         try context.save()
 
-        XCTAssertEqual(goal.currentValue, 5_000_000 + 26_280_000, accuracy: 0.5)
+        XCTAssertEqual(goal.currentValue, 5_000_000 + 22_000_000, accuracy: 0.5)
         XCTAssertEqual(goal.netWorthContribution(from: []), 5_000_000, accuracy: 0.5)
     }
 
     // MARK: One goal per holding
 
     func testAHoldingIsKeptForOneGoalAtATime() throws {
-        let trip = mecca()
+        let trip = holiday()
         let house = SavingsGoal(name: "Rumah", emoji: "🏠", targetAmount: 300_000_000)
         context.insert(house)
         let b = brokers()
@@ -99,8 +99,8 @@ final class GoalInvestmentsTests: XCTestCase {
         try context.save()
 
         XCTAssertTrue(b.ajaib.goal === house, "it moves")
-        XCTAssertEqual(trip.holdings.map(\.name), ["BRIGHTS"])
-        XCTAssertEqual(trip.investedValue, 4_964_000, accuracy: 0.5, "and stops counting for the goal it left")
+        XCTAssertEqual(trip.holdings.map(\.name), ["Broker B"])
+        XCTAssertEqual(trip.investedValue, 7_200_000, accuracy: 0.5, "and stops counting for the goal it left")
 
         trip.keep(in: [])
         try context.save()
@@ -109,7 +109,7 @@ final class GoalInvestmentsTests: XCTestCase {
     }
 
     func testDeletingTheGoalLeavesItsInvestments() throws {
-        let goal = mecca()
+        let goal = holiday()
         let b = brokers()
         goal.keep(in: [b.ajaib, b.brights])
         try context.save()
@@ -123,7 +123,7 @@ final class GoalInvestmentsTests: XCTestCase {
     }
 
     func testDeletingAHoldingTakesItOffTheGoal() throws {
-        let goal = mecca()
+        let goal = holiday()
         let b = brokers()
         goal.keep(in: [b.ajaib, b.brights])
         try context.save()
@@ -131,8 +131,8 @@ final class GoalInvestmentsTests: XCTestCase {
         context.delete(b.ajaib)
         try context.save()
 
-        XCTAssertEqual(goal.holdings.map(\.name), ["BRIGHTS"])
-        XCTAssertEqual(goal.currentValue, 4_964_000, accuracy: 0.5)
+        XCTAssertEqual(goal.holdings.map(\.name), ["Broker B"])
+        XCTAssertEqual(goal.currentValue, 7_200_000, accuracy: 0.5)
     }
 
     // MARK: Prices that can fall back
@@ -140,7 +140,7 @@ final class GoalInvestmentsTests: XCTestCase {
     /// At the target on today's price is not the goal done: the card says so,
     /// and the goal waits to be marked done.
     func testReachingTheTargetOnTodaysPrice() throws {
-        let goal = SavingsGoal(name: "Motor", emoji: "🛵", targetAmount: 25_000_000)
+        let goal = SavingsGoal(name: "Motor", emoji: "🛵", targetAmount: 20_000_000)
         context.insert(goal)
         let b = brokers()
         goal.keep(in: [b.ajaib])
@@ -161,20 +161,20 @@ final class GoalInvestmentsTests: XCTestCase {
     func testAFallIsSpelledOutNearTheDate() throws {
         let now = Date(timeIntervalSince1970: 1_793_232_000)   // 29 Oct 2026
         let soon = Calendar.current.date(byAdding: .month, value: 18, to: now)!
-        let goal = mecca(due: soon)
+        let goal = holiday(due: soon)
         let b = brokers()
         goal.keep(in: [b.ajaib, b.brights])
         try context.save()
 
         let note = try XCTUnwrap(goal.fallNote(now: now))
         XCTAssertEqual(note.date, soon)
-        XCTAssertEqual(note.loss, 31_244_000 * 0.2, accuracy: 0.5)
+        XCTAssertEqual(note.loss, 29_200_000 * 0.2, accuracy: 0.5)
 
         goal.targetDate = Calendar.current.date(byAdding: .month, value: 36, to: now)
         XCTAssertNil(goal.fallNote(now: now), "three years out")
 
         goal.targetDate = nil
-        XCTAssertNil(goal.fallNote(now: now), "no date of its own, and the plan reaches it in ten years")
+        XCTAssertNil(goal.fallNote(now: now), "no date of its own, and the plan reaches it in over seven years")
     }
 
     // MARK: On the card
@@ -182,7 +182,7 @@ final class GoalInvestmentsTests: XCTestCase {
     /// The card names what the goal is kept in, in a word: the kind when
     /// there is one, "Investments" for a mix.
     func testItsKindInAWord() throws {
-        let goal = mecca()
+        let goal = holiday()
         let b = brokers()
         goal.keep(in: [b.ajaib, b.brights])
         try context.save()
@@ -208,7 +208,7 @@ final class GoalInvestmentsTests: XCTestCase {
         XCTAssertFalse(byHand.isAutoPriced, "gold typed in by hand")
 
         let stale = GoalPrices.stale([b.ajaib, b.brights, never, byHand], now: now).map(\.name)
-        XCTAssertEqual(Set(stale), ["BRIGHTS", "Bibit"])
+        XCTAssertEqual(Set(stale), ["Broker B", "Bibit"])
     }
 
     // MARK: Backup
@@ -219,8 +219,8 @@ final class GoalInvestmentsTests: XCTestCase {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let old = Data("""
-            {"id":"\(UUID().uuidString)","typeRaw":"stock","name":"AJAIB","symbol":"BBRI","currency":"IDR",
-             "createdAt":"2026-01-05T05:00:00Z","lastPrice":2628,"prevClose":2600,"manualPrice":false,
+            {"id":"\(UUID().uuidString)","typeRaw":"stock","name":"Broker A","symbol":"TLKM","currency":"IDR",
+             "createdAt":"2026-01-05T05:00:00Z","lastPrice":2750,"prevClose":2700,"manualPrice":false,
              "priceHistory":[],"sortOrder":0,"lots":[]}
             """.utf8)
         XCTAssertNil(try decoder.decode(BackupHolding.self, from: old).goalID)
@@ -228,8 +228,8 @@ final class GoalInvestmentsTests: XCTestCase {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         let goalID = UUID()
-        let h = BackupHolding(id: UUID().uuidString, typeRaw: "stock", name: "AJAIB", symbol: "BBRI", currency: "IDR",
-                              createdAt: now(), lastPrice: 2_628, prevClose: 2_600, priceUpdatedAt: nil,
+        let h = BackupHolding(id: UUID().uuidString, typeRaw: "stock", name: "Broker A", symbol: "TLKM", currency: "IDR",
+                              createdAt: now(), lastPrice: 2_750, prevClose: 2_700, priceUpdatedAt: nil,
                               manualPrice: false, priceHistory: [], sortOrder: 0, lots: [], goalID: goalID)
         XCTAssertEqual(try decoder.decode(BackupHolding.self, from: encoder.encode(h)).goalID, goalID)
     }
@@ -250,8 +250,8 @@ final class GoalInvestmentsTests: XCTestCase {
                             "savings.invest_deposit_hint"] {
                     XCTAssertNotEqual(loc(key), key, "\(key) in \(language)")
                 }
-                let fall = String(format: loc("savings.invest_fall"), "Apr 2028", "Rp 6.248.800")
-                XCTAssertTrue(fall.contains("Apr 2028") && fall.contains("Rp 6.248.800") && fall.contains("20%"), fall)
+                let fall = String(format: loc("savings.invest_fall"), "Apr 2028", "Rp 5.840.000")
+                XCTAssertTrue(fall.contains("Apr 2028") && fall.contains("Rp 5.840.000") && fall.contains("20%"), fall)
             }
         }
     }

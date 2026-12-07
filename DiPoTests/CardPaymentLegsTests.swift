@@ -28,7 +28,7 @@ final class CardPaymentLegsTests: XCTestCase {
                          sortOrder: 0, currency: "IDR")
         c.isCreditCard = credit
         if credit {
-            c.creditLimit = 40_000_000
+            c.creditLimit = 30_000_000
             c.creditSince = .distantPast
         }
         context.insert(c)
@@ -65,15 +65,15 @@ final class CardPaymentLegsTests: XCTestCase {
 
     func testOnePaymentIsOneRowOnTheList() {
         let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
-        let p = pay(debt: 4_250_000, moved: 449_000, from: bri, to: cc, at: paidAt)
-        let salary = row("interim", 8_500_000, at: paidAt.addingTimeInterval(-7 * 60), on: bri, category: .salary)
+        let p = pay(debt: 3_800_000, moved: 375_000, from: bri, to: cc, at: paidAt)
+        let salary = row("interim", 7_900_000, at: paidAt.addingTimeInterval(-7 * 60), on: bri, category: .salary)
         let gold = row("Gold invest", -200_000, at: paidAt.addingTimeInterval(-6 * 3600), on: bri, category: .investment)
 
         let rows = CardPaymentLegs.joined([p.moved, p.debt, salary, gold])
         XCTAssertEqual(rows.count, 3, "the two parts of the payment are one row")
         XCTAssertEqual(rows[0].parts.count, 2)
         XCTAssertTrue(rows[0].tx === p.debt, "the row opens on its biggest part")
-        XCTAssertEqual(CardPaymentLegs.total(rows[0].parts, in: "IDR"), -4_699_000, accuracy: 0.5)
+        XCTAssertEqual(CardPaymentLegs.total(rows[0].parts, in: "IDR"), -4_175_000, accuracy: 0.5)
         XCTAssertFalse(rows[1].isJoined)
         XCTAssertTrue(rows[1].tx === salary)
         XCTAssertTrue(rows[2].tx === gold)
@@ -91,7 +91,7 @@ final class CardPaymentLegsTests: XCTestCase {
 
     func testEveryPartFindsTheWholePayment() throws {
         let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
-        let p = pay(debt: 4_250_000, moved: 449_000, from: bri, to: cc, at: paidAt)
+        let p = pay(debt: 3_800_000, moved: 375_000, from: bri, to: cc, at: paidAt)
         try context.save()
         let all: Set<UUID> = [p.debt.id, p.moved.id, p.onCard.id]
         XCTAssertEqual(ids(CardPaymentLegs.all(of: p.debt, in: context)), all)
@@ -128,11 +128,11 @@ final class CardPaymentLegsTests: XCTestCase {
 
     func testDeletingOnePartDeletesTheWholePayment() throws {
         let bri = card("BRI", credit: false), cc = card("Store CC", credit: true)
-        cc.openingOwed = 4_449_000
-        row("interim", 8_500_000, at: paidAt.addingTimeInterval(-7 * 60), on: bri, category: .salary)
-        let p = pay(debt: 4_250_000, moved: 449_000, from: bri, to: cc, at: paidAt)
+        cc.openingOwed = 3_925_000
+        row("interim", 7_900_000, at: paidAt.addingTimeInterval(-7 * 60), on: bri, category: .salary)
+        let p = pay(debt: 3_800_000, moved: 375_000, from: bri, to: cc, at: paidAt)
         try context.save()
-        XCTAssertEqual(bri.computedBalance(), 8_500_000 - 4_699_000, accuracy: 0.5)
+        XCTAssertEqual(bri.computedBalance(), 7_900_000 - 4_175_000, accuracy: 0.5)
         XCTAssertEqual(cc.bill([]).total, 0, accuracy: 0.5)
 
         deleteTransactionWithGoalRollback(p.moved, context: context)
@@ -140,8 +140,8 @@ final class CardPaymentLegsTests: XCTestCase {
 
         let left = try context.fetch(FetchDescriptor<TxRecord>())
         XCTAssertEqual(left.count, 1, "the salary stays; all three rows of the payment go")
-        XCTAssertEqual(bri.computedBalance(), 8_500_000, accuracy: 0.5, "the money is back on BRI")
-        XCTAssertEqual(cc.bill([]).total, 4_449_000, accuracy: 0.5, "and the card owes what it did")
+        XCTAssertEqual(bri.computedBalance(), 7_900_000, accuracy: 0.5, "the money is back on BRI")
+        XCTAssertEqual(cc.bill([]).total, 3_925_000, accuracy: 0.5, "and the card owes what it did")
     }
 
     // MARK: Words

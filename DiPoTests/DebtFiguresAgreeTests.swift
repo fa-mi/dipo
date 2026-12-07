@@ -47,53 +47,53 @@ final class DebtFiguresAgreeTests: XCTestCase {
 
     // MARK: The credit card
 
-    /// Rp 8 jt from earlier bills plus Rp 500 rb bought this month.
-    private func fahmisCard() -> BankCard {
-        let c = card(credit: true, owed: 8_000_000)
-        tx(on: c, -500_000, .shopping)
+    /// Rp 7,2 jt from earlier bills plus Rp 400 rb bought this month.
+    private func storeCard() -> BankCard {
+        let c = card(credit: true, owed: 7_200_000)
+        tx(on: c, -400_000, .shopping)
         return c
     }
 
     func testBothScreensReadTheCardFromTheSameRule() {
-        let c = fahmisCard()
-        XCTAssertEqual(c.totalOwed([]), 8_500_000, "Debts: total you owe")
-        XCTAssertEqual(ObligationLoad.cardCarried(cards: [c], currency: "IDR"), 8_000_000, "carried, charged interest")
+        let c = storeCard()
+        XCTAssertEqual(c.totalOwed([]), 7_600_000, "Debts: total you owe")
+        XCTAssertEqual(ObligationLoad.cardCarried(cards: [c], currency: "IDR"), 7_200_000, "carried, charged interest")
         XCTAssertEqual(ObligationLoad.cardPayments(cards: [c], installments: [], debts: [], currency: "IDR"),
-                       400_000, accuracy: 0.5, "Debts: pay each month — 5% of what is carried")
+                       360_000, accuracy: 0.5, "Debts: pay each month — 5% of what is carried")
 
         let ladder = LadderInputs.gather(cards: [c], debts: [], holdings: [], goals: [], salaries: [],
                                          currency: "IDR", installments: [])
-        XCTAssertEqual(ladder.costlyDebt?.balance, 8_000_000)
-        XCTAssertEqual(ladder.costlyDebt?.owedInTotal, 8_500_000, "the ladder shows the Debts total beside it")
+        XCTAssertEqual(ladder.costlyDebt?.balance, 7_200_000)
+        XCTAssertEqual(ladder.costlyDebt?.owedInTotal, 7_600_000, "the ladder shows the Debts total beside it")
     }
 
     func testTheLadderSaysWhichPartIsCarried() {
-        let c = fahmisCard()
+        let c = storeCard()
         let r = FinancialLadder.evaluate(.gather(cards: [c], debts: [], holdings: [], goals: [], salaries: [],
                                                  currency: "IDR", installments: []))
         let line = english { LadderCopy.detail(.debt, r, currency: "IDR") }
-        XCTAssertTrue(line.contains("8.000.000") && line.contains("8.500.000"), line)
+        XCTAssertTrue(line.contains("7.200.000") && line.contains("7.600.000"), line)
         XCTAssertTrue(line.contains("carried over"), line)
         XCTAssertFalse(line.contains("still owed"), "the old wording read as the whole debt: \(line)")
     }
 
     func testWhenEverythingIsCarriedTheLadderNamesOneFigure() {
-        let c = card(credit: true, owed: 8_000_000)
+        let c = card(credit: true, owed: 7_200_000)
         let r = FinancialLadder.evaluate(.gather(cards: [c], debts: [], holdings: [], goals: [], salaries: [],
                                                  currency: "IDR", installments: []))
         XCTAssertEqual(r.inputs.costlyDebt?.owedInTotal, 0, "nothing new on the card, so no second figure")
         let line = english { LadderCopy.detail(.debt, r, currency: "IDR") }
-        XCTAssertTrue(line.contains("8.000.000") && !line.contains(" of "), line)
+        XCTAssertTrue(line.contains("7.200.000") && !line.contains(" of "), line)
     }
 
     func testSmartBudgetsAdviceNamesTheCarriedPartToo() {
-        var e = FinancialHealthEngine(monthlyIncome: 10_100_000, debts: [])
-        e.cardOwed = 8_500_000
-        e.cardCarried = 8_000_000
-        XCTAssertEqual(e.debtFirst.target, .card(carried: 8_000_000))
+        var e = FinancialHealthEngine(monthlyIncome: 9_300_000, debts: [])
+        e.cardOwed = 7_600_000
+        e.cardCarried = 7_200_000
+        XCTAssertEqual(e.debtFirst.target, .card(carried: 7_200_000))
         let advice = english { e.debtFirst.body(currency: "IDR") }
-        XCTAssertTrue(advice.contains("8.000.000"), advice)
-        XCTAssertEqual(e.totalDebt, 8_500_000)
+        XCTAssertTrue(advice.contains("7.200.000"), advice)
+        XCTAssertEqual(e.totalDebt, 7_600_000)
 
         // Only new shopping on the card: nothing is charged interest yet.
         e.cardCarried = 0
@@ -115,7 +115,7 @@ final class DebtFiguresAgreeTests: XCTestCase {
 
     func testRegularSideIncomeCountsAndABonusDoesNot() {
         let bank = card(credit: false)
-        let salary = SalarySchedule(label: "Gaji", amount: 10_100_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
+        let salary = SalarySchedule(label: "Gaji", amount: 9_300_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
         context.insert(salary)
         let cal = Calendar.current
         let thisMonth = cal.date(from: cal.dateComponents([.year, .month], from: .now))!
@@ -123,13 +123,13 @@ final class DebtFiguresAgreeTests: XCTestCase {
             cal.date(byAdding: .day, value: d - 1, to: cal.date(byAdding: .month, value: -monthsBack, to: thisMonth)!)!
         }
         tx(on: bank, -50_000, .food, at: day(4))                     // logging began four months ago
-        for back in 1...3 { tx(on: bank, 1_000_000, .incomeOther, at: day(back)) }   // every month
-        tx(on: bank, 12_850_000, .bonus, at: day(2))                  // once
-        tx(on: bank, 1_800_000, .investment, at: day(2))              // sold gold: not earning
+        for back in 1...3 { tx(on: bank, 900_000, .incomeOther, at: day(back)) }   // every month
+        tx(on: bank, 11_500_000, .bonus, at: day(2))                  // once
+        tx(on: bank, 1_500_000, .investment, at: day(2))              // sold gold: not earning
 
         let i = LadderInputs.gather(cards: [bank], debts: [], holdings: [], goals: [], salaries: [salary],
                                     currency: "IDR", installments: [])
-        XCTAssertEqual(i.monthlyIncome, 11_100_000, accuracy: 0.5)
+        XCTAssertEqual(i.monthlyIncome, 10_200_000, accuracy: 0.5)
     }
 
     func testNoSideIncomeLeavesTheSalaryAlone() {
@@ -150,8 +150,8 @@ final class DebtFiguresAgreeTests: XCTestCase {
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys { XCTAssertNotEqual(loc(key), key, "missing \(key) in \(language)") }
-                let part = String(format: loc("ladder.debt.card_part"), "Kartu", "Rp 8.000.000", "Rp 8.500.000")
-                XCTAssertTrue(part.contains("Rp 8.000.000") && part.contains("Rp 8.500.000"), part)
+                let part = String(format: loc("ladder.debt.card_part"), "Kartu", "Rp 7.200.000", "Rp 7.600.000")
+                XCTAssertTrue(part.contains("Rp 7.200.000") && part.contains("Rp 7.600.000"), part)
             }
         }
     }

@@ -178,7 +178,7 @@ final class SmartBudgetPrecisionTests: XCTestCase {
 
     /// "Automate Rp 1 jt to goals" does not sit under "stop the leak first".
     func testGoalFundingCardWaitsUntilTheLeakCloses() {
-        let goal = SavingsGoal(name: "Mecca", targetAmount: 150_000_000, currency: "IDR",
+        let goal = SavingsGoal(name: "Holiday", targetAmount: 120_000_000, currency: "IDR",
                                monthlyContribution: 1_000_000)
         let deficit = analyze([tx("Makan", ago(10), -12_000_000, .food)], goals: [goal])
         XCTAssertFalse(deficit.topItems.contains { $0.icon == "calendar.badge.clock" })

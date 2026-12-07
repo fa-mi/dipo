@@ -3,10 +3,10 @@ import SwiftData
 
 // MARK: - A savings goal kept in investments
 //
-// Fahmi's trip to Mecca is saved in BBRI shares, at two brokers. The goal said
-// Rp 30.500.000, typed in once, while the shares sat on the Investments screen
-// at their market value: the goal never moved with the price, and Home added
-// the same money to net worth twice.
+// A goal saved in shares held at two brokers said a sum typed in once, while
+// the shares sat on the Investments screen at their market value: the goal
+// never moved with the price, and Home added the same money to net worth
+// twice.
 //
 // A goal can now be kept in investments. Each holding belongs to one goal at
 // most (`InvestmentHolding.goal`), and the goal counts its holdings at today's
