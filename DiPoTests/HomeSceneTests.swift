@@ -381,7 +381,7 @@ final class HomeSceneTests: XCTestCase {
                     "home.range_1m", "home.range_3m", "home.range_6m", "home.range_1y",
                     "home.range_1m_a11y", "home.range_3m_a11y", "home.range_6m_a11y", "home.range_1y_a11y",
                     "home.vs_3_months", "home.vs_6_months", "home.vs_last_year",
-                    "home.quick_add", "home.quick_scan", "home.quick_analytics", "home.quick_more",
+                    "home.quick_scan", "home.quick_scan_sub", "home.quick_more", "home.quick_more_sub",
                     "home.more_search"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {

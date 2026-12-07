@@ -970,14 +970,12 @@ struct HomeView: View {
             .animation(AppMotion.appear, value: contentAppeared)
     }
 
-    /// Add, Scan, Analytics and More under the accounts, where the picture
-    /// has Send, Top Up, Analytics and More (ADR-014). Add takes the place
-    /// of the tab bar's +.
+    /// Scan and More under the accounts. Adding a transaction is the tab
+    /// bar's +, and Stats is its own tab, so Home doesn't repeat them
+    /// (ADR-024).
     private var quickActions: some View {
         HomeQuickActions(
-            onAdd: { NotificationCenter.default.post(name: .requestOpenAddTransaction, object: nil) },
             onScan: openScan,
-            onAnalytics: { vm.selectTab(.stats) },
             onMore: { showMore = true })
             .padding(.horizontal, 16)
             .padding(.top, 2)
