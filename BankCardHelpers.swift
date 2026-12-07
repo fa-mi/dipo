@@ -50,7 +50,7 @@ extension BankCard {
     /// A wallet goes by its provider and a card by the bank chosen for it. A
     /// card with no bank chosen goes by its own name less the leading words
     /// it shares with another card: people write the bank into the name, so
-    /// "Fahmi Aquinas BRI", "Fahmi Aquinas BCA" and "Fahmi Aquinas Mandiri"
+    /// "Budi Santoso BRI", "Budi Santoso BCA" and "Budi Santoso Mandiri"
     /// read as BRI, BCA and Mandiri, where `pickerLabel` repeated the holder
     /// on each. Nothing is guessed: a name that is all shared stays whole,
     /// and the last four digits tell those apart.

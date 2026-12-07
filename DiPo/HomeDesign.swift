@@ -483,7 +483,7 @@ struct BankTile: View {
     /// e-wallet. blu and Neo are listed as both and share one picture.
     /// With no bank chosen (or only a plain colour, `neutral-N`), the bank
     /// written into the account's name, as on accounts from before the bank
-    /// picker: "Fahmi Aquinas BRI" wears BRI's logo, as Wallet already calls
+    /// picker: "Budi Santoso BRI" wears BRI's logo, as Wallet already calls
     /// it BRI (`distinctName`) and notifications already find it.
     static func logoKey(isWallet: Bool, wallet: String, issuer: String, holder: String = "") -> String? {
         let chosen: String?

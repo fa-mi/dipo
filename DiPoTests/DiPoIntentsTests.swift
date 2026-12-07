@@ -58,16 +58,16 @@ final class DiPoIntentsTests: XCTestCase {
     // MARK: What Siri calls a card
 
     func testSiriNamesACardByWhatTellsItApartNotItsHolder() {
-        // Fahmi's cards: no bank chosen, the bank written into the name.
-        let bri = card("Fahmi Aquinas BRI", "5221840000000969")
-        let bca = card("Fahmi Aquinas BCA", "4111111111119331")
-        let mandiri = card("Fahmi Aquinas Mandiri", "4111111111113661")
+        // Cards with no bank chosen, the bank written into the name.
+        let bri = card("Budi Santoso BRI", "5221840000000969")
+        let bca = card("Budi Santoso BCA", "4111111111119331")
+        let mandiri = card("Budi Santoso Mandiri", "4111111111113661")
         let all = [bri, bca, mandiri]
         XCTAssertEqual(all.map { DiPoIntentSupport.spokenName($0, among: all) },
                        ["BRI 0969", "BCA 9331", "Mandiri 3661"])
-        let chosen = card("Fahmi Aquinas", issuer: "bri")
+        let chosen = card("Budi Santoso", issuer: "bri")
         XCTAssertEqual(DiPoIntentSupport.spokenName(chosen, among: [chosen]), "BRI 0969")
-        let wallet = BankCard(holderName: "Fahmi", cardNumber: "GoPay", balance: 0, expireDate: "Digital",
+        let wallet = BankCard(holderName: "Budi", cardNumber: "GoPay", balance: 0, expireDate: "Digital",
                               gradientStart: "#00AED6", gradientEnd: "#006E8A", sortOrder: 0, currency: "IDR",
                               isDigitalWallet: true, walletProvider: "GoPay")
         context.insert(wallet)
@@ -212,7 +212,7 @@ final class DiPoIntentsTests: XCTestCase {
     /// Home's rules: real income only, a refund takes back its expense, a
     /// card bill and a transfer are not spending, last month is not this one.
     func testMoneyLeftReadsTheFiguresHomeShows() {
-        let bri = card("Fahmi Aquinas", issuer: "bri", balance: 1_000_000)
+        let bri = card("Budi Santoso", issuer: "bri", balance: 1_000_000)
         row("Gaji", 10_000_000, day(10, 1), .salary, on: bri)
         row("Makan", -150_000, day(10, 20), .food, on: bri)
         row("Tokopedia CC bill payment", -1_500_000, day(10, 21), .debtPayment, on: bri)
