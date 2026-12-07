@@ -40,7 +40,7 @@ extension StatisticsView {
         })
     }
 
-    var categoryBreakdown: some View {
+    var categoriesPage: some View {
         let page = Self.breakdown(livingCategories)
         return ZStack {
             AppTheme.bg.ignoresSafeArea()

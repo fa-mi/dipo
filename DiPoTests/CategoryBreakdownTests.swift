@@ -42,7 +42,7 @@ final class CategoryBreakdownTests: XCTestCase {
             (category: .shopping, amount: 320_000),
         ])
         XCTAssertEqual(page.total, 1_120_000)
-        XCTAssertEqual(page.rows.map(\.category), [.food, .shopping, .transport])
+        XCTAssertEqual(page.rows.map(\.category), [TxCategory.food, .shopping, .transport])
         XCTAssertEqual(page.rows.map(\.bar), [1, 0.5, 0.25])
         XCTAssertEqual(page.rows[0].share, 640_000.0 / 1_120_000, accuracy: 1e-9)
     }
@@ -54,7 +54,7 @@ final class CategoryBreakdownTests: XCTestCase {
             (category: .food, amount: 80_000),
             (category: .health, amount: 0),
         ])
-        XCTAssertEqual(page.rows.map(\.category), [.food])
+        XCTAssertEqual(page.rows.map(\.category), [TxCategory.food])
         let empty = StatisticsView.breakdown([])
         XCTAssertEqual(empty.total, 0)
         XCTAssertTrue(empty.rows.isEmpty)
@@ -69,7 +69,7 @@ final class CategoryBreakdownTests: XCTestCase {
         let categories = try XCTUnwrap(body(of: "var overviewCategories", in: overview))
         XCTAssertTrue(categories.contains("appVM.statsPath.append(.categories)"))
         XCTAssertFalse(categories.contains(".append(.analysis)"))
-        XCTAssertTrue(try code("StatisticsView.swift").contains("case .categories: categoryBreakdown"))
+        XCTAssertTrue(try code("StatisticsView.swift").contains("case .categories: categoriesPage"))
         XCTAssertTrue(try code("DiPo/StatisticsView+MainPage.swift").contains("appVM.statsPath.append(.analysis)"))
     }
 
@@ -80,7 +80,7 @@ final class CategoryBreakdownTests: XCTestCase {
     /// at the foot goes back one step, to Statistics and its period.
     func testThePageIsBuiltAsDrawn() throws {
         let file = try code("DiPo/StatisticsView+Categories.swift")
-        let page = try XCTUnwrap(body(of: "var categoryBreakdown", in: file))
+        let page = try XCTUnwrap(body(of: "var categoriesPage", in: file))
         XCTAssertTrue(page.contains("Self.breakdown(livingCategories)"))
         XCTAssertTrue(page.contains("Text(periodSubtitle)"))
         XCTAssertTrue(page.contains("appVM.statsPath.removeLast()"))
