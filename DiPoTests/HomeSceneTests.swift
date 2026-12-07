@@ -297,7 +297,7 @@ final class HomeSceneTests: XCTestCase {
         let phone = home.components(separatedBy: "if !hasCards {").dropFirst().first?
             .components(separatedBy: "} else {").dropFirst().first?
             .components(separatedBy: "Spacer(minLength: 120)").first ?? ""
-        let order = ["attentionCards", "moneyTop", "quickActions", "dipoSection",
+        let order = ["attentionCards", "moneyTop", "dipoSection",
                      "flowCard", "standingCard", "transactionsCard"]
         let at = order.map { phone.range(of: $0)?.lowerBound }
         XCTAssertFalse(at.contains(nil), "the phone column lists \(order)")
@@ -380,9 +380,7 @@ final class HomeSceneTests: XCTestCase {
                     "tab.bar_stats", "tab.bar_plan", "home.greeting_sub",
                     "home.range_1m", "home.range_3m", "home.range_6m", "home.range_1y",
                     "home.range_1m_a11y", "home.range_3m_a11y", "home.range_6m_a11y", "home.range_1y_a11y",
-                    "home.vs_3_months", "home.vs_6_months", "home.vs_last_year",
-                    "home.quick_scan", "home.quick_scan_sub", "home.quick_more", "home.quick_more_sub",
-                    "home.more_search"]
+                    "home.vs_3_months", "home.vs_6_months", "home.vs_last_year"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys { XCTAssertNotEqual(loc(key), key, "\(key) in \(language)") }

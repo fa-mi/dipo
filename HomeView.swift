@@ -118,10 +118,6 @@ struct HomeView: View {
     @State private var balanceTrend: BalanceTrend? = nil
     /// How far back the hero's line reaches: 1M, 3M, 6M or 1Y (ADR-014).
     @State private var range: HomeRange = .oneMonth
-    /// The receipt scanner, from the quick actions' "Scan".
-    @State private var showScan = false
-    /// The quick actions' "More".
-    @State private var showMore = false
     @State private var monthIncome: Double = 0
     @State private var monthExpense: Double = 0
     @State private var flowPeriodLabel: String = ""
@@ -550,7 +546,6 @@ struct HomeView: View {
                             VStack(spacing: 0) {
                                 homeHeader
                                 moneyTop
-                                quickActions
                                 flowCard
                                 standingCard
                             }
@@ -569,11 +564,13 @@ struct HomeView: View {
                     } else {
                         // The Royal gold picture (ADR-014, fa-mi/dipo-mcp
                         // desain/chatgpt): the greeting, the total and the
-                        // accounts, the quick actions, DiPo's card; then this
-                        // period, the ladder and the list, which the picture
-                        // stops short of. "Your spending" left (ADR-019):
-                        // Statistics has the categories. The streak and
-                        // today's missions open from the flame.
+                        // accounts, DiPo's card; then this period, the ladder
+                        // and the list, which the picture stops short of. The
+                        // quick actions left (ADR-024, ADR-027): adding,
+                        // scanning, Stats, debts and the wallet each have a
+                        // way in from the tab bar or the page. "Your spending"
+                        // left (ADR-019): Statistics has the categories. The
+                        // streak and today's missions open from the flame.
                         VStack(spacing: 0) {
                             homeHeader
                             if !hasCards {
@@ -582,7 +579,6 @@ struct HomeView: View {
                             } else {
                                 attentionCards
                                 moneyTop
-                                quickActions
                                 dipoSection
                                 flowCard
                                 standingCard
@@ -738,12 +734,13 @@ struct HomeView: View {
     //
     // One column on a phone, in the order of the Royal gold picture
     // (ADR-014): the greeting, what needs attention, the total and the
-    // accounts, the quick actions, DiPo's card, then this period, the
-    // ladder and the list; "Your spending" left (ADR-019). The streak's week and today's
-    // missions are a sheet from the header's flame; the category filter is a
-    // menu on the list; net worth is in Wallet. Two columns where two phone
-    // columns fit (the Duo opened and turned): where the money stands on the
-    // left, what needs doing and what moved on the right.
+    // accounts, DiPo's card, then this period, the ladder and the list;
+    // "Your spending" (ADR-019) and the quick actions (ADR-027) left. The
+    // streak's week and today's missions are a sheet from the header's flame;
+    // the category filter is a menu on the list; net worth is in Wallet. Two
+    // columns where two phone columns fit (the Duo opened and turned): where
+    // the money stands on the left, what needs doing and what moved on the
+    // right.
 
     private var homeHeader: some View {
         // Header always visible
@@ -968,58 +965,6 @@ struct HomeView: View {
             .padding(.top, 2)
             .opacity(contentAppeared ? 1 : 0)
             .animation(AppMotion.appear, value: contentAppeared)
-    }
-
-    /// Scan and More under the accounts. Adding a transaction is the tab
-    /// bar's +, and Stats is its own tab, so Home doesn't repeat them
-    /// (ADR-024).
-    private var quickActions: some View {
-        HomeQuickActions(
-            onScan: openScan,
-            onMore: { showMore = true })
-            .padding(.horizontal, 16)
-            .padding(.top, 2)
-            .opacity(contentAppeared ? 1 : 0)
-            .animation(AppMotion.appear, value: contentAppeared)
-            .fullScreenCover(isPresented: $showScan) {
-                // The scan saves the transaction itself.
-                ReceiptScanFlow(cardCurrency: selectedCard?.resolvedCurrency
-                                    ?? CurrencyManager.shared.preferredCurrency,
-                                onCompleted: { showScan = false })
-                    .preferredColorScheme(appColorScheme())
-            }
-            .sheet(isPresented: $showMore) {
-                HomeMoreSheet(showsEMoney: emoneyCard != nil, onPick: openMore)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(AppTheme.bg)
-                    .preferredColorScheme(appColorScheme())
-            }
-    }
-
-    /// Scanning a receipt is Royal's; Free sees what Royal adds, as from the
-    /// form's own scan button.
-    private func openScan() {
-        guard premiumMgr.canAccess(.scanReceipt) else {
-            NotificationCenter.default.post(name: .requestOpenPaywall, object: nil)
-            return
-        }
-        showScan = true
-    }
-
-    /// A row of "More": the sheet closes, then the row opens. Opening while
-    /// the sheet covered the page left the next sheet nowhere to show.
-    private func openMore(_ item: HomeMoreSheet.Item) {
-        showMore = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-            switch item {
-            case .wallet:      vm.openWallet()
-            case .search:      showSearch = true
-            case .recap:       NotificationCenter.default.post(name: .requestOpenMonthlyRecap, object: nil)
-            case .obligations: vm.open(PlanRoute.obligations)
-            case .emoney:      emoneyTarget = emoneyCard
-            }
-        }
     }
 
     /// The eye on the total hides every figure on Home.

@@ -55,7 +55,6 @@ final class HomeRoyalGoldTests: XCTestCase {
         LanguageManager.shared.withLanguage(.indonesian) {
             XCTAssertEqual(HomeRange.allCases.map(\.label), ["1B", "3B", "6B", "1T"])
             XCTAssertEqual(HomeRange.oneYear.comparedWith, "dibanding tahun lalu")
-            XCTAssertEqual(HomeMoreSheet.Item.wallet.title, "Dompet")
         }
     }
 }
