@@ -8,11 +8,11 @@ final class ContactEmailTests: XCTestCase {
 
     /// The same shape firestore.rules accepts, so what Profile takes the server keeps.
     func testWhatCountsAsAnAddress() {
-        for good in ["fahmi@example.com", "a.b+c@sub.domain.co.id", "x@y.io"] {
+        for good in ["budi@example.com", "a.b+c@sub.domain.co.id", "x@y.io"] {
             XCTAssertTrue(ContactEmail.isValid(good), good)
         }
-        for bad in ["", "fahmi", "fahmi@", "@example.com", "fahmi@example", "fa hmi@example.com",
-                    "a@b@c.com", "fahmi@example.com ", String(repeating: "x", count: 250) + "@b.co"] {
+        for bad in ["", "budi", "budi@", "@example.com", "budi@example", "bu di@example.com",
+                    "a@b@c.com", "budi@example.com ", String(repeating: "x", count: 250) + "@b.co"] {
             XCTAssertFalse(ContactEmail.isValid(bad), bad)
         }
     }
@@ -20,20 +20,20 @@ final class ContactEmailTests: XCTestCase {
     func testApplesRelayIsRecognised() {
         XCTAssertTrue(ContactEmail.isRelay("abc123@privaterelay.appleid.com"))
         XCTAssertTrue(ContactEmail.isRelay("ABC@PrivateRelay.AppleID.com"))
-        XCTAssertFalse(ContactEmail.isRelay("fahmi@gmail.com"))
+        XCTAssertFalse(ContactEmail.isRelay("budi@gmail.com"))
     }
 
     /// After signing out the phone has nothing, so the server's address comes
     /// back. Apple's relay gives way to an address the user typed; anything
     /// else on the phone was typed here and stays.
     func testWhichAddressIsShown() {
-        XCTAssertEqual(ContactEmail.preferred(local: nil, server: "fahmi@example.com"), "fahmi@example.com")
-        XCTAssertEqual(ContactEmail.preferred(local: "", server: "fahmi@example.com"), "fahmi@example.com")
-        XCTAssertEqual(ContactEmail.preferred(local: "x1@privaterelay.appleid.com", server: "fahmi@example.com"), "fahmi@example.com")
+        XCTAssertEqual(ContactEmail.preferred(local: nil, server: "budi@example.com"), "budi@example.com")
+        XCTAssertEqual(ContactEmail.preferred(local: "", server: "budi@example.com"), "budi@example.com")
+        XCTAssertEqual(ContactEmail.preferred(local: "x1@privaterelay.appleid.com", server: "budi@example.com"), "budi@example.com")
         XCTAssertEqual(ContactEmail.preferred(local: "new@example.com", server: "old@example.com"), "new@example.com")
-        XCTAssertEqual(ContactEmail.preferred(local: "fahmi@example.com", server: nil), "fahmi@example.com")
+        XCTAssertEqual(ContactEmail.preferred(local: "budi@example.com", server: nil), "budi@example.com")
         // A relay on the server never replaces one typed on the phone.
-        XCTAssertEqual(ContactEmail.preferred(local: "fahmi@example.com", server: "x1@privaterelay.appleid.com"), "fahmi@example.com")
+        XCTAssertEqual(ContactEmail.preferred(local: "budi@example.com", server: "x1@privaterelay.appleid.com"), "budi@example.com")
         // A server value that isn't an address is ignored.
         XCTAssertNil(ContactEmail.preferred(local: nil, server: "not an email"))
         XCTAssertNil(ContactEmail.preferred(local: nil, server: nil))

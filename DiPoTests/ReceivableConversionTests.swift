@@ -31,13 +31,13 @@ final class ReceivableConversionTests: XCTestCase {
 
     func testNamesAreGuessedFromTheRow() {
         XCTAssertEqual(ReceivableConversion.guessName(from: "hutang ke ibuk"), "Ibuk")
-        XCTAssertEqual(ReceivableConversion.guessName(from: "Cipa Hutang"), "Cipa")
+        XCTAssertEqual(ReceivableConversion.guessName(from: "Sari Hutang"), "Sari")
         XCTAssertEqual(ReceivableConversion.guessName(from: "tf ke Budi santoso"), "Budi santoso")
         XCTAssertEqual(ReceivableConversion.guessName(from: "pinjaman"), "pinjaman", "never empty")
     }
 
     func testOnlyOrdinaryRowsQualify() {
-        let loan = tx("hutang ke ibuk", -5_000_000, category: .commitment, notes: "nanti dikembalikan")
+        let loan = tx("hutang ke ibuk", -4_000_000, category: .commitment, notes: "nanti dikembalikan")
         XCTAssertTrue(ReceivableConversion.canLend(loan))
 
         let bill = tx("transfer mom", -1_000_000, category: .commitment, notes: "tx.note.recurring_auto")
@@ -46,31 +46,31 @@ final class ReceivableConversionTests: XCTestCase {
         let move = tx("To BCA", -500_000); move.icon = "⇄"; move.txSubtype = .transfer
         XCTAssertFalse(ReceivableConversion.canLend(move))
 
-        let back = tx("dari ibu", 5_000_000, category: .incomeOther)
+        let back = tx("dari ibu", 4_000_000, category: .incomeOther)
         XCTAssertTrue(ReceivableConversion.canRepay(back))
         XCTAssertFalse(ReceivableConversion.canLend(back))
 
-        let pay = tx("Gaji", 10_000_000, category: .salary)
+        let pay = tx("Gaji", 9_000_000, category: .salary)
         XCTAssertFalse(ReceivableConversion.canRepay(pay), "a salary is not a repayment")
     }
 
     func testANewReceivableTakesTheRowsAmountAndDate() {
-        let loan = tx("hutang ke ibuk", -5_000_000, on: day(8, 18), category: .commitment,
+        let loan = tx("hutang ke ibuk", -4_000_000, on: day(8, 20), category: .commitment,
                       notes: "nanti dikembalikan")
         let r = ReceivableConversion.lendNew(loan, personName: "Ibuk", context: context)
 
         XCTAssertEqual(r.personName, "Ibuk")
-        XCTAssertEqual(r.amount, 5_000_000)
-        XCTAssertEqual(r.lentAt, day(8, 18))
+        XCTAssertEqual(r.amount, 4_000_000)
+        XCTAssertEqual(r.lentAt, day(8, 20))
         XCTAssertEqual(loan.txSubtype, .transfer, "a loan is not spending")
         XCTAssertEqual(loan.linkedReceivableID, r.id.uuidString)
         XCTAssertEqual(loan.notes, "nanti dikembalikan", "the user's own note is kept")
-        XCTAssertEqual(loan.amount, -5_000_000, "the balance does not move")
-        XCTAssertEqual(r.outstanding(from: [loan]), 5_000_000, "the loan itself is not a repayment")
+        XCTAssertEqual(loan.amount, -4_000_000, "the balance does not move")
+        XCTAssertEqual(r.outstanding(from: [loan]), 4_000_000, "the loan itself is not a repayment")
     }
 
     func testAnEmptyNoteGetsTheMarker() {
-        let loan = tx("Cipa Hutang", -1_000_000)
+        let loan = tx("Sari Hutang", -1_000_000)
         ReceivableConversion.lendNew(loan, personName: "", context: context)
         XCTAssertEqual(loan.notes, ReceivableConversion.lentNote)
     }
@@ -78,15 +78,15 @@ final class ReceivableConversionTests: XCTestCase {
     /// A loan to family written down weeks after the money left: the earlier
     /// transfer is most likely inside that figure.
     func testAttachingAnEarlierRowKeepsTheAmountByDefault() {
-        let mom = Receivable(personName: "Mom", amount: 10_000_000, currency: "IDR", lentAt: day(10, 4))
-        mom.createdAt = day(10, 4)
+        let mom = Receivable(personName: "Mom", amount: 8_000_000, currency: "IDR", lentAt: day(10, 6))
+        mom.createdAt = day(10, 6)
         context.insert(mom)
-        let loan = tx("hutang ke ibuk", -5_000_000, on: day(8, 18))
+        let loan = tx("hutang ke ibuk", -4_000_000, on: day(8, 20))
 
         XCTAssertFalse(ReceivableConversion.addsToAmountByDefault(loan, receivable: mom))
         ReceivableConversion.lendAttach(loan, to: mom, addToAmount: false)
-        XCTAssertEqual(mom.amount, 10_000_000)
-        XCTAssertEqual(mom.lentAt, day(8, 18), "the claim dates from the earliest money out")
+        XCTAssertEqual(mom.amount, 8_000_000)
+        XCTAssertEqual(mom.lentAt, day(8, 20), "the claim dates from the earliest money out")
         XCTAssertEqual(loan.linkedReceivableID, mom.id.uuidString)
     }
 
@@ -121,14 +121,14 @@ final class ReceivableConversionTests: XCTestCase {
 
     func testLikelyMatchFindsTheClaimByName() {
         let dad = Receivable(personName: "Dad", amount: 1, currency: "IDR")
-        let cipa = Receivable(personName: "Cipa", amount: 1, currency: "IDR")
-        XCTAssertEqual(ReceivableConversion.likelyMatch(for: "Cipa Hutang", in: [dad, cipa])?.id, cipa.id)
+        let cipa = Receivable(personName: "Sari", amount: 1, currency: "IDR")
+        XCTAssertEqual(ReceivableConversion.likelyMatch(for: "Sari Hutang", in: [dad, cipa])?.id, cipa.id)
         XCTAssertNil(ReceivableConversion.likelyMatch(for: "hutang ke ibuk", in: [dad, cipa]))
     }
 
     func testUndoingARowThatMadeItsOwnClaimRemovesTheClaim() throws {
-        let loan = tx("Cipa Hutang", -1_000_000, on: day(8, 25))
-        let r = ReceivableConversion.lendNew(loan, personName: "Cipa", context: context)
+        let loan = tx("Sari Hutang", -1_000_000, on: day(8, 25))
+        let r = ReceivableConversion.lendNew(loan, personName: "Sari", context: context)
         try context.save()
 
         let removed = ReceivableConversion.unlink(loan, receivables: [r], allTx: [loan], context: context)
@@ -141,21 +141,21 @@ final class ReceivableConversionTests: XCTestCase {
     }
 
     func testUndoingOneRowOfALargerClaimKeepsTheClaim() throws {
-        let mom = Receivable(personName: "Mom", amount: 10_000_000, currency: "IDR", lentAt: day(10, 4))
+        let mom = Receivable(personName: "Mom", amount: 8_000_000, currency: "IDR", lentAt: day(10, 6))
         context.insert(mom)
-        let loan = tx("hutang ke ibuk", -5_000_000, on: day(8, 18), notes: "nanti dikembalikan")
+        let loan = tx("hutang ke ibuk", -4_000_000, on: day(8, 20), notes: "nanti dikembalikan")
         ReceivableConversion.lendAttach(loan, to: mom, addToAmount: false)
 
         XCTAssertFalse(ReceivableConversion.unlink(loan, receivables: [mom], allTx: [loan], context: context))
-        XCTAssertEqual(mom.amount, 10_000_000)
+        XCTAssertEqual(mom.amount, 8_000_000)
         XCTAssertEqual(loan.notes, "nanti dikembalikan")
         XCTAssertEqual(loan.txSubtype, .normal)
     }
 
     func testUndoingARepaymentReopensASettledClaim() {
-        let mom = Receivable(personName: "Mom", amount: 5_000_000, currency: "IDR")
+        let mom = Receivable(personName: "Mom", amount: 4_000_000, currency: "IDR")
         context.insert(mom)
-        let back = tx("dari ibu", 5_000_000, category: .incomeOther)
+        let back = tx("dari ibu", 4_000_000, category: .incomeOther)
         ReceivableConversion.repay(back, to: mom, allTx: [back])
         XCTAssertTrue(mom.isSettled)
 
@@ -167,8 +167,8 @@ final class ReceivableConversionTests: XCTestCase {
     /// Backups used to drop the link, so a restored repayment stopped
     /// counting against its loan.
     func testBackupsKeepTheReceivableLink() throws {
-        let row = BackupTransaction(id: UUID(), cardID: UUID(), name: "Repaid by Mom", date: day(10, 4),
-                                    amount: 5_000_000, type: "tx.type.income", icon: "MO",
+        let row = BackupTransaction(id: UUID(), cardID: UUID(), name: "Repaid by Mom", date: day(10, 6),
+                                    amount: 4_000_000, type: "tx.type.income", icon: "MO",
                                     iconBgHex: "#000000", categoryRaw: "Other Income", currency: "IDR",
                                     notes: ReceivableConversion.repaidNote, linkedDebtID: "",
                                     subtype: "transfer", linkedReceivableID: "ABC")

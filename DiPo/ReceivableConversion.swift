@@ -58,7 +58,7 @@ enum ReceivableConversion {
     ]
 
     /// A first guess at the person's name from the row's name: "hutang ke
-    /// ibuk" → "Ibuk", "Cipa Hutang" → "Cipa". Falls back to the whole name
+    /// ibuk" → "Ibuk", "Sari Hutang" → "Sari". Falls back to the whole name
     /// when nothing is left, so the field is never empty.
     static func guessName(from txName: String) -> String {
         let trimmed = txName.trimmingCharacters(in: .whitespacesAndNewlines)

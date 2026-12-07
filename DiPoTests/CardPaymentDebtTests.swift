@@ -27,7 +27,7 @@ final class CardPaymentDebtTests: XCTestCase {
         let c = BankCard(holderName: "Store CC", cardNumber: "5221840000002047", balance: 0, expireDate: "11/29",
                          gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         c.isCreditCard = true
-        c.creditLimit = 40_000_000
+        c.creditLimit = 30_000_000
         c.openingOwed = owed
         c.creditSince = .distantPast
         context.insert(c)
@@ -50,10 +50,10 @@ final class CardPaymentDebtTests: XCTestCase {
         CardPaymentDebt.split(payment: payment, on: card, installments: [], asOf: date)
     }
 
-    /// The case from the backup: Rp 11,4 jt opening balance, Rp 1 jt paid in
-    /// August, no purchases logged — the Rp 2 jt paid in October is all debt.
+    /// An opening balance, Rp 1 jt paid in August, no purchases logged — the
+    /// Rp 2 jt paid in October is all debt.
     func testPayingOffAnOpeningBalanceIsAllDebt() {
-        let card = creditCard(owed: 11_443_509)
+        let card = creditCard(owed: 9_870_420)
         pay(1_000_000, on: card, at: day(8, 20))
         let s = split(2_000_000, on: card, at: day(10, 4))
         XCTAssertEqual(s.debt, 2_000_000, accuracy: 0.01)
@@ -75,7 +75,7 @@ final class CardPaymentDebtTests: XCTestCase {
     /// and that is what Savings & debt counts — not the whole payment, which
     /// counted the purchases a second time after Needs and Wants had them.
     func testPurchasesArePaidBeforeTheOlderBalance() {
-        let card = creditCard(owed: 5_250_000)
+        let card = creditCard(owed: 4_600_000)
         buy(500_000, on: card, at: day(10, 10))
         let s = split(1_500_000, on: card, at: day(10, 23))
         XCTAssertEqual(s.purchases, 500_000, accuracy: 0.01)
@@ -138,15 +138,15 @@ final class CardPaymentDebtTests: XCTestCase {
     /// The balance charged interest follows the same order: once this
     /// month's purchases are paid, what is left is all older balance.
     func testTheCarriedBalanceIsWhatPaymentsLeaveOfTheOlderBalance() {
-        let card = creditCard(owed: 5_250_000)
+        let card = creditCard(owed: 4_600_000)
         let now = Date()
         let thisMonth = cal.date(from: cal.dateComponents([.year, .month], from: now))!
         let lastMonth = cal.date(byAdding: .month, value: -1, to: thisMonth)!
         buy(500_000, on: card, at: now.addingTimeInterval(-7_200))
-        XCTAssertEqual(ObligationLoad.carried(on: card, since: lastMonth), 5_250_000, accuracy: 0.5,
+        XCTAssertEqual(ObligationLoad.carried(on: card, since: lastMonth), 4_600_000, accuracy: 0.5,
                        "unpaid purchases this month are not carried")
         pay(1_500_000, on: card, at: now.addingTimeInterval(-3_600))
-        XCTAssertEqual(ObligationLoad.carried(on: card, since: lastMonth), 4_250_000, accuracy: 0.5,
+        XCTAssertEqual(ObligationLoad.carried(on: card, since: lastMonth), 3_600_000, accuracy: 0.5,
                        "the purchases were paid first; the older balance went down by Rp 1 jt, not Rp 1,5 jt")
     }
 

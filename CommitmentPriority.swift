@@ -17,8 +17,8 @@ import SwiftData
 //   • separate what is CHANGEABLE from what is not — a subscription can be
 //     stopped tomorrow with no consequence; rent and family support cannot, at
 //     least not without one. That is a factual distinction, not a moral one.
-//   • price each one in goal-time — "Rp 200k/month is five weeks of Trip to
-//     Mecca". That is arithmetic, and it is the number that actually changes a
+//   • price each one in goal-time — "Rp 200k/month is five weeks of the
+//     holiday goal". That is arithmetic, and it is the number that actually changes a
 //     decision.
 //
 // Then it stops talking and lets the user decide.

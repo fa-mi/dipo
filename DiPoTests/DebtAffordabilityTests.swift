@@ -16,65 +16,65 @@ final class DebtAffordabilityTests: XCTestCase {
     private func english<T>(_ body: () -> T) -> T { LanguageManager.shared.withLanguage(.english, body) }
 
     /// A salary and the month's debt payments.
-    private func reading(spending: Double, payments: Double = 1_129_167,
-                         income: Double = 10_000_000) -> DebtAffordability {
+    private func reading(spending: Double, payments: Double = 990_000,
+                         income: Double = 9_000_000) -> DebtAffordability {
         DebtAffordability(monthlyIncome: income, monthlySpending: spending, monthlyPayments: payments)
     }
 
     // MARK: The verdict
 
     func testAUsualMonthWithRoomToSpareIsSafe() {
-        let r = reading(spending: 6_500_000)
+        let r = reading(spending: 6_000_000)
         XCTAssertEqual(r.verdict, .safe)
-        XCTAssertEqual(r.left, 2_370_833, accuracy: 0.5)
+        XCTAssertEqual(r.left, 2_010_000, accuracy: 0.5)
         let title = english { r.title() }
         XCTAssertEqual(title, "Safe · payments are 11% of your income")
         let detail = english { r.detail(currency: "IDR") } ?? ""
-        XCTAssertTrue(detail.contains("6.500.000") && detail.contains("1.129.167")
-                      && detail.contains("2.370.833") && detail.contains("10.000.000"), detail)
+        XCTAssertTrue(detail.contains("6.000.000") && detail.contains("990.000")
+                      && detail.contains("2.010.000") && detail.contains("9.000.000"), detail)
     }
 
     /// Under a tenth of income left: one surprise bill and a payment slips.
     func testAThinMarginIsTight() {
-        let r = reading(spending: 8_400_000)
+        let r = reading(spending: 7_600_000)
         XCTAssertEqual(r.verdict, .tight)
         XCTAssertTrue(r.marginIsThin)
         let detail = english { r.detail(currency: "IDR") } ?? ""
-        XCTAssertTrue(detail.contains("470.833") && detail.contains("new debt"), detail)
+        XCTAssertTrue(detail.contains("410.000") && detail.contains("new debt"), detail)
         XCTAssertTrue(english { r.title() }.hasPrefix("Tight"))
     }
 
     func testExactlyATenthLeftIsNotThin() {
-        XCTAssertEqual(reading(spending: 7_870_833).verdict, .safe)
-        XCTAssertEqual(reading(spending: 7_870_834).verdict, .tight)
+        XCTAssertEqual(reading(spending: 7_110_000).verdict, .safe)
+        XCTAssertEqual(reading(spending: 7_110_001).verdict, .tight)
     }
 
     /// The month closes, but payments are past what any bank would lend on.
     func testPaymentsPastTheBanksLimitAreTightEvenWhenTheMonthCloses() {
-        let r = reading(spending: 5_400_000, payments: 3_400_000)
+        let r = reading(spending: 4_800_000, payments: 3_000_000)
         XCTAssertFalse(r.marginIsThin)
         XCTAssertTrue(r.pastLenderLimit)
         XCTAssertEqual(r.verdict, .tight)
         let detail = english { r.detail(currency: "IDR") } ?? ""
         XCTAssertTrue(detail.contains("30%") && detail.contains("1.200.000"), detail)
-        XCTAssertEqual(english { r.title() }, "Tight · payments are 34% of your income")
+        XCTAssertEqual(english { r.title() }, "Tight · payments are 33% of your income")
     }
 
     /// Spending and payments together past income: the payments come out of
     /// savings or more borrowing.
     func testMoreGoingOutThanComingInIsTooHeavy() {
-        let r = reading(spending: 9_500_000)
+        let r = reading(spending: 8_500_000)
         XCTAssertEqual(r.verdict, .heavy)
         let detail = english { r.detail(currency: "IDR") } ?? ""
-        XCTAssertTrue(detail.contains("629.167") && detail.contains("debt will grow"), detail)
+        XCTAssertTrue(detail.contains("490.000") && detail.contains("debt will grow"), detail)
     }
 
     func testOnlyNewShoppingOnACardAsksForNothingEachMonth() {
         let r = reading(spending: 4_000_000, payments: 0)
         XCTAssertEqual(r.verdict, .safe)
         let detail = english { r.detail(currency: "IDR") } ?? ""
-        XCTAssertTrue(detail.contains("6.000.000") && !detail.contains("in debt each month"), detail)
-        let over = reading(spending: 10_400_000, payments: 0)
+        XCTAssertTrue(detail.contains("5.000.000") && !detail.contains("in debt each month"), detail)
+        let over = reading(spending: 9_400_000, payments: 0)
         XCTAssertEqual(over.verdict, .heavy)
         XCTAssertTrue((english { over.detail(currency: "IDR") } ?? "").contains("400.000"))
     }
@@ -101,7 +101,7 @@ final class DebtAffordabilityTests: XCTestCase {
         let bank = BankCard(holderName: "BRI", cardNumber: "5221840000002047", balance: 0, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
         context.insert(bank)
-        let salary = SalarySchedule(label: "Gaji", amount: 10_000_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
+        let salary = SalarySchedule(label: "Gaji", amount: 9_000_000, dayOfMonth: 25, currency: "IDR", cardID: bank.id)
         context.insert(salary)
         let now = Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 17, hour: 12))!
         return (context, bank, salary, now)
@@ -125,9 +125,9 @@ final class DebtAffordabilityTests: XCTestCase {
         spend(9_000_000, .shopping, on: bank, 2026, 10, 5, in: context)    // October, running hot
 
         let r = DebtAffordability.usualMonth(cards: [bank], debts: [], salaries: [salary], installments: [],
-                                             commitments: 0, payments: 1_129_167, hasDebt: true,
+                                             commitments: 0, payments: 990_000, hasDebt: true,
                                              currency: "IDR", now: now)
-        XCTAssertEqual(r.monthlyIncome, 10_000_000, accuracy: 0.5)
+        XCTAssertEqual(r.monthlyIncome, 9_000_000, accuracy: 0.5)
         XCTAssertEqual(r.monthlySpending, 6_000_000, accuracy: 0.5)
         XCTAssertEqual(r.verdict, .safe)
     }
@@ -139,24 +139,24 @@ final class DebtAffordabilityTests: XCTestCase {
                                              commitments: 4_000_000, payments: 1_000_000, hasDebt: true,
                                              currency: "IDR", now: now)
         XCTAssertEqual(r.monthlySpending, 4_000_000, accuracy: 0.5)
-        XCTAssertEqual(r.left, 5_000_000, accuracy: 0.5)
+        XCTAssertEqual(r.left, 4_000_000, accuracy: 0.5)
     }
 
     // MARK: Smart Budget: clear dear debt first
 
     /// A card with a balance carried and a sum set aside for it each month.
     func testTheRestOfTheShareGoesToACarriedCardBalance() {
-        let a = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 1_129_167,
-                                target: .card(carried: 5_500_000))
-        XCTAssertEqual(a.extra, 370_833, accuracy: 0.5)
+        let a = DebtFirstAdvice(share: 1_350_000, ratio: 0.15, minimums: 990_000,
+                                target: .card(carried: 4_800_000))
+        XCTAssertEqual(a.extra, 360_000, accuracy: 0.5)
         XCTAssertFalse(a.noRoom)
         english {
             XCTAssertEqual(a.title(), "Pay off the card first, then save")
             let share = a.shareLine(currency: "IDR") ?? ""
-            XCTAssertTrue(share.contains("1.500.000") && share.contains("15%")
+            XCTAssertTrue(share.contains("1.350.000") && share.contains("15%")
                           && share.hasSuffix(loc("debt.first.share_costly")), share)
             let body = a.body(currency: "IDR")
-            XCTAssertTrue(body.contains("5.500.000") && body.contains("370.833"), body)
+            XCTAssertTrue(body.contains("4.800.000") && body.contains("360.000"), body)
         }
     }
 
@@ -192,23 +192,23 @@ final class DebtAffordabilityTests: XCTestCase {
     }
 
     func testMinimumsTakingTheWholeShareLeaveNothingToSave() {
-        let a = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 1_700_000,
-                                target: .card(carried: 5_500_000))
+        let a = DebtFirstAdvice(share: 1_350_000, ratio: 0.15, minimums: 1_700_000,
+                                target: .card(carried: 4_800_000))
         XCTAssertTrue(a.noRoom)
         XCTAssertNil(a.shareLine(currency: "IDR"))
         XCTAssertNil(a.faster())
         let body = english { a.body(currency: "IDR") }
-        XCTAssertTrue(body.contains("1.700.000") && body.contains("1.500.000") && body.contains("your card"), body)
+        XCTAssertTrue(body.contains("1.700.000") && body.contains("1.350.000") && body.contains("your card"), body)
     }
 
     func testCheapDebtIsPaidOnScheduleAndTheRestSaved() {
-        let a = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 1_129_167, target: nil)
+        let a = DebtFirstAdvice(share: 1_350_000, ratio: 0.15, minimums: 990_000, target: nil)
         english {
             XCTAssertEqual(a.title(), "Saving alongside is fine")
-            XCTAssertEqual(a.shareLine(currency: "IDR"), "Your savings & debt budget: Rp 1.500.000 a month (15%).")
+            XCTAssertEqual(a.shareLine(currency: "IDR"), "Your savings & debt budget: Rp 1.350.000 a month (15%).")
             XCTAssertTrue(a.body(currency: "IDR").contains("under 10% a year"))
         }
-        let full = DebtFirstAdvice(share: 1_500_000, ratio: 0.15, minimums: 2_000_000, target: nil)
+        let full = DebtFirstAdvice(share: 1_350_000, ratio: 0.15, minimums: 2_000_000, target: nil)
         XCTAssertEqual(full.title(), loc("debt.first.title_full"))
     }
 
@@ -222,8 +222,8 @@ final class DebtAffordabilityTests: XCTestCase {
                                   minimumPayment: 300_000, annualInterestRate: 30, dueDayOfMonth: 5, currency: "IDR")
         [kur, paylater].forEach(context.insert)
 
-        var e = FinancialHealthEngine(monthlyIncome: 10_000_000, debts: [kur, paylater], investDebtRatio: 0.15)
-        e.cardCarried = 5_500_000
+        var e = FinancialHealthEngine(monthlyIncome: 9_000_000, debts: [kur, paylater], investDebtRatio: 0.15)
+        e.cardCarried = 4_800_000
         guard case .debt(let name, let rate, _, _)? = e.payFirst else { return XCTFail("expected the paylater") }
         XCTAssertEqual(name, "Paylater")
         XCTAssertEqual(rate, 30)
@@ -233,11 +233,11 @@ final class DebtAffordabilityTests: XCTestCase {
         // Paid off: KUR at 6% is not dear, the carried card balance is.
         paylater.manuallyClosed = true
         paylater.isActive = false
-        XCTAssertEqual(e.payFirst, .card(carried: 5_500_000))
+        XCTAssertEqual(e.payFirst, .card(carried: 4_800_000))
 
         e.cardCarried = 0
         XCTAssertNil(e.payFirst)
-        XCTAssertEqual(e.debtFirst.share, 1_500_000, accuracy: 0.5)
+        XCTAssertEqual(e.debtFirst.share, 1_350_000, accuracy: 0.5)
         XCTAssertEqual(e.debtFirst.minimums, 600_000, accuracy: 0.5)
     }
 

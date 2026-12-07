@@ -148,10 +148,10 @@ final class PhysicalAssetTests: XCTestCase {
                                      annualRate: AssetKind.land.defaultAnnualRate)
         XCTAssertEqual(AssetValuation.value(i, at: bought.addingTimeInterval(year)), 103_000_000, accuracy: 1)
         let set = bought.addingTimeInterval(3 * year)
-        i.manualValue = 150_000_000
+        i.manualValue = 140_000_000
         i.manualValueDate = set
-        XCTAssertEqual(AssetValuation.value(i, at: set), 150_000_000, accuracy: 1)
-        XCTAssertEqual(AssetValuation.value(i, at: set.addingTimeInterval(year)), 154_500_000, accuracy: 1)
+        XCTAssertEqual(AssetValuation.value(i, at: set), 140_000_000, accuracy: 1)
+        XCTAssertEqual(AssetValuation.value(i, at: set.addingTimeInterval(year)), 144_200_000, accuracy: 1)
     }
 
     func testWearCountsOnlyThingsThatGetReplaced() {

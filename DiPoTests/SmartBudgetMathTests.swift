@@ -321,12 +321,12 @@ final class SmartBudgetMathTests: XCTestCase {
     // MARK: Wants running ahead
 
     func testWantsPaceIsSaidAsTheAmountItWouldGoOver() throws {
-        // Rp 2,1 jt of a Rp 3 jt limit 45% of the way through: heading for
-        // Rp 4.666.667, about Rp 1,67 jt over.
-        let over = try XCTUnwrap(SmartBudgetManager.wantsOverspill(spent: 2_100_000, limit: 3_000_000, progress: 0.45))
-        XCTAssertEqual(over, 2_100_000 / 0.45 - 3_000_000, accuracy: 1)
-        XCTAssertNil(SmartBudgetManager.wantsOverspill(spent: 2_100_000, limit: 3_000_000, progress: 0.30), "too early to say")
-        XCTAssertNil(SmartBudgetManager.wantsOverspill(spent: 2_100_000, limit: 3_000_000, progress: 0.90), "too late to change")
+        // Rp 2,25 jt of a Rp 3 jt limit 45% of the way through: heading for
+        // Rp 5.000.000, Rp 2 jt over.
+        let over = try XCTUnwrap(SmartBudgetManager.wantsOverspill(spent: 2_250_000, limit: 3_000_000, progress: 0.45))
+        XCTAssertEqual(over, 2_250_000 / 0.45 - 3_000_000, accuracy: 1)
+        XCTAssertNil(SmartBudgetManager.wantsOverspill(spent: 2_250_000, limit: 3_000_000, progress: 0.30), "too early to say")
+        XCTAssertNil(SmartBudgetManager.wantsOverspill(spent: 2_250_000, limit: 3_000_000, progress: 0.90), "too late to change")
         XCTAssertNil(SmartBudgetManager.wantsOverspill(spent: 1_800_000, limit: 3_000_000, progress: 0.45), "not far ahead")
         XCTAssertNil(SmartBudgetManager.wantsOverspill(spent: 3_100_000, limit: 3_000_000, progress: 0.45), "already over")
         XCTAssertNil(SmartBudgetManager.wantsOverspill(spent: 100, limit: 0, progress: 0.45))

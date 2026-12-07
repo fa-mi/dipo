@@ -15,7 +15,7 @@ final class DebtCardTotalsTests: XCTestCase {
     }
 
     private func engine(cardOwed: Double = 0, cardMonthly: Double = 0) -> FinancialHealthEngine {
-        var e = FinancialHealthEngine(monthlyIncome: 10_000_000, debts: [])
+        var e = FinancialHealthEngine(monthlyIncome: 9_000_000, debts: [])
         e.cardOwed = cardOwed
         e.cardMonthly = cardMonthly
         return e
@@ -24,12 +24,12 @@ final class DebtCardTotalsTests: XCTestCase {
     /// A credit card showed money owed, and the summary above it read "Total
     /// you owe Rp 0 — no active debts".
     func testACardBalanceIsMoneyOwed() {
-        let e = engine(cardOwed: 8_030_000, cardMonthly: 401_500)
-        XCTAssertEqual(e.totalDebt, 8_030_000)
-        XCTAssertEqual(e.totalEffectiveMinimums, 401_500, "pay each month")
-        XCTAssertEqual(e.dtiRatio, 4.015, accuracy: 0.001)
+        let e = engine(cardOwed: 7_400_000, cardMonthly: 370_000)
+        XCTAssertEqual(e.totalDebt, 7_400_000)
+        XCTAssertEqual(e.totalEffectiveMinimums, 370_000, "pay each month")
+        XCTAssertEqual(e.dtiRatio, 370_000.0 / 9_000_000 * 100, accuracy: 0.001)
         XCTAssertTrue(e.hasAnyDebt)
-        let reading = DebtAffordability(monthlyIncome: 10_000_000, monthlySpending: 6_000_000,
+        let reading = DebtAffordability(monthlyIncome: 9_000_000, monthlySpending: 6_000_000,
                                         monthlyPayments: e.totalEffectiveMinimums, hasDebt: e.hasAnyDebt)
         XCTAssertNotEqual(reading.title(), loc("debt.advice.no_active"))
     }
@@ -38,7 +38,7 @@ final class DebtCardTotalsTests: XCTestCase {
         let e = engine()
         XCTAssertEqual(e.totalDebt, 0)
         XCTAssertFalse(e.hasAnyDebt)
-        let reading = DebtAffordability(monthlyIncome: 10_000_000, monthlySpending: 6_000_000,
+        let reading = DebtAffordability(monthlyIncome: 9_000_000, monthlySpending: 6_000_000,
                                         monthlyPayments: 0, hasDebt: e.hasAnyDebt)
         XCTAssertNil(reading.verdict)
         XCTAssertEqual(reading.title(), loc("debt.advice.no_active"))

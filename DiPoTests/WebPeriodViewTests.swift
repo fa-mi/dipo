@@ -59,58 +59,58 @@ final class WebPeriodViewTests: XCTestCase {
 
     /// A cycle with a salary, living costs, a credit card bill, and a family
     /// repayment arriving early in the period.
-    private func fahmisCycle() -> (BankCard, WebPeriodView.Cycle) {
+    private func sampleCycle() -> (BankCard, WebPeriodView.Cycle) {
         let bri = card("Budi", "5221840000002047")
         bri.transactions += [
-            row("Carried in", 1_000_000, day(9, 20), .incomeOther),
-            row("Main Salary", 10_000_000, day(9, 25, 1), .salary),
-            row("Belanja", -4_500_000, day(9, 26), .shopping),
-            row("Repaid by Mom", 5_000_000, day(10, 4, 18), .incomeOther, subtype: .transfer,
+            row("Carried in", 800_000, day(9, 20), .incomeOther),
+            row("Main Salary", 9_000_000, day(9, 25, 1), .salary),
+            row("Belanja", -4_000_000, day(9, 26), .shopping),
+            row("Repaid by Mom", 4_000_000, day(10, 4, 18), .incomeOther, subtype: .transfer,
                 notes: "tx.note.receivable_repaid"),
-            row("Store CC bill payment", -2_000_000, day(10, 4, 19), .debtPayment),
-            row("kos", -2_100_000, day(10, 8, 0), .bills),
-            row("Store CC bill payment", -1_882_381, day(10, 8, 19), .debtPayment),
+            row("Store CC bill payment", -1_800_000, day(10, 4, 19), .debtPayment),
+            row("kos", -1_900_000, day(10, 8, 0), .bills),
+            row("Store CC bill payment", -1_650_250, day(10, 8, 19), .debtPayment),
         ]
         let cycle = WebPeriodView.Cycle(start: day(9, 25, 0), now: day(10, 12), progress: (elapsed: 18, total: 30),
-                                        projected: 12_000_000, previousSpent: 9_000_000,
-                                        previousLiving: 5_700_000)
+                                        projected: 10_500_000, previousSpent: 8_500_000,
+                                        previousLiving: 5_000_000)
         return (bri, cycle)
     }
 
     /// In a cycle's first week a day or two decides any comparison, so the
-    /// chip waits for the second. On payday a Rp 1,5 jt card bill and the
-    /// day's shopping, against last cycle's first day, read "1020% more".
+    /// chip waits for the second. On payday a Rp 1,4 jt card bill and the
+    /// day's shopping, against last cycle's first day, read "973% more".
     func testTheFirstWeekHasNoComparison() throws {
         let bri = card("Budi", "5221840000002047")
-        bri.transactions += [row("Main Salary", 10_000_000, day(10, 23, 0), .salary),
-                             row("Store CC bill payment", -1_500_000, day(10, 23, 8), .debtPayment),
-                             row("Makan", -225_000, day(10, 23, 20), .food)]
+        bri.transactions += [row("Main Salary", 9_000_000, day(10, 23, 0), .salary),
+                             row("Store CC bill payment", -1_400_000, day(10, 23, 8), .debtPayment),
+                             row("Makan", -210_000, day(10, 23, 20), .food)]
         let cycle = WebPeriodView.Cycle(start: day(10, 23, 0), now: day(10, 23, 21),
                                         progress: (elapsed: 1, total: 33),
-                                        projected: nil, previousSpent: 154_000, previousLiving: 154_000)
+                                        projected: nil, previousSpent: 150_000, previousLiving: 150_000)
         let v = try XCTUnwrap(WebPeriodView.payload(pot: [bri], cards: [bri], cycle: cycle,
                                                     currency: "IDR", extraIDs: []))
-        XCTAssertEqual(v["living"] as? Double ?? 0, 225_000, accuracy: 0.5, "the card bill is not living")
+        XCTAssertEqual(v["living"] as? Double ?? 0, 210_000, accuracy: 0.5, "the card bill is not living")
         XCTAssertNil(v["change"])
         XCTAssertNil(words(v, "en")["change"])
     }
 
     func testTheWebGetsTheCalmReadingNotOverBudget() throws {
-        let (bri, cycle) = fahmisCycle()
+        let (bri, cycle) = sampleCycle()
         let v = try XCTUnwrap(WebPeriodView.payload(pot: [bri], cards: [bri], cycle: cycle,
                                                     currency: "IDR", extraIDs: []))
 
         XCTAssertEqual(v["balance"] as? Double ?? 0, bri.computedBalance(), accuracy: 0.5,
                        "the hero's figure is the card's balance")
-        XCTAssertEqual(v["balance"] as? Double ?? 0, 5_517_619, accuracy: 0.5)
+        XCTAssertEqual(v["balance"] as? Double ?? 0, 4_449_750, accuracy: 0.5)
         XCTAssertEqual(v["over"] as? Bool, false, "living costs stayed inside the salary")
         XCTAssertEqual(v["danger"] as? Bool, false)
-        XCTAssertEqual(v["debtPaid"] as? Double ?? 0, 3_882_381, accuracy: 0.5)
-        XCTAssertEqual(v["living"] as? Double ?? 0, 6_600_000, accuracy: 0.5,
+        XCTAssertEqual(v["debtPaid"] as? Double ?? 0, 3_450_250, accuracy: 0.5)
+        XCTAssertEqual(v["living"] as? Double ?? 0, 5_900_000, accuracy: 0.5,
                        "the card payment is not counted as living")
 
         // Payday: today's balance less the spending still to come.
-        XCTAssertEqual(v["atPayday"] as? Double ?? 0, 4_000_000, accuracy: 0.5)
+        XCTAssertEqual(v["atPayday"] as? Double ?? 0, 3_300_000, accuracy: 0.5)
         XCTAssertEqual(v["safe"] as? Bool, true)
         XCTAssertEqual(v["paceOk"] as? Bool, true)
         XCTAssertEqual(v["timeMarker"] as? Double ?? 0, 0.6, accuracy: 0.0001)
@@ -118,22 +118,22 @@ final class WebPeriodViewTests: XCTestCase {
         let id = words(v, "id"), en = words(v, "en")
         XCTAssertEqual(id["pill"] as? String, "Aman sampai gajian 25 Okt")
         XCTAssertEqual(id["debt"] as? String,
-                       "Kamu juga bayar utang & kartu Rp 3.882.381. Itu mengurangi utang, bukan belanja baru. "
-                       + "Dibantu Rp 482.381 dari Repaid by Mom.")
+                       "Kamu juga bayar utang & kartu Rp 3.450.250. Itu mengurangi utang, bukan belanja baru. "
+                       + "Dibantu Rp 350.250 dari Repaid by Mom.")
         XCTAssertEqual(en["living"] as? String,
-                       "Spending & bills Rp 6.600.000 — still Rp 3.400.000 under your income.")
-        XCTAssertEqual(en["change"] as? String, "16% vs last period")
+                       "Spending & bills Rp 5.900.000 — still Rp 3.100.000 under your income.")
+        XCTAssertEqual(en["change"] as? String, "18% vs last period")
         XCTAssertNotNil(en["cover"], "income ran out on 8 Oct; Mom's repayment paid the rest")
         XCTAssertNil(en["negStart"])
         XCTAssertNil(en["scope"], "no bill cards")
     }
 
     /// With bill cards in the pot, the balance adds them all up. It was called
-    /// "Main card balance now", and read Rp 10.587.000 beside Home's main card
-    /// at Rp 7.686.000: the words now say how many cards, and the last line
-    /// shows each card's part.
+    /// "Main card balance now", and read more than Home's main card showed:
+    /// the words now say how many cards, and the last line shows each card's
+    /// part.
     func testAPotOfCardsIsNamedByItsCount() throws {
-        let (bri, cycle) = fahmisCycle()
+        let (bri, cycle) = sampleCycle()
         let bca = card("BCA", "0123456789015508", balance: 1_900_000)
         let v = try XCTUnwrap(WebPeriodView.payload(pot: [bri, bca], cards: [bri, bca], cycle: cycle,
                                                     currency: "IDR", extraIDs: []))
@@ -144,12 +144,12 @@ final class WebPeriodViewTests: XCTestCase {
         let end = try XCTUnwrap((en["lines"] as? [[String: Any]])?.last)
         XCTAssertEqual(end["label"] as? String, "Balance today · 2 cards")
         let split = try XCTUnwrap(end["caption"] as? String)
-        XCTAssertTrue(split.contains("••2047 Rp 5.517.619"), split)
+        XCTAssertTrue(split.contains("••2047 Rp 4.449.750"), split)
         XCTAssertTrue(split.contains("••5508 Rp 1.900.000"), split)
     }
 
     func testOneCardKeepsItsName() throws {
-        let (bri, cycle) = fahmisCycle()
+        let (bri, cycle) = sampleCycle()
         let v = try XCTUnwrap(WebPeriodView.payload(pot: [bri], cards: [bri], cycle: cycle,
                                                     currency: "IDR", extraIDs: []))
         let en = words(v, "en")
@@ -161,7 +161,7 @@ final class WebPeriodViewTests: XCTestCase {
 
     /// Every line is printed with its sign; added up they make the balance.
     func testTheBookAddsUpToTheBalanceInBothLanguages() throws {
-        let (bri, cycle) = fahmisCycle()
+        let (bri, cycle) = sampleCycle()
         let v = try XCTUnwrap(WebPeriodView.payload(pot: [bri], cards: [bri], cycle: cycle,
                                                     currency: "IDR", extraIDs: []))
         for lang in ["en", "id"] {
@@ -181,7 +181,7 @@ final class WebPeriodViewTests: XCTestCase {
 
     /// The payload goes to Firestore as is: only plain values.
     func testThePayloadIsPlainData() throws {
-        let (bri, cycle) = fahmisCycle()
+        let (bri, cycle) = sampleCycle()
         let v = try XCTUnwrap(WebPeriodView.payload(pot: [bri], cards: [bri], cycle: cycle,
                                                     currency: "IDR", extraIDs: []))
         XCTAssertTrue(JSONSerialization.isValidJSONObject(v))
@@ -268,20 +268,20 @@ final class WebPeriodViewTests: XCTestCase {
     /// The line the dashboard draws: one balance per day, ending on today's,
     /// with the days money came in or paid a debt marked by kind.
     func testTheTrailEndsOnTodaysBalanceAndMarksTheJumps() throws {
-        let (bri, cycle) = fahmisCycle()
+        let (bri, cycle) = sampleCycle()
         let v = try XCTUnwrap(WebPeriodView.payload(pot: [bri], cards: [bri], cycle: cycle,
                                                     currency: "IDR", extraIDs: []))
         let trail = try XCTUnwrap(v["trail"] as? [Double])
         XCTAssertEqual(trail.count, 18, "25 Sep to 12 Oct, both included")
         XCTAssertEqual(trail.last ?? 0, bri.computedBalance(), accuracy: 0.5)
-        XCTAssertEqual(trail.first ?? 0, 11_000_000, accuracy: 0.5, "carried in, plus the salary that day")
+        XCTAssertEqual(trail.first ?? 0, 9_800_000, accuracy: 0.5, "carried in, plus the salary that day")
         XCTAssertEqual(v["elapsedDays"] as? Int, 18)
         XCTAssertEqual(v["totalDays"] as? Int, 30)
 
         let marks = try XCTUnwrap(v["marks"] as? [[String: Any]])
         let kinds = marks.map { "\($0["day"] as? Int ?? -1):\($0["kind"] as? String ?? "")" }
         XCTAssertEqual(kinds, ["0:income", "9:in", "9:debt", "13:debt"])
-        XCTAssertEqual(marks[1]["amount"] as? Double ?? 0, 5_000_000, accuracy: 0.5)
+        XCTAssertEqual(marks[1]["amount"] as? Double ?? 0, 4_000_000, accuracy: 0.5)
         XCTAssertNil(marks.first { $0["name"] != nil }, "kinds only, never a name")
     }
 

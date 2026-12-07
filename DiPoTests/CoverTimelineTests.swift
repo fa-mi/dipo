@@ -33,16 +33,16 @@ final class CoverTimelineTests: XCTestCase {
     /// used up a few days later paying the card. The repayment was there in
     /// time, so it is named — with the part it actually paid, not all of it.
     func testMomsRepaymentPaidWhatTheSalaryCouldNot() {
-        let rows = [tx("Main Salary", 10_000_000, at(9, 25, 0), .salary),
-                    tx("Belanja", -4_500_000, at(9, 26)),
-                    tx("Repaid by Mom", 5_000_000, at(10, 4, 18, 38), .incomeOther, subtype: .transfer,
+        let rows = [tx("Main Salary", 9_000_000, at(9, 25, 0), .salary),
+                    tx("Belanja", -4_000_000, at(9, 26)),
+                    tx("Repaid by Mom", 4_000_000, at(10, 6, 18, 38), .incomeOther, subtype: .transfer,
                        notes: "tx.note.receivable_repaid"),
-                    tx("Store CC bill payment", -2_000_000, at(10, 4, 18, 40), .debtPayment),
-                    tx("kos", -2_100_000, at(10, 8, 0), .bills),
-                    tx("Store CC bill payment", -1_882_381, at(10, 8, 19, 8), .debtPayment)]
-        let c = CoverTimeline.walk(rows, start: -75_485, convert: { $0.amount })
-        XCTAssertEqual(c.incomeRanOutOn, at(10, 8, 19, 8))
-        XCTAssertEqual(c.coveredBy, [.init(label: "Repaid by Mom", amount: 482_381)])
+                    tx("Store CC bill payment", -1_800_000, at(10, 6, 18, 40), .debtPayment),
+                    tx("kos", -1_900_000, at(10, 9, 0), .bills),
+                    tx("Store CC bill payment", -1_650_250, at(10, 9, 19, 8), .debtPayment)]
+        let c = CoverTimeline.walk(rows, start: -62_150, convert: { $0.amount })
+        XCTAssertEqual(c.incomeRanOutOn, at(10, 9, 19, 8))
+        XCTAssertEqual(c.coveredBy, [.init(label: "Repaid by Mom", amount: 350_250)])
         XCTAssertEqual(c.fromSavings, 0, "the period opened below zero; nothing carried in to draw on")
         XCTAssertEqual(c.uncovered, 0)
         XCTAssertTrue(c.isHelped)
@@ -68,7 +68,7 @@ final class CoverTimelineTests: XCTestCase {
 
     func testIncomeCoveringEverythingNeedsNoExplanation() {
         let rows = [tx("Gaji", 5_000_000, at(10, 1), .salary),
-                    tx("Repaid by Dad", 2_500_000, at(10, 2), .incomeOther, subtype: .transfer),
+                    tx("Repaid by Dad", 2_000_000, at(10, 2), .incomeOther, subtype: .transfer),
                     tx("Belanja", -4_000_000, at(10, 3), .shopping)]
         let c = CoverTimeline.walk(rows, start: 0, convert: { $0.amount })
         XCTAssertNil(c.incomeRanOutOn)
@@ -97,7 +97,7 @@ final class CoverTimelineTests: XCTestCase {
         let rows = [tx("Gaji", 1_000_000, at(10, 1), .salary),
                     tx("Transfer to OVO", -900_000, at(10, 2), subtype: .transfer, icon: "⇄"),
                     tx("Transfer from BCA", 500_000, at(10, 3), subtype: .transfer, icon: "⇄"),
-                    tx("Lent to Cipa", -300_000, at(10, 3), subtype: .transfer, notes: "tx.note.receivable_lent"),
+                    tx("Lent to Sari", -300_000, at(10, 3), subtype: .transfer, notes: "tx.note.receivable_lent"),
                     tx("Sepatu", -1_200_000, at(10, 4), .shopping),
                     tx("Sepatu refund", 200_000, at(10, 5), .shopping, subtype: .refund),
                     tx("Kaos", -200_000, at(10, 6), .shopping)]
