@@ -214,6 +214,9 @@ enum PlanRoute: Hashable {
 }
 enum StatsRoute: Hashable {
     case analysis
+    /// "See all categories": every category of the period, largest first
+    /// (ADR-026). Not Full analysis.
+    case categories
     /// The Weekly tile's own page — this week, day by day.
     case weekly
     /// The Trends tile's own page — cycle by cycle.
