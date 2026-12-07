@@ -163,6 +163,10 @@ struct CommitmentPriorityCard: View {
     var irregularThisCycle: Double = 0
     /// Days in the pay cycle — the divisor in the chain shown to the user.
     var daysInCycle: Int = 30
+    /// In Full analysis (ADR-025) the commitments are listed above the card
+    /// and the goal has its own part, so the card keeps only its working:
+    /// the share of income, the daily margin and the heaviest bucket.
+    var compact = false
     @State private var expanded = false
 
     private func money(_ v: Double) -> String {
@@ -306,7 +310,7 @@ struct CommitmentPriorityCard: View {
 
             // The trade-off, priced. Only shown when there is both a goal and
             // something changeable — without either there is no choice to offer.
-            if let saved = review.monthsSaved, saved >= 0.5,
+            if !compact, let saved = review.monthsSaved, saved >= 0.5,
                let name = review.goalName, review.discretionary > 0 {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(String(format: loc("commit.goal_impact"),
@@ -329,58 +333,60 @@ struct CommitmentPriorityCard: View {
                 .background(AppTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: AppRadius.sm))
             }
 
-            Button {
-                HapticManager.shared.tap()
-                withAnimation(.easeOut(duration: 0.2)) { expanded.toggle() }
-            } label: {
-                HStack(spacing: 5) {
-                    Text(loc(expanded ? "commit.hide" : "commit.show"))
-                        .font(.system(.caption, weight: .semibold))
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.system(.caption2, weight: .bold)).imageScale(.small)
-                }
-                .foregroundStyle(AppTheme.accent)
-            }
-            .buttonStyle(.plain)
-
-            if expanded {
-                VStack(spacing: 8) {
-                    ForEach(review.lines) { line in
-                        HStack(spacing: 10) {
-                            Image(systemName: line.category.icon)
-                                .font(.system(.caption2)).foregroundStyle(line.category.color)
-                                .frame(width: 26, height: 26)
-                                .background(line.category.color.opacity(0.12),
-                                            in: RoundedRectangle(cornerRadius: AppRadius.xs))
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(line.label)
-                                    .font(.system(.caption, weight: .medium))
-                                    .foregroundStyle(AppTheme.textPrimary).lineLimit(1)
-                                Text(line.goalMonthsEquivalent > 0.2 && review.goalName != nil
-                                     ? String(format: loc("commit.equals_goal"),
-                                              months(line.goalMonthsEquivalent))
-                                     : loc(line.isDiscretionary ? "commit.changeable" : "commit.fixed"))
-                                    .font(.system(.caption2))
-                                    .foregroundStyle(AppTheme.textSecondary)
-                            }
-                            Spacer(minLength: 6)
-                            VStack(alignment: .trailing, spacing: 1) {
-                                Text(money(line.monthly))
-                                    .font(.system(.caption, weight: .semibold))
-                                    .foregroundStyle(AppTheme.textPrimary)
-                                Text(loc(line.isDiscretionary ? "commit.changeable" : "commit.fixed"))
-                                    .font(.system(.caption2, weight: .bold))
-                                    .foregroundStyle(line.isDiscretionary ? AppTheme.orange : AppTheme.textSecondary)
-                            }
-                        }
-                        .padding(10)
-                        .background(AppTheme.cardMid.opacity(0.45), in: RoundedRectangle(cornerRadius: AppRadius.sm))
+            if !compact {
+                Button {
+                    HapticManager.shared.tap()
+                    withAnimation(.easeOut(duration: 0.2)) { expanded.toggle() }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(loc(expanded ? "commit.hide" : "commit.show"))
+                            .font(.system(.caption, weight: .semibold))
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                            .font(.system(.caption2, weight: .bold)).imageScale(.small)
                     }
-                    Text(loc("commit.note"))
-                        .font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 2)
+                    .foregroundStyle(AppTheme.accent)
+                }
+                .buttonStyle(.plain)
+
+                if expanded {
+                    VStack(spacing: 8) {
+                        ForEach(review.lines) { line in
+                            HStack(spacing: 10) {
+                                Image(systemName: line.category.icon)
+                                    .font(.system(.caption2)).foregroundStyle(line.category.color)
+                                    .frame(width: 26, height: 26)
+                                    .background(line.category.color.opacity(0.12),
+                                                in: RoundedRectangle(cornerRadius: AppRadius.xs))
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(line.label)
+                                        .font(.system(.caption, weight: .medium))
+                                        .foregroundStyle(AppTheme.textPrimary).lineLimit(1)
+                                    Text(line.goalMonthsEquivalent > 0.2 && review.goalName != nil
+                                         ? String(format: loc("commit.equals_goal"),
+                                                  months(line.goalMonthsEquivalent))
+                                         : loc(line.isDiscretionary ? "commit.changeable" : "commit.fixed"))
+                                        .font(.system(.caption2))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                }
+                                Spacer(minLength: 6)
+                                VStack(alignment: .trailing, spacing: 1) {
+                                    Text(money(line.monthly))
+                                        .font(.system(.caption, weight: .semibold))
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                    Text(loc(line.isDiscretionary ? "commit.changeable" : "commit.fixed"))
+                                        .font(.system(.caption2, weight: .bold))
+                                        .foregroundStyle(line.isDiscretionary ? AppTheme.orange : AppTheme.textSecondary)
+                                }
+                            }
+                            .padding(10)
+                            .background(AppTheme.cardMid.opacity(0.45), in: RoundedRectangle(cornerRadius: AppRadius.sm))
+                        }
+                        Text(loc("commit.note"))
+                            .font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 2)
+                    }
                 }
             }
         }

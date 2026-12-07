@@ -911,6 +911,15 @@ extension StatisticsView {
                                currency: displayCurrency)
     }
 
+    /// How many rows a trend bar is drawn from: no transfers between own
+    /// accounts, and no debt paid or money put away, which are not spending.
+    /// Full analysis counts its period's rows by the same rule (ADR-025).
+    static func countedRows(_ rows: [TxRecord]) -> Int {
+        rows.filter {
+            $0.txSubtype != .transfer && $0.category != .debtPayment && $0.category != .investment
+        }.count
+    }
+
     func computeNetWorthTrend() -> [CycleTrendPoint] {
         let cal = Calendar.current
         let now = Date()
@@ -961,12 +970,11 @@ extension StatisticsView {
             // are one figure: a refund takes back its expense rather than
             // counting as income, and debt paid and money put away are not
             // spending.
-            let counted = rows.filter { $0.category != .debtPayment && $0.category != .investment }
             points.append(CycleTrendPoint(label: fmt.string(from: payCycleDay != nil ? e : s),
                                           start: s, end: e,
                                           income: Self.income(rows, convert: convertedAmount),
                                           expense: Self.living(rows, convert: convertedAmount),
-                                          txCount: counted.count))
+                                          txCount: Self.countedRows(rows)))
         }
         // Drop months that pre-date the account's first transaction. Rendering
         // them as placeholder tracks filled a third of the chart with bars for

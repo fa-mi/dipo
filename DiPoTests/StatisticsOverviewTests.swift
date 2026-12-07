@@ -103,7 +103,8 @@ final class StatisticsOverviewTests: XCTestCase {
     func testTheFirstPageIsTheOverview() throws {
         let main = try code("DiPo/StatisticsView+MainPage.swift")
         let page = try XCTUnwrap(body(of: "var mainPage", in: main))
-        let order = ["header", "overviewSummary", "overviewStatus", "royalInsight", "overviewCategories", "detailLink"]
+        let order = ["header", "overviewSummary", "overviewStatus", "royalInsight", "overviewCategories",
+                     "monthlySummaryRow", "detailLink"]
         var last = page.startIndex
         for name in order {
             guard let r = page.range(of: name, range: last..<page.endIndex) else {
@@ -118,15 +119,18 @@ final class StatisticsOverviewTests: XCTestCase {
 
     // MARK: Free and Royal
 
-    /// Free sees no Smart Insight, no Ask DiPo, no blurred card and no
-    /// paywall nudge anywhere in Statistics.
+    /// Free sees no Smart Insight and no Ask DiPo on the first page, and no
+    /// blurred card or paywall nudge anywhere in Statistics. In Full analysis
+    /// Free reads the one insight Home shows it (part 9, ADR-009), as the
+    /// design approved on 2026-12-07 has it; FullAnalysisTests holds that.
     func testFreeSeesNoAIOrBlurOnStatistics() throws {
         let page = try code("DiPo/StatisticsView+Overview.swift")
         let royal = try XCTUnwrap(body(of: "var royalInsight", in: page))
         XCTAssertTrue(royal.contains("if premiumMgr.canAccess(.aiAdvisor)"))
         XCTAssertFalse(royal.contains("else"), "Nothing is drawn for Free.")
         for path in ["DiPo/StatisticsView+Overview.swift", "DiPo/StatisticsView+MainPage.swift",
-                     "DiPo/StatisticsView+Details.swift", "DiPo/StatisticsView+Figures.swift"] {
+                     "DiPo/StatisticsView+Details.swift", "DiPo/StatisticsView+Figures.swift",
+                     "DiPo/StatisticsView+Analysis.swift"] {
             let text = try code(path)
             XCTAssertFalse(text.contains(".blur("), "\(path) blurs something")
             XCTAssertFalse(text.contains("requestOpenPaywall"), "\(path) nudges to the paywall")
@@ -137,8 +141,9 @@ final class StatisticsOverviewTests: XCTestCase {
         XCTAssertEqual(page.components(separatedBy: "showAskDiPo = true").count - 1, 1)
         XCTAssertEqual(page.components(separatedBy: "insightCard(").count - 1, 2) // declared once, used once
         // Full analysis's spending analysis is Royal's, and Free sees nothing there.
-        let details = try code("DiPo/StatisticsView+Details.swift")
-        XCTAssertTrue(details.contains("if filteredExpenses > 0, premiumMgr.canAccess(.smartBudget)"))
+        let analysis = try code("DiPo/StatisticsView+Analysis.swift")
+        XCTAssertTrue(analysis.contains("hasSpending: royal && filteredExpenses > 0"))
+        XCTAssertTrue(analysis.contains("let royal = premiumMgr.canAccess(.smartBudget)"))
     }
 
     /// Royal sees one insight, the top one, and Ask DiPo opens with the same
@@ -178,7 +183,10 @@ final class StatisticsOverviewTests: XCTestCase {
     // MARK: Nothing lost
 
     /// Full analysis, Weekly, Trends, a cycle and the export are all still
-    /// reached, and Full analysis carries the cards the first page gave up.
+    /// reached. Full analysis is now the nine parts ChatGPT drew (ADR-025,
+    /// FullAnalysisTests); what the first page gave up is in them: the cash
+    /// book, the day figures, the trend, the categories and the way to
+    /// Weekly and Trends.
     func testEveryRouteAndTheExportRemain() throws {
         let view = try code("StatisticsView.swift")
         for route in ["case .analysis: fullAnalysis", "case .weekly:   weeklyDetail",
@@ -189,11 +197,11 @@ final class StatisticsOverviewTests: XCTestCase {
         let main = try code("DiPo/StatisticsView+MainPage.swift")
         XCTAssertTrue(try XCTUnwrap(body(of: "var header", in: main)).contains("showExportSheet = true"))
         XCTAssertTrue(main.contains("appVM.statsPath.append(.analysis)"))
-        let details = try code("DiPo/StatisticsView+Details.swift")
-        let analysis = try XCTUnwrap(body(of: "var fullAnalysis", in: details))
-        for card in ["spendHero", "metricStrip", "dualCards", "categoriesCard", "NetBalanceSummary",
-                     "SpendingTrendCard"] {
-            XCTAssertTrue(analysis.contains(card), "\(card) left Full analysis")
+        let analysis = try code("DiPo/StatisticsView+Analysis.swift")
+        for piece in ["cashBookLines(book)", "todaySpend", "typicalDailySpend", "netWorthTrend",
+                      "Self.breakdown(livingCategories)", "appVM.statsPath.append(.trends)",
+                      "appVM.statsPath.append(.weekly)"] {
+            XCTAssertTrue(analysis.contains(piece), "\(piece) left Full analysis")
         }
     }
 
