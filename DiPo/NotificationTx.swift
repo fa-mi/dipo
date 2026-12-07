@@ -393,7 +393,7 @@ enum NotificationTx {
 
     /// The bank or wallet a card is: the wallet chosen for it, the bank chosen
     /// for it, or a bank written into its name, as on cards from before the
-    /// bank picker ("Fahmi Aquinas BRI"). A name is read from the end, where
+    /// bank picker ("Budi Santoso BRI"). A name is read from the end, where
     /// the bank goes; a holder called Mega starts with their own name.
     static func issuer(of card: BankCard) -> String? {
         // An e-money card has no app and sends nothing: a Livin' message is
@@ -407,7 +407,7 @@ enum NotificationTx {
     }
 
     /// A bank or wallet written into a card's name, read from the end, where
-    /// the bank goes: "Fahmi Aquinas BRI" is BRI. Brand words that are
+    /// the bank goes: "Budi Santoso BRI" is BRI. Brand words that are
     /// everyday words too (Dana Darurat) don't count.
     static func issuer(inName name: String) -> String? {
         firstIssuer(in: words(name).reversed(), brands: false)

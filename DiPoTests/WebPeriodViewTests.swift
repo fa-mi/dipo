@@ -60,7 +60,7 @@ final class WebPeriodViewTests: XCTestCase {
     /// Fahmi's cycle: salary Rp 10 jt, Rp 6,6 jt on living, Rp 3,88 jt to the
     /// credit card, and Mom's Rp 5 jt repayment arriving on 4 Oct.
     private func fahmisCycle() -> (BankCard, WebPeriodView.Cycle) {
-        let bri = card("Fahmi", "5221840000000969")
+        let bri = card("Budi", "5221840000000969")
         bri.transactions += [
             row("Carried in", 1_000_000, day(9, 20), .incomeOther),
             row("Main Salary", 10_000_000, day(9, 25, 1), .salary),
@@ -81,7 +81,7 @@ final class WebPeriodViewTests: XCTestCase {
     /// chip waits for the second. On payday a Rp 1,5 jt card bill and the
     /// day's shopping, against last cycle's first day, read "1020% more".
     func testTheFirstWeekHasNoComparison() throws {
-        let bri = card("Fahmi", "5221840000000969")
+        let bri = card("Budi", "5221840000000969")
         bri.transactions += [row("Main Salary", 10_000_000, day(10, 23, 0), .salary),
                              row("Tokopedia CC bill payment", -1_500_000, day(10, 23, 8), .debtPayment),
                              row("Makan", -225_000, day(10, 23, 20), .food)]
@@ -190,8 +190,8 @@ final class WebPeriodViewTests: XCTestCase {
     /// With a bill card, the pot is read as one: both balances, moves between
     /// them cancelled, and the subtitle names the bill card.
     func testBillCardsAreReadWithTheMainCard() throws {
-        let bri = card("Fahmi", "5221840000000969", balance: 500_000)
-        let bca = card("Fahmi", "4111111111119331", balance: 200_000)
+        let bri = card("Budi", "5221840000000969", balance: 500_000)
+        let bca = card("Budi", "4111111111119331", balance: 200_000)
         let ovo = card("OVO", "")
         ovo.isDigitalWallet = true
         ovo.walletProvider = "OVO"
@@ -213,9 +213,9 @@ final class WebPeriodViewTests: XCTestCase {
         XCTAssertNil(v["safe"], "nothing to project from")
 
         let en = words(v, "en")
-        // Both cards say only "Fahmi", so the name stays whole and the digits
+        // Both cards say only "Budi", so the name stays whole and the digits
         // tell them apart.
-        XCTAssertEqual(en["scope"] as? String, "With the cards it pays bills from · Fahmi ••9331")
+        XCTAssertEqual(en["scope"] as? String, "With the cards it pays bills from · Budi ••9331")
         let own = (en["lines"] as? [[String: Any]] ?? []).first { $0["details"] != nil }
         let details = try XCTUnwrap(own?["details"] as? [[String: Any]])
         XCTAssertEqual(details.count, 1, "BRI↔BCA cancels inside the pot; only OVO is left")
@@ -224,7 +224,7 @@ final class WebPeriodViewTests: XCTestCase {
     }
 
     func testNoIncomeYetSaysSoInsteadOfARatio() throws {
-        let bri = card("Fahmi", "5221840000000969", balance: 2_000_000)
+        let bri = card("Budi", "5221840000000969", balance: 2_000_000)
         bri.transactions.append(row("Makan", -50_000, day(10, 2), .food))
         let cycle = WebPeriodView.Cycle(start: day(10, 1, 0), now: day(10, 3), progress: (elapsed: 3, total: 30),
                                         projected: 500_000, previousSpent: nil)
@@ -238,7 +238,7 @@ final class WebPeriodViewTests: XCTestCase {
 
     /// A debit account can't open below zero; the web says what that means.
     func testANegativeOpeningIsExplained() throws {
-        let bri = card("Fahmi", "5221840000000969", balance: 0)
+        let bri = card("Budi", "5221840000000969", balance: 0)
         bri.transactions += [row("Belanja lama", -300_000, day(9, 20), .shopping),
                              row("Gaji", 1_000_000, day(10, 1), .salary)]
         let cycle = WebPeriodView.Cycle(start: day(10, 1, 0), now: day(10, 3), progress: nil,
@@ -250,7 +250,7 @@ final class WebPeriodViewTests: XCTestCase {
     }
 
     func testExtraFundsAreCountedOnlyWhenFlagged() throws {
-        let bri = card("Fahmi", "5221840000000969")
+        let bri = card("Budi", "5221840000000969")
         let mom = row("Repaid by Mom", 1_000_000, day(10, 2), .incomeOther, subtype: .transfer)
         bri.transactions += [row("Gaji", 1_000_000, day(10, 1), .salary), mom,
                              row("Belanja", -1_500_000, day(10, 3), .shopping)]
@@ -286,7 +286,7 @@ final class WebPeriodViewTests: XCTestCase {
     }
 
     func testTheTrailIsCappedAndNeverEmpty() {
-        let bri = card("Fahmi", "5221840000000969", balance: 100_000)
+        let bri = card("Budi", "5221840000000969", balance: 100_000)
         let one = WebPeriodView.trail([], start: 100_000, from: day(10, 1), to: day(10, 1),
                                       convert: { $0.amount })
         XCTAssertEqual(one.balances, [100_000])

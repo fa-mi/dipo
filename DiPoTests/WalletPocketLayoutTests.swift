@@ -17,7 +17,7 @@ final class WalletPocketLayoutTests: XCTestCase {
     }
 
     private func card(_ issuer: String) -> BankCard {
-        let c = BankCard(holderName: "Fahmi", cardNumber: "5221840000000969", balance: 100_000,
+        let c = BankCard(holderName: "Budi", cardNumber: "5221840000000969", balance: 100_000,
                          expireDate: "11/29", gradientStart: "#00A0E3", gradientEnd: "#005AA5",
                          sortOrder: 0, currency: "IDR")
         c.issuerID = issuer

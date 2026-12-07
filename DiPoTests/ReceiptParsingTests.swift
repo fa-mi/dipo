@@ -260,7 +260,7 @@ final class ReceiptParsingTests: XCTestCase {
 
     func testTheAppsOwnCardScreenIsRejected() {
         let text = """
-        Fahmi Aquinas BRI
+        Budi Santoso BRI
         Balance
         Expires 11/29
         SeaBank IDR
@@ -271,7 +271,7 @@ final class ReceiptParsingTests: XCTestCase {
     /// A currency word with no digits beside it is not a price — this is the
     /// distinction that rejects a card list showing "IDR".
     func testCurrencyLabelWithoutDigitsIsNotAPrice() {
-        XCTAssertFalse(ReceiptParser.looksLikeReceipt("SeaBank\nIDR\nFahmi Aquinas\nIDR"))
+        XCTAssertFalse(ReceiptParser.looksLikeReceipt("SeaBank\nIDR\nBudi Santoso\nIDR"))
     }
 
     func testRealReceiptsAreAccepted() {

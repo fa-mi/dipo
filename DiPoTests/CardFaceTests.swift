@@ -94,9 +94,9 @@ final class CardFaceTests: XCTestCase {
     // MARK: Words on the face
 
     func testTheFaceNamesTheBankAndKeepsTheCardsOwnName() {
-        let bri = card("Fahmi", CardNumber.stored("5221840000000969"), issuer: "bri")
+        let bri = card("Budi", CardNumber.stored("5221840000000969"), issuer: "bri")
         XCTAssertEqual(WalletCard.title(for: bri), "BRI")
-        XCTAssertEqual(WalletCard.subtitle(for: bri), "Fahmi •• 0969")
+        XCTAssertEqual(WalletCard.subtitle(for: bri), "Budi •• 0969")
     }
 
     /// Without a known bank the card's own name is the title, and the
