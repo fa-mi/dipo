@@ -24,34 +24,34 @@ final class OwedBackPlanTests: XCTestCase {
         .init(id: UUID(), name: name, kind: .loan(annualRate: rate), balance: balance, minimum: minimum)
     }
 
-    /// Fahmi's figures: the Tokopedia card carries Rp 5.250.000, Rp 7.500.000
-    /// is owed back, and a usual month already costs more than comes in.
-    private let fahmi = DebtAffordability(monthlyIncome: 11_200_000, monthlySpending: 12_185_800,
-                                          monthlyPayments: 1_116_667)
+    /// Made-up figures: the store card carries Rp 4.600.000, Rp 6.000.000 is
+    /// owed back, and a usual month already costs more than comes in.
+    private let overspent = DebtAffordability(monthlyIncome: 9_500_000, monthlySpending: 10_120_000,
+                                              monthlyPayments: 960_000)
 
     // MARK: What it clears
 
     func testItClearsTheCardAndKeepsTheRestAsABuffer() throws {
-        let plan = try XCTUnwrap(OwedBackPlan.make(owedBack: 7_500_000, costly: [card("Tokopedia CC", carried: 5_250_000)],
-                                                   totalDebt: 16_000_000, reading: fahmi))
+        let plan = try XCTUnwrap(OwedBackPlan.make(owedBack: 6_000_000, costly: [card("Store CC", carried: 4_600_000)],
+                                                   totalDebt: 14_000_000, reading: overspent))
         XCTAssertEqual(plan.payoffs.count, 1)
-        XCTAssertEqual(plan.payoffs[0].paid, 5_250_000)
+        XCTAssertEqual(plan.payoffs[0].paid, 4_600_000)
         XCTAssertTrue(plan.payoffs[0].cleared)
-        XCTAssertEqual(plan.leftOver, 2_250_000)
+        XCTAssertEqual(plan.leftOver, 1_400_000)
         // The card's minimum is 5% of the carried balance; the instalments stay.
-        XCTAssertEqual(plan.after.monthlyPayments, 1_116_667 - 262_500, accuracy: 0.5)
+        XCTAssertEqual(plan.after.monthlyPayments, 960_000 - 230_000, accuracy: 0.5)
     }
 
     /// The money comes once; a usual month that costs more than comes in is
     /// short again the month after. The plan says so instead of hiding it.
     func testAMonthThatSpendsMoreThanComesInStaysTooHeavy() throws {
-        let plan = try XCTUnwrap(OwedBackPlan.make(owedBack: 7_500_000, costly: [card("Tokopedia CC", carried: 5_250_000)],
-                                                   totalDebt: 16_000_000, reading: fahmi))
+        let plan = try XCTUnwrap(OwedBackPlan.make(owedBack: 6_000_000, costly: [card("Store CC", carried: 4_600_000)],
+                                                   totalDebt: 14_000_000, reading: overspent))
         XCTAssertEqual(plan.before.verdict, .heavy)
         XCTAssertEqual(plan.after.verdict, .heavy)
-        XCTAssertEqual(plan.after.left, -1_839_967, accuracy: 0.5)
+        XCTAssertEqual(plan.after.left, -1_350_000, accuracy: 0.5)
         let note = LanguageManager.shared.withLanguage(.english) { plan.note(currency: "IDR") }
-        XCTAssertTrue(note.contains(CurrencyManager.shared.formatted(1_839_967, currency: "IDR")), note)
+        XCTAssertTrue(note.contains(CurrencyManager.shared.formatted(1_350_000, currency: "IDR")), note)
         XCTAssertTrue(note.contains("spending"), note)
     }
 
@@ -99,8 +99,8 @@ final class OwedBackPlanTests: XCTestCase {
 
     func testNothingToShowWithoutMoneyOwedSomethingDearOrAnIncome() {
         XCTAssertNil(OwedBackPlan.make(owedBack: 0, costly: [card("BCA", carried: 1_000_000)],
-                                       totalDebt: 1_000_000, reading: fahmi))
-        XCTAssertNil(OwedBackPlan.make(owedBack: 3_000_000, costly: [], totalDebt: 10_000_000, reading: fahmi),
+                                       totalDebt: 1_000_000, reading: overspent))
+        XCTAssertNil(OwedBackPlan.make(owedBack: 3_000_000, costly: [], totalDebt: 10_000_000, reading: overspent),
                      "0% instalments and cheap debt are paid on schedule, not early")
         let noIncome = DebtAffordability(monthlyIncome: 0, monthlySpending: 5_000_000, monthlyPayments: 500_000)
         XCTAssertNil(OwedBackPlan.make(owedBack: 3_000_000, costly: [card("BCA", carried: 1_000_000)],
@@ -110,7 +110,7 @@ final class OwedBackPlanTests: XCTestCase {
     // MARK: Money that just came back
 
     func testARepaymentIsOfferedToTheDearestDebtUpToItsBalance() throws {
-        let costly = [card("Tokopedia CC", carried: 5_250_000), loan("Pinjol", rate: 30, balance: 1_000_000, minimum: 200_000)]
+        let costly = [card("Store CC", carried: 4_600_000), loan("Pinjol", rate: 30, balance: 1_000_000, minimum: 200_000)]
         let first = try XCTUnwrap(OwedBackPlan.firstPayoff(of: 3_000_000, costly: costly))
         XCTAssertEqual(first.debt.name, "Pinjol")
         XCTAssertEqual(first.paid, 1_000_000, "never more than is owed")
@@ -124,11 +124,11 @@ final class OwedBackPlanTests: XCTestCase {
     // MARK: From the records
 
     func testTheDearDebtsAreReadFromTheRecords() {
-        let cc = BankCard(holderName: "Tokopedia CC", cardNumber: "5221840000000970", balance: 0, expireDate: "11/29",
+        let cc = BankCard(holderName: "Store CC", cardNumber: "5221840000000970", balance: 0, expireDate: "11/29",
                           gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 1, currency: "IDR")
         cc.isCreditCard = true
         cc.creditLimit = 40_000_000
-        cc.openingOwed = 5_250_000
+        cc.openingOwed = 4_600_000
         cc.creditSince = .distantPast
         let bank = BankCard(holderName: "BRI", cardNumber: "5221840000000969", balance: 2_000_000, expireDate: "11/29",
                             gradientStart: "#000000", gradientEnd: "#111111", sortOrder: 0, currency: "IDR")
@@ -142,16 +142,16 @@ final class OwedBackPlanTests: XCTestCase {
         [pinjol, kpr].forEach(context.insert)
 
         let found = OwedBackPlan.costly(debts: [pinjol, kpr], cards: [bank, cc], currency: "IDR")
-        XCTAssertEqual(found.map(\.name), ["Pinjol", "Tokopedia CC"], "the 7% mortgage is cheap; the bank account owes nothing")
-        XCTAssertEqual(found.last?.balance ?? 0, 5_250_000, accuracy: 0.5)
+        XCTAssertEqual(found.map(\.name), ["Pinjol", "Store CC"], "the 7% mortgage is cheap; the bank account owes nothing")
+        XCTAssertEqual(found.last?.balance ?? 0, 4_600_000, accuracy: 0.5)
 
         // A card debt recorded by hand is the card's balance: counted once.
-        let byHand = DebtRecord(name: "Tokopedia CC", type: DebtType.creditCard.rawValue, totalAmount: 5_250_000,
-                                currentBalance: 5_250_000, minimumPayment: 262_500, annualInterestRate: 21,
+        let byHand = DebtRecord(name: "Store CC", type: DebtType.creditCard.rawValue, totalAmount: 4_600_000,
+                                currentBalance: 4_600_000, minimumPayment: 230_000, annualInterestRate: 21,
                                 dueDayOfMonth: 20, currency: "IDR")
         context.insert(byHand)
         let once = OwedBackPlan.costly(debts: [pinjol, kpr, byHand], cards: [bank, cc], currency: "IDR")
-        XCTAssertEqual(once.map(\.name), ["Pinjol", "Tokopedia CC"])
+        XCTAssertEqual(once.map(\.name), ["Pinjol", "Store CC"])
         XCTAssertEqual(once.last?.kind, .loan(annualRate: 21))
     }
 
@@ -171,8 +171,8 @@ final class OwedBackPlanTests: XCTestCase {
                 XCTAssertEqual(String(format: loc("debt.owed_back.rate"), "28"), language == .english ? "28% a year" : "28% setahun")
                 let into = String(format: loc("receivable.offer.into"), "Budi", "BRI")
                 XCTAssertTrue(into.contains("Budi") && into.contains("BRI"), into)
-                let pay = String(format: loc("receivable.offer.pay"), "Rp 3.000.000", "Tokopedia CC")
-                XCTAssertTrue(pay.contains("Rp 3.000.000") && pay.contains("Tokopedia CC"), pay)
+                let pay = String(format: loc("receivable.offer.pay"), "Rp 3.000.000", "Store CC")
+                XCTAssertTrue(pay.contains("Rp 3.000.000") && pay.contains("Store CC"), pay)
                 XCTAssertTrue(String(format: loc("receivable.offer.why_loan"), "30").contains("30%"))
             }
         }
