@@ -114,6 +114,7 @@ struct StatisticsView: View {
                     Group {
                         switch route {
                         case .analysis: fullAnalysis
+                        case .categories: categoryBreakdown
                         case .weekly:   weeklyDetail
                         case .trends:   trendsDetail
                         case .cycle(let s, let e, let label):
