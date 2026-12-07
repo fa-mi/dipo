@@ -49,6 +49,7 @@ final class FirebaseEmulatorTests: XCTestCase {
             category: "bug", subject: "Saldo tidak cocok", message: "Saldo di Home beda dengan kartu.",
             mediaCount: 2, name: "Demo", email: "demo@example.com", fcmToken: "demo-token")
         try await firebase.writeTicket(data, id: id)
+        let written = Date()
 
         let mine = try await firebase.myTickets(uid: uid)
         let ticket = try XCTUnwrap(mine.first { $0.id == id }, "the app's query did not find the ticket it wrote")
@@ -62,8 +63,12 @@ final class FirebaseEmulatorTests: XCTestCase {
         XCTAssertEqual(ticket.mediaCount, 2)
         XCTAssertEqual(ticket.status, "open")
         XCTAssertFalse(ticket.hasUnreadReply)
-        // Stamped by the server, within a minute of sending.
-        XCTAssertEqual(ticket.createdAt.timeIntervalSince(sent), 0, accuracy: 60)
+        // Stamped by the server while the write was under way. The emulator
+        // runs on this machine, so its clock is ours; a slow runner can take
+        // more than a minute over the write, so the bounds are the write
+        // itself, with a few seconds either side.
+        XCTAssertGreaterThanOrEqual(ticket.createdAt, sent.addingTimeInterval(-5))
+        XCTAssertLessThanOrEqual(ticket.createdAt, written.addingTimeInterval(5))
         try await firebase.deleteTicket(id)
     }
 
