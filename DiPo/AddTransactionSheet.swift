@@ -235,50 +235,31 @@ struct AddTransactionSheet: View {
     // fixes that, and it means the order of the form — what the user meets
     // first, second, third — is readable in ten lines instead of six hundred.
 
-    /// Scanning fills the whole form in one shot, so it belongs above the form,
-    /// before anyone starts typing a thing they would then have to undo.
-    @ViewBuilder
-    private var scanEntrySection: some View {
-        if !vm.cards.isEmpty && txType == .expense {
-            Button {
-                HapticManager.shared.tap()
-                if PremiumManager.shared.canAccess(.scanReceipt) {
-                    showScanFlow = true
-                } else {
-                    showScanPaywall = true
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "doc.text.viewfinder")
-                        .font(.system(.body, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
-                        .frame(width: 28)
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 6) {
-                            Text(loc("receipt.entry.title"))
-                                .font(.system(.subheadline, weight: .bold))
-                                .foregroundStyle(AppTheme.textPrimary)
-                            if !PremiumManager.shared.canAccess(.scanReceipt) {
-                                Image(systemName: "crown.fill")
-                                    .font(.system(.caption2, weight: .bold)).imageScale(.small)
-                                    .foregroundStyle(PremiumPlan.royal.color)
-                            }
-                        }
-                        Text(loc("receipt.entry.subtitle"))
-                            .font(.system(.caption2))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right")
-                        .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .padding(12)
-                .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-            }
-            .buttonStyle(ScaleButtonStyle())
+    /// Every shortcut the + offers (PlusShortcuts.swift): Scan, which fills
+    /// this form in one shot and so sits above it, and the places Home's
+    /// More used to open.
+    private var shortcutsSection: some View {
+        PlusShortcutGrid(
+            items: PlusShortcut.shown(hasCards: !vm.cards.isEmpty,
+                                      canReadEMoney: EMoneyScanner.isAvailable),
+            scanLocked: !PremiumManager.shared.canAccess(.scanReceipt),
+            onPick: openShortcut)
             .padding(.horizontal, 22)
+    }
+
+    private func openShortcut(_ item: PlusShortcut) {
+        guard item.leavesTheForm else {
+            if PremiumManager.shared.canAccess(.scanReceipt) {
+                showScanFlow = true
+            } else {
+                showScanPaywall = true
+            }
+            return
+        }
+        // Close, then open: iOS drops a sheet presented over a closing one.
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            NotificationCenter.default.post(name: .requestOpenPlusShortcut, object: item.rawValue)
         }
     }
 
@@ -610,7 +591,7 @@ struct AddTransactionSheet: View {
                 AppTheme.bg.ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 20) {
-                        scanEntrySection
+                        shortcutsSection
                         typeSection
                         amountSection
                         nameSection
