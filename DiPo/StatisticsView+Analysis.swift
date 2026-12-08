@@ -18,7 +18,7 @@ import SwiftUI
 //                       typicalDailySpend, countedRows(filteredTx)
 //   3 Cash flow trends  netWorthTrend: income and spending & bills per
 //                       period, as the Trends page draws them
-//   4 Where it went     livingCategories (breakdown, as "See all categories")
+//   4 Where it went     livingCategories, through breakdown
 //   5 Spending          weeklyAverage, dailyAllowance, irregularSpend
 //   6 Commitments       commitmentReview, each plan's next due date
 //   7 Patterns          patternRows
@@ -107,8 +107,8 @@ extension StatisticsView {
         points.contains { $0.income >= 0.5 || $0.expense >= 0.5 }
     }
 
-    /// Part 4: the largest four, as drawn. The rest are a tap away on the
-    /// first page, under "See all categories".
+    /// Part 4: the largest four, as drawn. "See all categories" and its
+    /// page are gone (ADR-028), so nothing lists the rest.
     static let analysisCategoryCount = 4
 
     // MARK: What the period has
@@ -639,7 +639,7 @@ extension StatisticsView {
     // MARK: 4 · Where your money went
 
     /// The largest categories in one card, each with a neutral bar against
-    /// the largest. The same figures as "See all categories".
+    /// the largest, from `livingCategories` like the first page's card.
     var analysisWhereItWent: some View {
         let rows = Array(Self.breakdown(livingCategories).rows.prefix(Self.analysisCategoryCount))
         return VStack(alignment: .leading, spacing: 0) {

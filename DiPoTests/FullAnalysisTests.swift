@@ -188,8 +188,8 @@ final class FullAnalysisTests: XCTestCase {
     // MARK: Nothing lost
 
     /// Weekly and Trends were reached only from Full analysis: they still
-    /// are. "See all categories" stays its own page, and Full analysis isn't
-    /// the monthly summary.
+    /// are. Full analysis isn't the monthly summary. ("See all categories"
+    /// and its page are gone, ADR-028; CategoryBreakdownTests checks that.)
     func testThePagesItOpensRemain() throws {
         let page = try code(file)
         XCTAssertTrue(page.contains("appVM.statsPath.append(.trends)"))
@@ -198,7 +198,6 @@ final class FullAnalysisTests: XCTestCase {
         XCTAssertFalse(page.contains("requestOpenMonthlyRecap"))
         let view = try code("StatisticsView.swift")
         XCTAssertTrue(view.contains("case .analysis: fullAnalysis"))
-        XCTAssertTrue(view.contains("case .categories: categoriesPage"))
     }
 
     // MARK: Monthly summary
