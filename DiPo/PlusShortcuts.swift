@@ -55,6 +55,7 @@ enum PlusShortcut: String, CaseIterable, Identifiable {
 
 /// Three to a row, icon over its name. Ink, not green: the sheet's one green
 /// action is its Save button. Royal's crown marks Scan when it is locked.
+/// Fahmi kept this layout over ChatGPT's 8 Dec redraw (ADR-031).
 struct PlusShortcutGrid: View {
     let items: [PlusShortcut]
     var scanLocked: Bool

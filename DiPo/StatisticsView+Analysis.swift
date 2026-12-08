@@ -27,9 +27,10 @@ import SwiftUI
 //   9 Goal impact       the goal commitmentReview is priced against
 //  10 Recommendations   insightFeed, the same run Home shows
 //
-// Part 5 is not in ChatGPT's drawing. The old categories card showed money
-// in by category; the drawing left it out, and Fahmi wanted it back
-// (ADR-030). It takes part 4's drawn form: one card of rows with ink bars.
+// Part 5 is not in ChatGPT's first drawing. The old categories card showed
+// money in by category; the drawing left it out, and Fahmi wanted it back
+// (ADR-030). It takes part 4's drawn form: one card of rows with ink bars,
+// and no total, since part 1 already shows the income (ADR-031).
 //
 // Parts 6 to 9 are Royal's, behind `smartBudget`, as the cards they replace
 // were; Free sees nothing there rather than a locked card (ADR-020). Part 10
