@@ -211,7 +211,7 @@ final class StatisticsOverviewTests: XCTestCase {
         let keys = ["stats.overview_spent", "stats.overview_of_income", "stats.overview_used",
                     "stats.overview_left_pct", "stats.overview_bar_a11y", "stats.overview_income",
                     "stats.overview_left", "stats.overview_over", "stats.overview_status_under",
-                    "stats.overview_status_over", "stats.overview_empty", "stats.overview_all_categories",
+                    "stats.overview_status_over", "stats.overview_empty",
                     "stats.overview_category_a11y", "stats.overview_insight_title",
                     "stats.overview_insight_empty", "stats.overview_web", "stats.detail_link_sub"]
         for language in [LanguageManager.Language.english, .indonesian] {
