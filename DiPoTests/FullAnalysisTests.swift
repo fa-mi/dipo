@@ -39,26 +39,39 @@ final class FullAnalysisTests: XCTestCase {
     // MARK: Which parts
 
     private var everything: AnalysisContent {
-        AnalysisContent(hasRows: true, hasTrend: true, hasCategories: true, royalAnalysis: true,
+        AnalysisContent(hasRows: true, hasTrend: true, hasCategories: true,
+                        hasIncomeCategories: true, royalAnalysis: true,
                         hasSpending: true, hasCommitments: true, hasPatterns: true,
                         hasGoal: true, hasInsight: true)
     }
 
-    /// Royal with a full period reads all nine, in the drawn order.
-    func testRoyalReadsTheNinePartsInOrder() {
+    /// Royal with a full period reads all ten, in order: the nine drawn,
+    /// with money in by category after money out (ADR-030).
+    func testRoyalReadsTheTenPartsInOrder() {
         XCTAssertEqual(StatisticsView.analysisSections(everything), AnalysisSection.allCases)
-        XCTAssertEqual(AnalysisSection.allCases.map(\.rawValue), Array(1...9))
+        XCTAssertEqual(AnalysisSection.allCases.map(\.rawValue), Array(1...10))
+        XCTAssertEqual(AnalysisSection.whereItCameFrom.rawValue, AnalysisSection.whereItWent.rawValue + 1)
     }
 
-    /// Free never gets parts 5 to 8, whatever the period holds, and the parts
-    /// it does get are numbered 1 to 5 with no gap.
+    /// Free never gets parts 6 to 9, whatever the period holds, and the parts
+    /// it does get are numbered 1 to 6 with no gap. Money in by category is
+    /// Free's too, as the old categories card was.
     func testFreeNeverGetsTheRoyalParts() {
         var free = everything
         free.royalAnalysis = false
         let parts = StatisticsView.analysisSections(free)
-        XCTAssertEqual(parts, [.overview, .snapshot, .cashFlow, .whereItWent, .recommendations])
+        XCTAssertEqual(parts, [.overview, .snapshot, .cashFlow, .whereItWent, .whereItCameFrom,
+                               .recommendations])
         XCTAssertFalse(parts.contains { $0.isRoyalAnalysis })
-        XCTAssertEqual(Array(parts.indices.map { $0 + 1 }), [1, 2, 3, 4, 5])
+        XCTAssertFalse(AnalysisSection.whereItCameFrom.isRoyalAnalysis)
+        XCTAssertEqual(Array(parts.indices.map { $0 + 1 }), [1, 2, 3, 4, 5, 6])
+    }
+
+    /// A period with no money in has no part 5.
+    func testNoIncomeNoIncomePart() {
+        var noIncome = everything
+        noIncome.hasIncomeCategories = false
+        XCTAssertFalse(StatisticsView.analysisSections(noIncome).contains(.whereItCameFrom))
     }
 
     /// A part with nothing to say is left out, not drawn empty: an empty
@@ -72,7 +85,8 @@ final class FullAnalysisTests: XCTestCase {
         XCTAssertFalse(StatisticsView.analysisSections(royalNoGoal).contains(.patterns))
     }
 
-    /// Part 9: Free reads the one insight Home shows, Royal all of them.
+    /// The last part: Free reads the one insight Home shows, Royal all of
+    /// them (ADR-030).
     func testFreeReadsOneInsightRoyalAll() {
         XCTAssertEqual(StatisticsView.analysisInsights([3, 2, 1], royal: false), [3])
         XCTAssertEqual(StatisticsView.analysisInsights([3, 2, 1], royal: true), [3, 2, 1])
@@ -115,6 +129,28 @@ final class FullAnalysisTests: XCTestCase {
         XCTAssertTrue(try code(file).contains("Self.countedRows(filteredTx)"))
     }
 
+    /// Money in by category counts what the overview's income counts: real
+    /// income only, not transfers or refunds. The rows add up to it.
+    func testIncomeByCategoryAddsUpToTheIncome() throws {
+        let schema = Schema(versionedSchema: DiPoSchemaCurrent.self)
+        let container = try ModelContainer(for: schema,
+                                           configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        func tx(_ amount: Double, _ cat: TxCategory, _ subtype: TxSubtype = .normal) -> TxRecord {
+            let t = TxRecord(name: "X", date: .now, amount: amount,
+                             type: amount < 0 ? "tx.type.purchase" : "tx.type.income", icon: "X",
+                             iconBgHex: cat.iconBg, category: cat, currency: "IDR", subtype: subtype)
+            container.mainContext.insert(t)
+            return t
+        }
+        let rows = [tx(800_000, .salary), tx(200_000, .salary), tx(300_000, .freelance),
+                    tx(45_000, .food, .refund), tx(150_000, .other, .transfer), tx(-60_000, .food)]
+        let page = StatisticsView.breakdown(StatisticsView.incomeByCategory(rows, convert: { $0.amount }))
+        XCTAssertEqual(page.rows.map(\.category), [TxCategory.salary, .freelance])
+        XCTAssertEqual(page.rows.map(\.amount), [1_000_000, 300_000])
+        XCTAssertEqual(page.total, StatisticsView.income(rows, convert: { $0.amount }))
+        XCTAssertEqual(page.rows.map(\.bar), [1, 0.3])
+    }
+
     // MARK: Where each part's figures come from
 
     func testEachPartReadsTheScreensOwnFigures() throws {
@@ -133,6 +169,10 @@ final class FullAnalysisTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(body(of: "var analysisCashFlow", in: page)).contains("netWorthTrend"))
         XCTAssertTrue(try XCTUnwrap(body(of: "var analysisWhereItWent", in: page))
             .contains("Self.breakdown(livingCategories)"))
+        XCTAssertTrue(try XCTUnwrap(body(of: "var analysisWhereItCameFrom", in: page))
+            .contains("Self.breakdown(analysisIncomeCategories)"))
+        XCTAssertTrue(try XCTUnwrap(body(of: "var analysisIncomeCategories", in: page))
+            .contains("Self.incomeByCategory(filteredTx, convert: convertedAmount)"))
         let spending = try XCTUnwrap(body(of: "var analysisSpending", in: page))
         for source in ["weeklyAverage", "dailyAllowance", "irregularSpend", "isPartialWeeklyPeriod"] {
             XCTAssertTrue(spending.contains(source), "spending: \(source)")
@@ -228,6 +268,7 @@ final class FullAnalysisTests: XCTestCase {
                  "analysis.trend_note", "analysis.trend_note_running", "analysis.trend_a11y",
                  "analysis.weekly_sub", "analysis.categories_note", "analysis.pace",
                  "analysis.due", "analysis.see_breakdown", "analysis.goal_of", "analysis.goal_note",
+                 "analysis.by_category", "analysis.income_note", "analysis.income_a11y",
                  "stats.monthly_summary", "stats.monthly_summary_sub"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
@@ -242,6 +283,9 @@ final class FullAnalysisTests: XCTestCase {
             XCTAssertEqual(String(format: loc("stats.monthly_summary_sub"), "November 2026"),
                            "Lihat rekap November 2026")
             XCTAssertEqual(String(format: loc("analysis.goal_of"), "Rp 1", "Rp 2"), "Rp 1 dari Rp 2")
+            XCTAssertEqual(loc("analysis.where_it_came_from"), "Dari mana uangmu datang")
+            XCTAssertEqual(String(format: loc("analysis.income_a11y"), "Gaji", "Rp 1", 70),
+                           "Gaji, Rp 1, 70% dari pemasukan")
         }
     }
 }

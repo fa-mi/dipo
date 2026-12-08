@@ -19,20 +19,27 @@ import SwiftUI
 //   3 Cash flow trends  netWorthTrend: income and spending & bills per
 //                       period, as the Trends page draws them
 //   4 Where it went     livingCategories, through breakdown
-//   5 Spending          weeklyAverage, dailyAllowance, irregularSpend
-//   6 Commitments       commitmentReview, each plan's next due date
-//   7 Patterns          patternRows
-//   8 Goal impact       the goal commitmentReview is priced against
-//   9 Recommendations   insightFeed, the same run Home shows
+//   5 Where it came     incomeByCategory(filteredTx): the rows the
+//     from              overview's income counts, by category (ADR-030)
+//   6 Spending          weeklyAverage, dailyAllowance, irregularSpend
+//   7 Commitments       commitmentReview, each plan's next due date
+//   8 Patterns          patternRows
+//   9 Goal impact       the goal commitmentReview is priced against
+//  10 Recommendations   insightFeed, the same run Home shows
 //
-// Parts 5 to 8 are Royal's, behind `smartBudget`, as the cards they replace
-// were; Free sees nothing there rather than a locked card (ADR-020). Part 9
-// shows Free the one insight Home does and Royal all of them (ADR-009). The
-// parts shown are numbered in order, so Free reads 1 to 5.
+// Part 5 is not in ChatGPT's drawing. The old categories card showed money
+// in by category; the drawing left it out, and Fahmi wanted it back
+// (ADR-030). It takes part 4's drawn form: one card of rows with ink bars.
+//
+// Parts 6 to 9 are Royal's, behind `smartBudget`, as the cards they replace
+// were; Free sees nothing there rather than a locked card (ADR-020). Part 10
+// shows Free the one insight Home does and Royal all of them (ADR-009,
+// ADR-030). The parts shown are numbered in order, so Free reads 1 to 6.
 
 /// The parts of Full analysis, in reading order.
 enum AnalysisSection: Int, CaseIterable, Identifiable {
-    case overview = 1, snapshot, cashFlow, whereItWent, spending, commitments, patterns, goal, recommendations
+    case overview = 1, snapshot, cashFlow, whereItWent, whereItCameFrom,
+         spending, commitments, patterns, goal, recommendations
 
     var id: Int { rawValue }
 
@@ -42,6 +49,7 @@ enum AnalysisSection: Int, CaseIterable, Identifiable {
         case .snapshot:        return "analysis.snapshot"
         case .cashFlow:        return "analysis.cash_flow"
         case .whereItWent:     return "analysis.where_it_went"
+        case .whereItCameFrom: return "analysis.where_it_came_from"
         case .spending:        return "analysis.spending"
         case .commitments:     return "analysis.commitments"
         case .patterns:        return "analysis.patterns"
@@ -65,6 +73,7 @@ struct AnalysisContent: Equatable {
     var hasRows = false
     var hasTrend = false
     var hasCategories = false
+    var hasIncomeCategories = false
     /// `premiumMgr.canAccess(.smartBudget)`.
     var royalAnalysis = false
     var hasSpending = false
@@ -79,7 +88,7 @@ extension StatisticsView {
     // MARK: Rules (FullAnalysisTests)
 
     /// The parts drawn, in order. A part with nothing to say is left out
-    /// rather than drawn empty, and Free never gets parts 5 to 8.
+    /// rather than drawn empty, and Free never gets parts 6 to 9.
     static func analysisSections(_ c: AnalysisContent) -> [AnalysisSection] {
         AnalysisSection.allCases.filter { part in
             switch part {
@@ -87,6 +96,7 @@ extension StatisticsView {
             case .snapshot:        return c.hasRows
             case .cashFlow:        return c.hasTrend
             case .whereItWent:     return c.hasCategories
+            case .whereItCameFrom: return c.hasIncomeCategories
             case .spending:        return c.royalAnalysis && c.hasSpending
             case .commitments:     return c.royalAnalysis && c.hasCommitments
             case .patterns:        return c.royalAnalysis && c.hasPatterns
@@ -96,7 +106,8 @@ extension StatisticsView {
         }
     }
 
-    /// Part 9: Royal reads every insight; Free the first, as on Home.
+    /// The last part: Royal reads every insight; Free the first, as on Home
+    /// (ADR-030).
     static func analysisInsights<T>(_ all: [T], royal: Bool) -> [T] {
         royal ? all : Array(all.prefix(1))
     }
@@ -108,12 +119,29 @@ extension StatisticsView {
     }
 
     /// Part 4: the largest four, as drawn. "See all categories" and its
-    /// page are gone (ADR-028), so nothing lists the rest.
+    /// page are gone (ADR-028), and Fahmi kept part 4 at four (ADR-030).
     static let analysisCategoryCount = 4
+
+    /// Money in by category: the rows `Self.income` counts (real income only;
+    /// transfers and refunds are not income), grouped. The rows add up to the
+    /// overview's income figure.
+    static func incomeByCategory(_ txs: [TxRecord], convert: (TxRecord) -> Double)
+        -> [(category: TxCategory, amount: Double)] {
+        var totals: [TxCategory: Double] = [:]
+        for tx in txs where tx.amount > 0 && tx.txSubtype == .normal {
+            totals[tx.category, default: 0] += convert(tx)
+        }
+        return totals.map { (category: $0.key, amount: $0.value) }
+    }
 
     // MARK: What the period has
 
-    /// The goal part 8 shows: the one the commitments are priced against.
+    /// The period's money in, by category (part 5).
+    var analysisIncomeCategories: [(category: TxCategory, amount: Double)] {
+        Self.incomeByCategory(filteredTx, convert: convertedAmount)
+    }
+
+    /// The goal part 9 shows: the one the commitments are priced against.
     var analysisGoal: SavingsGoal? { savingsGoals.first { !$0.isCompleted } }
 
     /// Royal's parts are only worked out for Royal.
@@ -122,6 +150,7 @@ extension StatisticsView {
         return AnalysisContent(hasRows: overviewHasData,
                                hasTrend: Self.trendHasData(netWorthTrend),
                                hasCategories: !Self.breakdown(livingCategories).rows.isEmpty,
+                               hasIncomeCategories: !Self.breakdown(analysisIncomeCategories).rows.isEmpty,
                                royalAnalysis: royal,
                                hasSpending: royal && filteredExpenses > 0,
                                hasCommitments: royal && !commitmentReview.lines.isEmpty,
@@ -192,6 +221,8 @@ extension StatisticsView {
             }
         case .whereItWent:
             analysisSection(part, number: number, tag: loc("analysis.top_categories")) { analysisWhereItWent }
+        case .whereItCameFrom:
+            analysisSection(part, number: number, tag: loc("analysis.by_category")) { analysisWhereItCameFrom }
         case .spending:
             analysisSection(part, number: number, tag: loc("analysis.royal"), royalTag: true) { analysisSpending }
         case .commitments:
@@ -654,7 +685,25 @@ extension StatisticsView {
         }
     }
 
-    // MARK: 5 · Spending analysis (Royal)
+    // MARK: 5 · Where your money came from
+
+    /// Money in by category, every one of them (income has few), in part
+    /// 4's form: rows with an ink bar against the largest (ADR-030).
+    var analysisWhereItCameFrom: some View {
+        let rows = Self.breakdown(analysisIncomeCategories).rows
+        return VStack(alignment: .leading, spacing: 0) {
+            analysisRows(rows) { row in
+                analysisRow(row.category.displayLabel, value: money(row.amount), bar: row.bar)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(format: loc("analysis.income_a11y"),
+                                               row.category.displayLabel, money(row.amount),
+                                               Int((row.share * 100).rounded())))
+            }
+            analysisFootnote(loc("analysis.income_note"))
+        }
+    }
+
+    // MARK: 6 · Spending analysis (Royal)
 
     /// The weekly figure and its caveat, then the pace against what a day
     /// has, and the occasional spending kept out of it. As the Smart
@@ -705,7 +754,7 @@ extension StatisticsView {
         }
     }
 
-    // MARK: 6 · Fixed commitments (Royal)
+    // MARK: 7 · Fixed commitments (Royal)
 
     /// Each plan with its next due date, soonest first, and whether it could
     /// simply be stopped. The working (share of income, the daily margin)
@@ -756,7 +805,7 @@ extension StatisticsView {
         }
     }
 
-    // MARK: 7 · Patterns & insights (Royal)
+    // MARK: 8 · Patterns & insights (Royal)
 
     var analysisPatterns: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -766,7 +815,7 @@ extension StatisticsView {
         }
     }
 
-    // MARK: 8 · Goal impact (Royal)
+    // MARK: 9 · Goal impact (Royal)
 
     /// The goal the commitments are priced against: how far along it is, and
     /// what the changeable part of them would do for it. No date promised.
@@ -829,7 +878,7 @@ extension StatisticsView {
         v >= 12 ? String(format: loc("commit.years"), v / 12) : String(format: loc("commit.months"), v)
     }
 
-    // MARK: 9 · DiPo recommendations
+    // MARK: 10 · DiPo recommendations
 
     /// The insights Home worked out: all of them for Royal, the first for
     /// Free, with no locked card after it.
