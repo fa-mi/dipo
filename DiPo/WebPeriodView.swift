@@ -252,7 +252,7 @@ enum WebPeriodView {
         return w
     }
 
-    /// The cash book, line by line, as `cashBookView` lays it out. `amount`
+    /// The cash book, line by line, as `cashBookLines` lays it out. `amount`
     /// is a magnitude with `op` carrying its direction, except the opening
     /// balance, which can itself be below zero.
     static func lines(_ book: PeriodCashBook, cycle: Cycle, ownLines: [OwnMoves.Line],

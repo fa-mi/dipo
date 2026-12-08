@@ -4,15 +4,13 @@ import SwiftData
 // MARK: - Statistics View
 
 struct StatisticsView: View {
-    @State var statsVM: StatsViewModel
     @Bindable var appVM: AppViewModel
 
     /// Written out rather than synthesized: the stored properties are no longer
     /// private (the extensions in DiPo/StatisticsView+*.swift need them), and
     /// a synthesized memberwise init would change shape with them. This keeps
-    /// `StatisticsView(statsVM:appVM:)` exactly as it was.
-    init(statsVM: StatsViewModel, appVM: AppViewModel) {
-        _statsVM = State(wrappedValue: statsVM)
+    /// `StatisticsView(appVM:)` to the one argument.
+    init(appVM: AppViewModel) {
         _appVM = Bindable(wrappedValue: appVM)
     }
     @Query var cardBudgetConfigs: [CardBudgetConfig]
@@ -56,15 +54,11 @@ struct StatisticsView: View {
     /// Bumped when a row changes in place — an edit, a row made a loan.
     @State var ledger = LedgerRevision.shared
     @State var showExportSheet = false
-    @State var showAllCategories = false
     /// The card whose balance is being matched to the bank, from the cash
     /// book's negative-opening hint.
     @State var matchBalanceCard: BankCard? = nil
     /// Whether the cash book's "between your own accounts" line is open.
     @State var showOwnMoves = false
-    /// The slice picked in the ring. Held here rather than inside the chart so
-    /// the figure beside it can follow the same choice.
-    @State var donutSelection: String? = nil
     /// Which day of the Weekly page is open, and which of its rows was tapped.
     @State var expandedDay: Date? = nil
     /// Category filter on the cycle page. Cleared whenever a different cycle opens.
@@ -99,11 +93,9 @@ struct StatisticsView: View {
     // to the web dashboard. Free sees no AI and no blurred card here.
     //
     // Everything the first page used to carry (the cash book and balance, the
-    // day figures, Weekly and Trends, the full category breakdown) is one tap
-    // away in Full analysis. Nothing was deleted.
-
-    /// Top categories shown before "Show all".
-    static let categoryPreview = 5
+    // day figures, Weekly and Trends) is one tap away in Full analysis
+    // (ADR-025). The old cards that drew them were removed once Full analysis
+    // was redrawn.
     func money(_ v: Double) -> String {
         CurrencyManager.shared.formatted(v, currency: displayCurrency)
     }
@@ -128,7 +120,6 @@ struct StatisticsView: View {
                 }
         }
         .onAppear {
-            statsVM.animateIn()
             // Default the period to the pay cycle (payday → today) when the
             // user has a salary schedule — their financial month runs from
             // payday, not the calendar 1st. One-time so it never overrides a
@@ -140,9 +131,6 @@ struct StatisticsView: View {
             selectedPeriod = selectedPeriod.kept(payDay: payCycleDay)
             selectedCardID = MainCard.reconcile(cards: appVM.cards)?.id.uuidString
             recomputeStats()
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
-                statsVM.categories = realCategories
-            }
         }
         // Re-running reconcile when activity first appears catches a first card
         // added after this tab mounted — otherwise the screen reports Rp 0 with
@@ -156,49 +144,32 @@ struct StatisticsView: View {
         // A bill card added or dropped changes the pot every figure reads.
         .onChange(of: sb.billCardIDs) { _, _ in
             recomputeStats()
-            withAnimation { statsVM.categories = realCategories }
         }
         .onChange(of: ledger.value) { _, _ in
             recomputeStats()
-            withAnimation { statsVM.categories = realCategories }
         }
         .trackScreen(.statistics)
-        .onChange(of: statsVM.selectedStatTab) { _, _ in
-            statsVM.selectedSliceIndex = nil
-            showAllCategories = false
-            withAnimation { statsVM.categories = realCategories }
-            statsVM.animateIn()
-        }
         // The salary schedule removed or paused while the pay cycle is shown:
         // its chip goes, so the screen moves to this month with it.
         .onChange(of: payCycleDay) { _, day in
             selectedPeriod = selectedPeriod.kept(payDay: day)
         }
         .onChange(of: selectedPeriod) { _, _ in
-            statsVM.selectedSliceIndex = nil
             selectedCardID = MainCard.reconcile(cards: appVM.cards)?.id.uuidString
             recomputeStats()
-            withAnimation { statsVM.categories = realCategories }
-            statsVM.animateIn()
         }
         .onChange(of: selectedCardID) { _, _ in
-            statsVM.selectedSliceIndex = nil
             recomputeStats()
-            withAnimation { statsVM.categories = realCategories }
-            statsVM.animateIn()
         }
         .onChange(of: customStart) { _, _ in
             recomputeStats()
-            withAnimation { statsVM.categories = realCategories }
         }
         .onChange(of: customEnd) { _, _ in
             recomputeStats()
-            withAnimation { statsVM.categories = realCategories }
         }
         // A tx added/removed anywhere → refresh the memoized derivations.
         .onChange(of: statTxCount) { _, _ in
             recomputeStats()
-            withAnimation { statsVM.categories = realCategories }
         }
         .sheet(item: $matchBalanceCard) { card in
             MatchBalanceSheet(card: card)
@@ -250,50 +221,4 @@ struct StatisticsView: View {
         }
     }
 
-}
-
-// MARK: - Mini bar chart
-//
-// Seven-ish bars with their labels — the shape of a week or of the months, at
-// tile size. The tallest bar (or the current one) is the only one at full
-// strength, so the eye lands on the answer rather than reading every column.
-
-struct MiniBars: View {
-    let values: [Double]
-    let labels: [String]
-    let tint: Color
-    var highlightLast: Bool = false
-    var height: CGFloat = 36
-    /// Capped so a chart with only three bars draws bars, not lozenges.
-    var maxBarWidth: CGFloat = 22
-
-    var body: some View {
-        let peak = max(values.max() ?? 0, 1)
-        let hotIndex = highlightLast
-            ? values.count - 1
-            : (values.firstIndex(of: values.max() ?? 0) ?? -1)
-        VStack(spacing: 6) {
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(Array(values.enumerated()), id: \.offset) { i, v in
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(i == hotIndex ? tint : tint.opacity(0.28))
-                        // A floor of 3pt so an empty day still reads as a day.
-                        .frame(height: max(CGFloat(v / peak) * height, 3))
-                        .frame(maxWidth: maxBarWidth)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(height: height, alignment: .bottom)
-            HStack(spacing: 4) {
-                ForEach(Array(labels.enumerated()), id: \.offset) { i, l in
-                    Text(l)
-                        .font(.system(size: 9, weight: i == hotIndex ? .bold : .medium))
-                        .foregroundStyle(i == hotIndex ? AppTheme.textPrimary
-                                                       : AppTheme.textSecondary.opacity(0.8))
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-        }
-    }
 }

@@ -91,69 +91,6 @@ final class AppViewModel {
     }
 }
 
-// MARK: - Stats ViewModel
-
-@Observable
-final class StatsViewModel {
-    var selectedStatTab: StatTab = .expenses
-    var chartProgress: Double = 0
-    var selectedSliceIndex: Int? = nil
-
-    // NOTE: `categories` is populated by StatisticsView from real transactions
-    // via the `realCategories` computed property. It is intentionally empty here —
-    // do NOT add hardcoded placeholder data.
-    var categories: [SpendCategory] = []
-
-    var total: Double { categories.reduce(0) { $0 + $1.amount } }
-
-    func animateIn() {
-        chartProgress = 0
-        withAnimation(.spring(response: 1.1, dampingFraction: 0.75).delay(0.2)) {
-            chartProgress = 1
-        }
-    }
-
-    func switchTab(_ tab: StatTab) {
-        HapticManager.shared.select()
-        selectedStatTab = tab
-        animateIn()
-    }
-}
-
-// MARK: - Supporting Types
-
-struct SpendCategory: Identifiable {
-    let id = UUID()
-    let name: String
-    let amount: Double
-    let color: Color
-}
-
-enum StatTab: String, CaseIterable {
-    case income   = "Income"
-    case expenses = "Expenses"
-
-    /// The colour this side of the ledger already has everywhere else in the
-    /// app — green in, red out. The selector painted BOTH tabs accent green, so
-    /// the control that switches between money coming in and money going out
-    /// looked identical in either state, directly under a summary card that
-    /// colours the same two figures green and red.
-    var tint: Color {
-        switch self {
-        case .income:   return AppTheme.accent
-        case .expenses: return AppTheme.red
-        }
-    }
-
-    /// Localized label for UI. rawValue stays English for internal logic.
-    var localizedLabel: String {
-        switch self {
-        case .income:   return loc("stats.income")
-        case .expenses: return loc("stats.expenses")
-        }
-    }
-}
-
 // MARK: - App Tab
 
 /// The four tabs of ChatGPT's Royal gold Home (ADR-014, fa-mi/dipo-mcp):

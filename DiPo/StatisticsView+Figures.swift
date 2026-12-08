@@ -447,14 +447,6 @@ extension StatisticsView {
         return CurrencyManager.shared.convert(tx.amount, from: txCurrency, to: displayCurrency)
     }
     
-    /// Net movement from transfers & CC payments within the period. Excluded
-    /// from income/expenses by design, but they DO move the card balance — this
-    /// is the missing piece that reconciles "net this period" to the balance.
-    var periodTransferNet: Double {
-        filteredTx.filter { $0.txSubtype == .transfer }
-            .reduce(0.0) { $0 + convertedAmount($1) }
-    }
-
     /// Card balance at the START of the period: seed + every tx before it.
     var periodStartBalance: Double? {
         guard selectedCard != nil else { return nil }
@@ -467,15 +459,6 @@ extension StatisticsView {
             let before = card.transactions.filter { $0.date < start }
                 .reduce(0.0) { $0 + convertedAmount($1) }
             return sum + seed + before
-        }
-    }
-
-    /// Today's balance across the pot, in the screen's currency.
-    var scopeBalanceNow: Double? {
-        guard selectedCard != nil else { return nil }
-        return scopeCards.reduce(0.0) {
-            $0 + CurrencyManager.shared.convert($1.computedBalance(), from: $1.resolvedCurrency,
-                                                to: displayCurrency)
         }
     }
 
@@ -580,12 +563,6 @@ extension StatisticsView {
             .sorted { $0.date > $1.date }
     }
 
-    var weekBars: [(label: String, value: Double)] {
-        weekDays.map { ($0.short, $0.amount) }
-    }
-
-    var weekTotal: Double { weekDays.reduce(0) { $0 + $1.amount } }
-
     /// Last week's total under the same filter, for the Weekly page's comparison.
     func previousWeekTotal(_ keep: (TxRecord) -> Bool) -> Double {
         guard selectedCard != nil else { return 0 }
@@ -598,10 +575,6 @@ extension StatisticsView {
         })
     }
 
-    /// Expense per completed cycle/month — the Trends tile's bars.
-    var trendBars: [(label: String, value: Double)] {
-        netWorthTrend.suffix(7).map { (String($0.label.prefix(1)), $0.expense) }
-    }
     var trendTotal: Double { netWorthTrend.last?.expense ?? 0 }
 
     /// Paid once a month rather than day to day: rent and kos, standing family
@@ -1273,34 +1246,5 @@ extension StatisticsView {
         filteredTx.filter { $0.amount < 0 && $0.txSubtype == .normal
                             && $0.category != .debtPayment && $0.category != .investment }
             .max { abs(convertedAmount($0)) < abs(convertedAmount($1)) }
-    }
-
-    var realCategories: [SpendCategory] {
-        // Subtype-aware bar chart data: transfer skipped, refund subtracted
-        // from its bucket. Without this a heavily-refunded month shows
-        // inflated bars in the chart that don't match the income/expense
-        // totals above (which are subtype-aware).
-        var totals: [TxCategory: Double] = [:]
-        for tx in filteredTx where tx.txSubtype != .transfer {
-            let amt = abs(convertedAmount(tx))
-            let isExpenseTab = statsVM.selectedStatTab == .expenses
-            if isExpenseTab {
-                if tx.txSubtype == .refund {
-                    totals[tx.category, default: 0] -= amt
-                } else if tx.amount < 0 {
-                    totals[tx.category, default: 0] += amt
-                }
-            } else {
-                // Income tab: only normal positive tx counts (refund is
-                // not income even though stored as positive amount).
-                if tx.txSubtype == .normal && tx.amount > 0 {
-                    totals[tx.category, default: 0] += amt
-                }
-            }
-        }
-        return TxCategory.allCases.compactMap { cat in
-            guard let amt = totals[cat], amt > 0 else { return nil }
-            return SpendCategory(name: cat.displayLabel, amount: amt, color: cat.color)
-        }
     }
 }
