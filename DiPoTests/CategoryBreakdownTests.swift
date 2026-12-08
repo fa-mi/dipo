@@ -1,9 +1,9 @@
 import XCTest
 @testable import DiPo
 
-/// "See all categories" opens a page of its own (ADR-026), built as ChatGPT
-/// drew it in panel 02: the period, the total, one card per category with a
-/// neutral bar, and the way back. The figures are made up.
+/// The category breakdown: the rows Full analysis draws (ADR-025, part 4).
+/// "See all categories" and the page it opened (ADR-026) are gone
+/// (ADR-028). The figures are made up.
 @MainActor
 final class CategoryBreakdownTests: XCTestCase {
 
@@ -60,51 +60,29 @@ final class CategoryBreakdownTests: XCTestCase {
         XCTAssertTrue(empty.rows.isEmpty)
     }
 
-    // MARK: The route
+    // MARK: No "See all categories"
 
-    /// "See all categories" opens this page; the link at the foot of the
+    /// Fahmi took the link out (ADR-028). The page it opened had no other way
+    /// in, so its route and words went with it. The link at the foot of the
     /// first page still opens Full analysis.
-    func testSeeAllCategoriesHasItsOwnPage() throws {
+    func testThereIsNoSeeAllCategories() throws {
         let overview = try code("DiPo/StatisticsView+Overview.swift")
         let categories = try XCTUnwrap(body(of: "var overviewCategories", in: overview))
-        XCTAssertTrue(categories.contains("appVM.statsPath.append(.categories)"))
-        XCTAssertFalse(categories.contains(".append(.analysis)"))
-        XCTAssertTrue(try code("StatisticsView.swift").contains("case .categories: categoriesPage"))
+        XCTAssertFalse(categories.contains("statsPath.append"), "the card opens nothing")
+        XCTAssertFalse(categories.contains("stats.overview_all_categories"))
+        XCTAssertTrue(categories.contains("rows.prefix(Self.overviewCategoryCount)"), "three largest stay")
+        XCTAssertFalse(try code("StatisticsView.swift").contains("categoriesPage"))
+        XCTAssertFalse(try code("DiPo/StatisticsView+Categories.swift").contains("var categoriesPage"))
+        let route = try XCTUnwrap(body(of: "enum StatsRoute", in: try code("AppViewModels.swift")))
+        XCTAssertFalse(route.contains("case categories"))
         XCTAssertTrue(try code("DiPo/StatisticsView+MainPage.swift").contains("appVM.statsPath.append(.analysis)"))
-    }
-
-    // MARK: As drawn
-
-    /// The figures come from `livingCategories`, the bar is ink rather than
-    /// the category's colour, the cards wear the drawn surface, and the link
-    /// at the foot goes back one step, to Statistics and its period.
-    func testThePageIsBuiltAsDrawn() throws {
-        let file = try code("DiPo/StatisticsView+Categories.swift")
-        let page = try XCTUnwrap(body(of: "var categoriesPage", in: file))
-        XCTAssertTrue(page.contains("Self.breakdown(livingCategories)"))
-        XCTAssertTrue(page.contains("Text(periodSubtitle)"))
-        XCTAssertTrue(page.contains("appVM.statsPath.removeLast()"))
-        let row = try XCTUnwrap(body(of: "func breakdownRow(", in: file))
-        XCTAssertTrue(row.contains("Capsule().fill(AppTheme.textSecondary)"))
-        XCTAssertFalse(row.contains("iconBg"), "the bar is ink, as drawn")
-        XCTAssertTrue(row.contains(".homeSurface(radius: AppRadius.lg)"))
-        XCTAssertTrue(try XCTUnwrap(body(of: "func breakdownTotal(", in: file))
-            .contains(".homeSurface(radius: AppRadius.lg)"))
-    }
-
-    // MARK: Words
-
-    func testTheWordsInBothLanguages() {
-        let keys = ["stats.category_breakdown", "stats.breakdown_total",
-                    "stats.breakdown_sub", "stats.breakdown_back"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
-                for key in keys { XCTAssertNotEqual(loc(key), key, "\(key) in \(language)") }
+                for key in ["stats.overview_all_categories", "stats.category_breakdown",
+                            "stats.breakdown_total", "stats.breakdown_sub", "stats.breakdown_back"] {
+                    XCTAssertEqual(loc(key), key, "\(key) left the \(language) table")
+                }
             }
-        }
-        LanguageManager.shared.withLanguage(.indonesian) {
-            XCTAssertEqual(loc("stats.category_breakdown"), "Rincian kategori")
-            XCTAssertEqual(loc("stats.breakdown_back"), "Kembali ke Statistik")
         }
     }
 }

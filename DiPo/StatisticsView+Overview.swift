@@ -223,9 +223,9 @@ extension StatisticsView {
 
     // MARK: Where the most went
 
-    /// The three largest categories of living costs, as plain bars. "See all
-    /// categories" opens the full list on a page of its own (ADR-026); the
-    /// ring and money in by category are in Full analysis.
+    /// The three largest categories of living costs, as plain bars. No "See
+    /// all categories" under them: Fahmi took it out (ADR-028), and the
+    /// categories are a part of Full analysis.
     @ViewBuilder
     var overviewCategories: some View {
         let rows = livingCategories
@@ -238,22 +238,6 @@ extension StatisticsView {
                 ForEach(Array(rows.prefix(Self.overviewCategoryCount)), id: \.category) { row in
                     overviewCategoryRow(row.category, amount: row.amount,
                                         share: total > 0 ? row.amount / total : 0)
-                }
-                if rows.count > Self.overviewCategoryCount {
-                    Button {
-                        HapticManager.shared.tap()
-                        appVM.statsPath.append(.categories)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(loc("stats.overview_all_categories"))
-                            Image(systemName: "chevron.right").imageScale(.small)
-                        }
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(16)
