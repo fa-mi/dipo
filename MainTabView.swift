@@ -245,7 +245,7 @@ struct MainTabView: View {
                         Group {
                             switch tab {
                             case .home:    homeStack
-                            case .stats:   StatisticsView(statsVM: StatsViewModel(), appVM: vm)
+                            case .stats:   StatisticsView(appVM: vm)
                             case .plan:    PlanView(vm: vm)
                             case .profile: profileStack
                             }

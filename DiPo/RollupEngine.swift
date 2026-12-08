@@ -103,16 +103,16 @@ struct DailyBucket: Equatable {
 
     /// Signed transfer movement by currency (subtype transfer). Excluded from
     /// income and expenses by design, but it moves the card balance — the piece
-    /// that reconciles "net this period" to the balance (see `periodTransferNet`).
+    /// that reconciles "net this period" to the balance.
     var transferNetByCurrency: [String: Double] = [:]
 
     /// Expense magnitude split by category, keyed by `CatCur`. Same expense
-    /// model as `expenseByCurrency`, mirroring `categoryBreakdown` on the
-    /// expenses tab.
+    /// model as `expenseByCurrency`: transfers skipped, refunds taken off their
+    /// category.
     var expenseByCategory: [CatCur: Double] = [:]
 
     /// Income split by category (normal, amount > 0), mirroring
-    /// `categoryBreakdown` on the income tab.
+    /// `StatisticsView.incomeByCategory` (Full analysis, part 5).
     var incomeByCategory: [CatCur: Double] = [:]
 
     /// GROSS expense split by category: every non-transfer outflow (amount < 0),

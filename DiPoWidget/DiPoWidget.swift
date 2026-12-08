@@ -266,7 +266,8 @@ private enum WidgetTheme {
         return fixed(UInt32(digits, radix: 16) ?? 0x5B6F6B)
     }
 
-    /// Same stops as the app's `SpendGauge`.
+    /// Green while there is room, through yellow and orange, red at the
+    /// limit: the stops the app's spend gauge used before Statistics v2.
     static let gaugeStops: [Gradient.Stop] = [
         .init(color: accent, location: 0),
         .init(color: accent, location: 0.55),

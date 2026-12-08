@@ -121,7 +121,7 @@ struct MonthlyReport {
                              expenseCount: spending.count, made: made)
     }
 
-    /// Statistics' cash book, line by line, in the order `cashBookView`
+    /// Statistics' cash book, line by line, in the order `cashBookLines`
     /// draws it. Added up with their signs, the lines give the last one.
     static func lines(_ book: PeriodCashBook, startDay: String, endLabel: String) -> [BookLine] {
         var out: [BookLine] = [

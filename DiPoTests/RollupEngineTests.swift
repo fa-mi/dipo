@@ -4,7 +4,7 @@ import XCTest
 /// The rollup exists to make screens fast at scale WITHOUT changing a single
 /// number they show. So these tests pin the engine to the exact conventions the
 /// app already uses — `StatisticsView.filteredIncome/filteredExpenses`,
-/// `SmartBudgetManager.spent(in:)`, and `categoryBreakdown` — because a rollup
+/// `SmartBudgetManager.spent(in:)`, and the category totals — because a rollup
 /// that is fast but disagrees with the ledger by a rupiah is worse than the lag
 /// it replaces.
 final class RollupEngineTests: XCTestCase {
