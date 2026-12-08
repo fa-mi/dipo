@@ -408,7 +408,11 @@ final class PremiumManager {
                 // rather than seeing a confusing "no subscription found"
                 // when they restore.
                 if active["royal"] != nil || active["premium"] != nil {
-                    self.restoreMessage = loc("premium.restored.royal")
+                    // Royal opens only on a signed-in account (resolvedPlan),
+                    // so signed out, "restored" would be untrue.
+                    self.restoreMessage = UserSession.shared.isLoggedIn
+                        ? loc("premium.restored.royal")
+                        : loc("premium.restored.sign_in")
                 } else {
                     self.restoreMessage = loc("premium.restored.none")
                 }
@@ -430,10 +434,8 @@ final class PremiumManager {
         // subscription doesn't suddenly lose access. New purchases can
         // only grant the "royal" entitlement (Premium product removed
         // from the paywall and not offered for sale anymore).
-        let newPlan: PremiumPlan =
-            (entitlements["royal"] != nil || entitlements["premium"] != nil)
-            ? .royal
-            : .free
+        let newPlan = Self.resolvedPlan(activeEntitlements: Set(entitlements.keys),
+                                        signedIn: UserSession.shared.isLoggedIn)
         self.plan = newPlan
         // Cache the resolved plan keyed by userID so the offline-fallback in
         // `onLogin` and `load` actually has something to read. Without this
@@ -449,6 +451,19 @@ final class PremiumManager {
         // the app being foregrounded) happened to refresh the bridge. Push the
         // flag the moment entitlement changes.
         WidgetDataSync.setRoyalFlag(newPlan == .royal)
+    }
+
+    /// The plan the app shows and unlocks. Royal needs the entitlement *and*
+    /// a signed-in account: the paywall asks for sign-in before buying, and
+    /// `canAccess` checks it. Signed out, RevenueCat's customer is anonymous
+    /// but can still carry the Apple ID's subscription (TestFlight's sandbox
+    /// one included), so the device looked Royal (gold tab, "DiPo Royal" in
+    /// Profile) while every Royal feature stayed locked. Signing in runs
+    /// `onLogin`, which asks RevenueCat again and lifts the plan.
+    /// The legacy "premium" entitlement still counts as Royal.
+    nonisolated static func resolvedPlan(activeEntitlements: Set<String>, signedIn: Bool) -> PremiumPlan {
+        guard signedIn else { return .free }
+        return activeEntitlements.contains("royal") || activeEntitlements.contains("premium") ? .royal : .free
     }
 
     /// Downgrade to Free = cancel the active subscription via Apple.

@@ -551,6 +551,7 @@ final class LanguageManager {
         "premium.product_missing": "Product not found. Please try again.",
         "premium.restored.royal":  "Royal plan restored!",
         "premium.restored.none":   "No active subscription found.",
+        "premium.restored.sign_in": "Royal found. Sign in to use it.",
         "premium.restore_failed":  "Restore failed: %@",
         "auth.data_stays":       "Your data stays on-device. Sign in only links your subscription.",
         "auth.sub_linked":       "Your subscription is linked to your Apple or Google account so it can be restored on any device.",
@@ -2402,8 +2403,10 @@ final class LanguageManager {
         "receipt.permission.open_settings": "Open Settings",
 
         // Receipt scanner — new 3-screen flow
-        "receipt.entry.title":            "Scan Receipt",
-        "receipt.entry.subtitle":         "Auto-fill from a receipt photo",
+        "plus.scan":                      "Scan receipt",
+        "plus.emoney":                    "Read e-money",
+        "plus.wallet":                    "Wallet",
+        "plus.search":                    "Find a transaction",
         "receipt.landing.title":          "Scan",
         "receipt.landing.tab_scan":       "Scan Receipt",
         "receipt.landing.tab_upload":     "Upload Receipt",
@@ -3998,6 +4001,7 @@ final class LanguageManager {
         "premium.product_missing": "Produk tidak ditemukan. Silakan coba lagi.",
         "premium.restored.royal":  "Paket Royal dipulihkan!",
         "premium.restored.none":   "Tidak ada langganan aktif.",
+        "premium.restored.sign_in": "Royal ditemukan. Masuk untuk memakainya.",
         "premium.restore_failed":  "Gagal pulihkan: %@",
         "auth.data_stays":       "Datamu tetap di perangkat. Masuk hanya untuk menghubungkan langganan.",
         "auth.sub_linked":       "Langgananmu terhubung ke akun Apple atau Google agar bisa dipulihkan di perangkat mana saja.",
@@ -5842,8 +5846,10 @@ final class LanguageManager {
         "receipt.permission.open_settings": "Buka Pengaturan",
 
         // Receipt scanner — alur 3 layar baru
-        "receipt.entry.title":            "Scan Struk",
-        "receipt.entry.subtitle":         "Isi otomatis dari foto struk",
+        "plus.scan":                      "Scan struk",
+        "plus.emoney":                    "Baca e-money",
+        "plus.wallet":                    "Dompet",
+        "plus.search":                    "Cari transaksi",
         "receipt.landing.title":          "Scan",
         "receipt.landing.tab_scan":       "Scan Struk",
         "receipt.landing.tab_upload":     "Unggah Struk",
