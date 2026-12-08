@@ -20,7 +20,8 @@ final class StatisticsMinimalTests: XCTestCase {
     /// The detail screens and the cards: no pill, no gradient wash.
     func testNoTintedPillsOrWashes() throws {
         var found: [String] = []
-        for path in ["DiPo/StatisticsView+Details.swift", "DiPo/StatisticsCards.swift"] {
+        for path in ["DiPo/StatisticsView+Details.swift", "DiPo/StatisticsCards.swift",
+                     "DiPo/StatisticsView+Analysis.swift"] {
             for (i, line) in try lines(path).enumerated() {
                 let pill = line.contains(".opacity(") && line.contains("in: Capsule()")
                 let wash = line.contains("LinearGradient")

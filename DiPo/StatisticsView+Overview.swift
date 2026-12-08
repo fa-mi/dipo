@@ -281,6 +281,20 @@ extension StatisticsView {
                                    cat.displayLabel, money(amount), pct))
     }
 
+    // MARK: The month just ended
+
+    /// One quiet row near the foot of the page that opens the monthly recap
+    /// the reminder opens, for the last finished month (ADR-027, ChatGPT's
+    /// screen 2). Its own destination: not Full analysis, not a tab.
+    var monthlySummaryRow: some View {
+        let month = DateFormatterCache.template("MMMMyyyy")
+            .string(from: MonthlyRecap.lastFinishedMonth(before: .now))
+        return analysisLink(loc("stats.monthly_summary"),
+                            String(format: loc("stats.monthly_summary_sub"), month)) {
+            NotificationCenter.default.post(name: .requestOpenMonthlyRecap, object: nil)
+        }
+    }
+
     // MARK: Royal: one insight, Ask DiPo, the web
 
     /// Royal only: the top Smart Insight from the same run Home makes, one

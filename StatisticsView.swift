@@ -83,6 +83,10 @@ struct StatisticsView: View {
     @State var showAskDiPo = false
     /// The web dashboard's sync screen, from the Royal link under the insight.
     @State var showWebSync = false
+    /// Full analysis, part 1: the cash book under the overview, opened on tap.
+    @State var analysisBookOpen = false
+    /// Full analysis, part 6: the commitments' working, opened on tap.
+    @State var analysisCommitmentsOpen = false
     /// Gold for Royal, DiPo's green for Free: the overview's bar and action.
     @Environment(\.brandTint) var brand
 

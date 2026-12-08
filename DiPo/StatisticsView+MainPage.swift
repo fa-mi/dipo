@@ -25,6 +25,7 @@ extension StatisticsView {
                             VStack(alignment: .leading, spacing: 16) {
                                 royalInsight
                                 overviewCategories
+                                monthlySummaryRow
                                 detailLink
                             }
                             .frame(maxWidth: AppLayout.phoneContentMaxWidth)
@@ -37,6 +38,7 @@ extension StatisticsView {
                             overviewStatus
                             royalInsight
                             overviewCategories
+                            monthlySummaryRow
                             detailLink
                             Spacer(minLength: 110)
                         }
@@ -376,6 +378,15 @@ extension StatisticsView {
     }
 
     func cashBookView(_ book: PeriodCashBook) -> some View {
+        cashBookLines(book)
+            .padding(12)
+            .heroPanel(AppTheme.flowGround.opacity(0.46), edge: 0.09)
+    }
+
+    /// The cash book's lines, from the opening balance to the balance they
+    /// add up to. On the hero's panel above; in Full analysis, under the
+    /// overview (ADR-025).
+    func cashBookLines(_ book: PeriodCashBook) -> some View {
         let startDay = dayMonth(effectiveRange.start)
         return VStack(alignment: .leading, spacing: 6) {
             bookLine(String(format: loc("stats.book_start"), startDay), book.start, op: "")
@@ -441,8 +452,6 @@ extension StatisticsView {
                 .padding(.top, 4)
             }
         }
-        .padding(12)
-        .heroPanel(AppTheme.flowGround.opacity(0.46), edge: 0.09)
     }
 
     /// The moves between own cards, one line per other card. See OwnMoves.
