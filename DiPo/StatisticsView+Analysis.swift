@@ -29,8 +29,17 @@ import SwiftUI
 //
 // Part 5 is not in ChatGPT's first drawing. The old categories card showed
 // money in by category; the drawing left it out, and Fahmi wanted it back
-// (ADR-030). It takes part 4's drawn form: one card of rows with ink bars,
-// and no total, since part 1 already shows the income (ADR-031).
+// (ADR-030). It takes part 4's form, with no total, since part 1 already
+// shows the income (ADR-031).
+//
+// Parts 4 and 5 are drawn as ChatGPT redrew them on 2026-12-09
+// (desain/chatgpt/2026-12-09-full-analysis-category-premium.html, ADR-032):
+// a split bar across the top, then each category with its icon, a bar
+// against the largest and the figure. Fahmi chose the bar over the donut,
+// no total in either part, and no navy Royal panel. The parts and the rows'
+// bars wear the category's own colour, as the icon does everywhere else in
+// the app; that colour follows the category, never its rank. That is the
+// one place the analysis puts a category hue on a bar (ADR-032).
 //
 // Parts 6 to 9 are Royal's, behind `smartBudget`, as the cards they replace
 // were; Free sees nothing there rather than a locked card (ADR-020). Part 10
@@ -282,10 +291,21 @@ extension StatisticsView {
             .padding(.top, 8)
     }
 
-    /// One row of a list card: a name, a line under it, and a figure.
+    /// One row of a list card: a name, a line under it, and a figure. With
+    /// an icon, the category's symbol on a plain tile leads the row.
     func analysisRow(_ title: String, detail: String? = nil, value: String,
-                     bar: Double? = nil) -> some View {
+                     bar: Double? = nil, icon: String? = nil,
+                     tint: Color = AppTheme.textSecondary) -> some View {
         HStack(alignment: .center, spacing: 12) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 34, height: 34)
+                    .background(AppTheme.cardMid, in: RoundedRectangle(cornerRadius: AppRadius.sm,
+                                                                       style: .continuous))
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.system(.subheadline, weight: .semibold))
@@ -298,11 +318,11 @@ extension StatisticsView {
                         .lineLimit(2)
                 }
                 if let bar {
-                    // Ink, not the category's colour, as drawn (60/30/10).
+                    // Ink unless a category's colour is passed (ADR-032).
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(AppTheme.cardMid)
-                            Capsule().fill(AppTheme.textSecondary)
+                            Capsule().fill(tint)
                                 .frame(width: max(g.size.width * CGFloat(min(bar, 1)), 5))
                         }
                     }
@@ -335,6 +355,55 @@ extension StatisticsView {
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .homeSurface(radius: AppRadius.lg)
+    }
+
+    /// Parts 4 and 5 (ADR-032): the split bar, then a row per listed
+    /// category with its icon, a bar in its colour against the largest, and
+    /// the figure. `all` is every row of the breakdown, so the bar shows the
+    /// listed rows against the whole.
+    func analysisCategoryCard(_ listed: [CategoryBreakdownRow], of all: [CategoryBreakdownRow],
+                              spokenRow: String) -> some View {
+        let parts = Self.splitSegments(all, listed: listed.count)
+        return VStack(alignment: .leading, spacing: 0) {
+            analysisSplitBar(parts)
+                .padding(.top, 16)
+                .padding(.bottom, 6)
+            ForEach(Array(listed.enumerated()), id: \.offset) { index, row in
+                if index > 0 { Rectangle().fill(AppTheme.cardMid).frame(height: 1) }
+                analysisRow(row.category.displayLabel, value: money(row.amount), bar: row.bar,
+                            icon: row.category.icon, tint: row.category.color)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(format: loc(spokenRow),
+                                               row.category.displayLabel, money(row.amount),
+                                               Int((row.share * 100).rounded())))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .homeSurface(radius: AppRadius.lg)
+    }
+
+    /// One whole in one thin bar, as drawn: a rounded part per category in
+    /// its colour, three points apart, and the rest faint at the end.
+    /// VoiceOver reads each part's name and share.
+    func analysisSplitBar(_ parts: [SplitSegment]) -> some View {
+        let spoken = parts.map { part in
+            "\(part.category?.displayLabel ?? loc("analysis.split_rest")) \(Int((part.share * 100).rounded()))%"
+        }.joined(separator: ", ")
+        return GeometryReader { g in
+            let widths = Self.splitWidths(parts.map(\.share), width: g.size.width, gap: 3, floor: 3)
+            HStack(spacing: 3) {
+                ForEach(Array(zip(parts, widths).enumerated()), id: \.offset) { _, item in
+                    Capsule()
+                        .fill(item.0.category?.color ?? AppTheme.textSecondary.opacity(0.3))
+                        .frame(width: item.1)
+                }
+            }
+        }
+        .frame(height: 15)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(format: loc("analysis.split_a11y"), spoken))
     }
 
     /// A note with its symbol: an insight, a pattern, the spending pace.
@@ -670,36 +739,26 @@ extension StatisticsView {
 
     // MARK: 4 · Where your money went
 
-    /// The largest categories in one card, each with a neutral bar against
-    /// the largest, from `livingCategories` like the first page's card.
+    /// The largest categories under the split bar of all of them, from
+    /// `livingCategories` (ADR-032).
     var analysisWhereItWent: some View {
-        let rows = Array(Self.breakdown(livingCategories).rows.prefix(Self.analysisCategoryCount))
+        let all = Self.breakdown(livingCategories).rows
+        let rows = Array(all.prefix(Self.analysisCategoryCount))
+        let note = loc("analysis.categories_note")
         return VStack(alignment: .leading, spacing: 0) {
-            analysisRows(rows) { row in
-                analysisRow(row.category.displayLabel, value: money(row.amount), bar: row.bar)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(format: loc("stats.overview_category_a11y"),
-                                               row.category.displayLabel, money(row.amount),
-                                               Int((row.share * 100).rounded())))
-            }
-            analysisFootnote(loc("analysis.categories_note"))
+            analysisCategoryCard(rows, of: all, spokenRow: "stats.overview_category_a11y")
+            analysisFootnote(all.count > rows.count ? note + " " + loc("analysis.split_rest_note") : note)
         }
     }
 
     // MARK: 5 · Where your money came from
 
     /// Money in by category, every one of them (income has few), in part
-    /// 4's form: rows with an ink bar against the largest (ADR-030).
+    /// 4's form (ADR-030, ADR-032).
     var analysisWhereItCameFrom: some View {
         let rows = Self.breakdown(analysisIncomeCategories).rows
         return VStack(alignment: .leading, spacing: 0) {
-            analysisRows(rows) { row in
-                analysisRow(row.category.displayLabel, value: money(row.amount), bar: row.bar)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(format: loc("analysis.income_a11y"),
-                                               row.category.displayLabel, money(row.amount),
-                                               Int((row.share * 100).rounded())))
-            }
+            analysisCategoryCard(rows, of: rows, spokenRow: "analysis.income_a11y")
             analysisFootnote(loc("analysis.income_note"))
         }
     }

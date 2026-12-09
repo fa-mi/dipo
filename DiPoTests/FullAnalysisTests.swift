@@ -151,6 +151,39 @@ final class FullAnalysisTests: XCTestCase {
         XCTAssertEqual(page.rows.map(\.bar), [1, 0.3])
     }
 
+    // MARK: The split bar (ADR-032)
+
+    /// Part 4 lists four categories; its bar shows them against all of
+    /// spending, with the rest as one faint part at the end. Part 5 lists
+    /// every category, so its bar has no rest. Either way the parts add up
+    /// to the whole.
+    func testTheSplitBarShowsTheWhole() {
+        let page = StatisticsView.breakdown([(.food, 400), (.shopping, 300), (.bills, 150),
+                                             (.transport, 100), (.health, 50)])
+        let four = StatisticsView.splitSegments(page.rows, listed: 4)
+        XCTAssertEqual(four.map(\.category), [.food, .shopping, .bills, .transport, nil])
+        for (share, expected) in zip(four.map(\.share), [0.4, 0.3, 0.15, 0.1, 0.05]) {
+            XCTAssertEqual(share, expected, accuracy: 1e-9)
+        }
+        XCTAssertEqual(four.reduce(0) { $0 + $1.share }, 1, accuracy: 1e-9)
+
+        let every = StatisticsView.splitSegments(page.rows, listed: page.rows.count)
+        XCTAssertEqual(every.map(\.category), page.rows.map(\.category))
+        XCTAssertEqual(every.reduce(0) { $0 + $1.share }, 1, accuracy: 1e-9)
+        XCTAssertTrue(StatisticsView.splitSegments([], listed: 4).isEmpty)
+    }
+
+    /// The parts and the gaps fill the bar exactly; a sliver still shows.
+    func testTheSplitBarFillsItsWidth() {
+        let widths = StatisticsView.splitWidths([0.6, 0.395, 0.005], width: 303, gap: 3, floor: 3)
+        XCTAssertEqual(widths.count, 3)
+        XCTAssertEqual(widths[2], 3)
+        XCTAssertEqual(widths.reduce(0, +) + 3 * 2, 303, accuracy: 1e-6)
+        XCTAssertGreaterThan(widths[0], widths[1])
+        XCTAssertEqual(StatisticsView.splitWidths([1], width: 200, gap: 3, floor: 3), [200])
+        XCTAssertTrue(StatisticsView.splitWidths([], width: 200, gap: 3, floor: 3).isEmpty)
+    }
+
     // MARK: Where each part's figures come from
 
     func testEachPartReadsTheScreensOwnFigures() throws {
@@ -208,14 +241,26 @@ final class FullAnalysisTests: XCTestCase {
 
     // MARK: As drawn
 
-    /// Bars in ink, not category colours; one hue per meaning (green in,
-    /// red out); no gradient wash; the page column clamped to the screen.
+    /// Bars in ink, except parts 4 and 5, whose bars wear the category's
+    /// own colour, the one its icon wears, never one by rank (ADR-032); one
+    /// hue per meaning (green in, red out); no gradient wash; no total in
+    /// parts 4 and 5 (ADR-031); the page column clamped to the screen.
     func testThePageIsDrawnAsDrawn() throws {
         let page = try code(file)
-        XCTAssertFalse(page.contains("iconBg"), "bars are ink, as drawn")
+        XCTAssertFalse(page.contains("iconBg"), "a category's colour comes from TxCategory.color")
         XCTAssertFalse(page.contains("LinearGradient"))
         let row = try XCTUnwrap(body(of: "func analysisRow(", in: page))
-        XCTAssertTrue(row.contains("Capsule().fill(AppTheme.textSecondary)"))
+        XCTAssertTrue(row.contains("tint: Color = AppTheme.textSecondary"))
+        XCTAssertTrue(row.contains("Capsule().fill(tint)"))
+        let card = try XCTUnwrap(body(of: "func analysisCategoryCard(", in: page))
+        XCTAssertTrue(card.contains("icon: row.category.icon, tint: row.category.color"))
+        let split = try XCTUnwrap(body(of: "func analysisSplitBar(", in: page))
+        XCTAssertTrue(split.contains("item.0.category?.color"))
+        for part in ["var analysisWhereItWent", "var analysisWhereItCameFrom"] {
+            let text = try XCTUnwrap(body(of: part, in: page))
+            XCTAssertTrue(text.contains("analysisCategoryCard("), part)
+            XCTAssertFalse(text.contains(".total"), "\(part) shows no total")
+        }
         let flow = try XCTUnwrap(body(of: "var analysisCashFlow", in: page))
         XCTAssertTrue(flow.contains("analysisBar(p.income, of: top, AppTheme.accent)"))
         XCTAssertTrue(flow.contains("analysisBar(p.expense, of: top, AppTheme.red"))
@@ -269,6 +314,7 @@ final class FullAnalysisTests: XCTestCase {
                  "analysis.weekly_sub", "analysis.categories_note", "analysis.pace",
                  "analysis.due", "analysis.see_breakdown", "analysis.goal_of", "analysis.goal_note",
                  "analysis.by_category", "analysis.income_note", "analysis.income_a11y",
+                 "analysis.split_a11y", "analysis.split_rest", "analysis.split_rest_note",
                  "stats.monthly_summary", "stats.monthly_summary_sub"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
