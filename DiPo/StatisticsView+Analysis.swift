@@ -39,7 +39,9 @@ import SwiftUI
 // no total in either part, and no navy Royal panel. The parts and the rows'
 // bars wear the category's own colour, as the icon does everywhere else in
 // the app; that colour follows the category, never its rank. That is the
-// one place the analysis puts a category hue on a bar (ADR-032).
+// one place the analysis puts a category hue on a bar (ADR-032). Every
+// spending hue clears 3:1 against the card in both themes; the income green
+// is 2.56:1 on white, so there the rows' names and figures carry each part.
 //
 // Parts 6 to 9 are Royal's, behind `smartBudget`, as the cards they replace
 // were; Free sees nothing there rather than a locked card (ADR-020). Part 10
