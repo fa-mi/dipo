@@ -34,10 +34,12 @@ final class WriteConfirmTests: XCTestCase {
     func testEachCoreWriteIsBehindAConfirm() throws {
         // (file, how many `.confirmSheet(... tone: .confirm ...)` it should have)
         let expected: [(String, Int)] = [
-            ("DiPo/AddTransactionSheet.swift", 1),   // add transaction
+            ("DiPo/AddTransactionSheet.swift", 1),    // add transaction
             ("DiPo/TransactionDetailSheet.swift", 1), // edit transaction
             ("DiPo/DebtSheets.swift", 2),             // debt add/edit + payment
             ("DiPo/InvestmentForms.swift", 4),        // holding, lot add/edit, price
+            ("DiPo/ReceivableConvertSheet.swift", 1), // record a loan / repayment
+            ("DiPo/DebtCards.swift", 1),              // mark paid (convert is .warning)
         ]
         for (file, count) in expected {
             let src = try code(file)
@@ -63,6 +65,18 @@ final class WriteConfirmTests: XCTestCase {
         XCTAssertFalse(invest.contains("Button(loc(\"invest.save\")) { save() }"),
                        "invest Save goes through the confirm, not straight to save()")
         XCTAssertTrue(invest.contains("Button(loc(\"invest.save\")) { showSaveConfirm = true }"))
+
+        let receivable = try code("DiPo/ReceivableConvertSheet.swift")
+        XCTAssertTrue(receivable.contains("showApplyConfirm = true"))
+        XCTAssertTrue(receivable.contains(") { apply() }"))
+
+        // The two debt actions that close a debt confirm first; delete already did.
+        let cards = try code("DiPo/DebtCards.swift")
+        XCTAssertTrue(cards.contains("showMarkPaidConfirm = true"))
+        XCTAssertTrue(cards.contains("showConvertConfirm = true"))
+        XCTAssertTrue(cards.contains(") { markPaid() }"))
+        XCTAssertTrue(cards.contains(") { convertToCreditCard() }"))
+        XCTAssertTrue(cards.contains("tone: .warning"), "convert-to-card is the cautious tone")
     }
 
     /// Adding a transaction with no budget/credit warning still confirms, and
@@ -80,7 +94,9 @@ final class WriteConfirmTests: XCTestCase {
                     "confirm.edit_tx_title", "confirm.edit_tx_msg",
                     "confirm.save_debt_title", "confirm.save_debt_msg",
                     "confirm.pay_debt_title", "confirm.pay_debt_msg", "confirm.pay_action",
-                    "confirm.save_invest_title", "confirm.save_invest_msg"]
+                    "confirm.save_invest_title", "confirm.save_invest_msg",
+                    "confirm.mark_paid_title", "confirm.mark_paid_msg",
+                    "confirm.convert_card_title", "confirm.convert_card_msg"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys {

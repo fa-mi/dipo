@@ -25,6 +25,8 @@ struct ReceivableConvertSheet: View {
     @State private var pickedID: UUID? = nil
     @State private var addToAmount = true
     @State private var didSetUp = false
+    // Confirm before recording the loan/repayment (Fahmi, write-confirm 2026-12-10).
+    @State private var showApplyConfirm = false
 
     private var allTx: [TxRecord] { cards.flatMap(\.transactions) }
     private var open: [Receivable] { receivables.filter { !$0.isSettled } }
@@ -65,7 +67,7 @@ struct ReceivableConvertSheet: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Button { apply() } label: {
+                Button { HapticManager.shared.tap(); showApplyConfirm = true } label: {
                     Text(loc(mode == .lend ? "loan.confirm_lend" : "loan.confirm_repay"))
                         .font(.system(.callout, weight: .bold))
                         .foregroundStyle(canApply ? AppTheme.onVividFill : AppTheme.textSecondary)
@@ -88,6 +90,12 @@ struct ReceivableConvertSheet: View {
                 }
             }
             .onAppear(perform: setUp)
+            .confirmSheet(isPresented: $showApplyConfirm,
+                          icon: "checkmark.circle.fill",
+                          tone: .confirm,
+                          title: loc("confirm.save_debt_title"),
+                          message: loc("confirm.save_debt_msg"),
+                          confirmLabel: loc("common.save")) { apply() }
         }
     }
 

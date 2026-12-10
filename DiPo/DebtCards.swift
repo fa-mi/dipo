@@ -540,6 +540,9 @@ struct DebtCard: View {
     @State private var showActions      = false
     @State private var showDelete       = false
     @State private var showPaymentSheet = false
+    // Confirm before the two writes that close a debt (Fahmi, 2026-12-10).
+    @State private var showMarkPaidConfirm = false
+    @State private var showConvertConfirm  = false
     @State private var animatedProgress: Double = 0
 
     private func money(_ v: Double) -> String {
@@ -664,13 +667,13 @@ struct DebtCard: View {
                     },
                     ActionItem(icon: "checkmark.seal.fill", title: loc("debt.mark_paid"),
                                detail: loc("debt.action.mark_paid_sub"), tint: AppTheme.teal) {
-                        markPaid()
+                        showMarkPaidConfirm = true
                     },
                     // Migration path: a debt that is really a credit card becomes
                     // a proper card account (spendable + owed tracking).
                     ActionItem(icon: "creditcard.fill", title: loc("cc.convert_action"),
                                detail: loc("cc.convert_action_sub"), tint: AppTheme.purple) {
-                        convertToCreditCard()
+                        showConvertConfirm = true
                     },
                     ActionItem(icon: "trash.fill", title: loc("common.delete"), destructive: true) {
                         showDelete = true
@@ -695,6 +698,18 @@ struct DebtCard: View {
                       confirmLabel: loc("common.delete")) {
             modelContext.delete(debt); try? modelContext.save()
         }
+        .confirmSheet(isPresented: $showMarkPaidConfirm,
+                      icon: "checkmark.seal.fill",
+                      tone: .confirm,
+                      title: loc("confirm.mark_paid_title"),
+                      message: loc("confirm.mark_paid_msg"),
+                      confirmLabel: loc("debt.mark_paid")) { markPaid() }
+        .confirmSheet(isPresented: $showConvertConfirm,
+                      icon: "creditcard.fill",
+                      tone: .warning,
+                      title: loc("confirm.convert_card_title"),
+                      message: loc("confirm.convert_card_msg"),
+                      confirmLabel: loc("cc.convert_action")) { convertToCreditCard() }
     }
 
     private func markPaid() {
