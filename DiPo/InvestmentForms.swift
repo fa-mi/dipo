@@ -411,6 +411,7 @@ struct AddHoldingSheet: View {
     /// The name the gold choice filled in, so a later choice can replace it
     /// without overwriting one the user typed.
     @State private var autoName = ""
+    @State private var showSaveConfirm = false  // confirm before save (2026-12-10)
 
     /// A stock is kept in its market's currency (a US share in dollars, as the
     /// broker shows it); everything else in the preferred currency.
@@ -552,6 +553,10 @@ struct AddHoldingSheet: View {
             .background(AppTheme.bg)
             .navigationTitle(loc("invest.add_holding"))
             .navigationBarTitleDisplayMode(.inline)
+            .confirmSheet(isPresented: $showSaveConfirm, icon: "checkmark.circle.fill",
+                          tone: .confirm, title: loc("confirm.save_invest_title"),
+                          message: loc("confirm.save_invest_msg"),
+                          confirmLabel: loc("common.save")) { save() }
             .onChange(of: type) { _, t in
                 priceMode = t == .gold ? .total : .perUnit
                 if t == .gold {
@@ -568,7 +573,7 @@ struct AddHoldingSheet: View {
                     Button(loc("common.cancel")) { dismiss() }.foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(loc("invest.save")) { save() }
+                    Button(loc("invest.save")) { showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
                         .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
                         .disabled(!canSave)
@@ -744,6 +749,7 @@ struct AddLotSheet: View {
 
     @State private var fundCardID: String? = nil
     @State private var kind: InvestmentLotKind = .buy
+    @State private var showSaveConfirm = false  // confirm before save (2026-12-10)
     @State private var units = ""
     @State private var price = ""
     @State private var fee = ""
@@ -844,12 +850,16 @@ struct AddLotSheet: View {
             .background(AppTheme.bg)
             .navigationTitle(holding.name)
             .navigationBarTitleDisplayMode(.inline)
+            .confirmSheet(isPresented: $showSaveConfirm, icon: "checkmark.circle.fill",
+                          tone: .confirm, title: loc("confirm.save_invest_title"),
+                          message: loc("confirm.save_invest_msg"),
+                          confirmLabel: loc("common.save")) { save() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(loc("common.cancel")) { dismiss() }.foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(loc("invest.save")) { save() }
+                    Button(loc("invest.save")) { showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
                         .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
                         .disabled(!canSave)
@@ -922,6 +932,7 @@ struct EditLotSheet: View {
     @State private var date = Date()
     @State private var note = ""
     @State private var loaded = false
+    @State private var showSaveConfirm = false  // confirm before save (2026-12-10)
 
     private var cur: String { holding.currency }
     private var curSymbol: String { CurrencyManager.symbol(for: cur) }
@@ -991,12 +1002,16 @@ struct EditLotSheet: View {
             .background(AppTheme.bg)
             .navigationTitle(loc("invest.edit_lot"))
             .navigationBarTitleDisplayMode(.inline)
+            .confirmSheet(isPresented: $showSaveConfirm, icon: "checkmark.circle.fill",
+                          tone: .confirm, title: loc("confirm.save_invest_title"),
+                          message: loc("confirm.save_invest_msg"),
+                          confirmLabel: loc("common.save")) { save() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(loc("common.cancel")) { dismiss() }.foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(loc("invest.save")) { save() }
+                    Button(loc("invest.save")) { showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
                         .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
                         .disabled(!canSave)
@@ -1093,6 +1108,7 @@ struct UpdatePriceSheet: View {
     @Environment(\.modelContext) private var context
     @Bindable var holding: InvestmentHolding
     @State private var priceText = ""
+    @State private var showSaveConfirm = false  // confirm before save (2026-12-10)
     /// Unit-based holdings take one unit's price, what the whole balance is
     /// worth now (the figure a gold app shows first) or, for gold, the price
     /// per 0,01 gram exactly as BRImo/Tring and Pegadaian quote it.
@@ -1169,12 +1185,16 @@ struct UpdatePriceSheet: View {
             .background(AppTheme.bg)
             .navigationTitle(loc("invest.update_price"))
             .navigationBarTitleDisplayMode(.inline)
+            .confirmSheet(isPresented: $showSaveConfirm, icon: "checkmark.circle.fill",
+                          tone: .confirm, title: loc("confirm.save_invest_title"),
+                          message: loc("confirm.save_invest_msg"),
+                          confirmLabel: loc("common.save")) { save() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(loc("common.cancel")) { dismiss() }.foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(loc("invest.save")) { save() }
+                    Button(loc("invest.save")) { showSaveConfirm = true }
                         .font(.system(.body, weight: .bold)).foregroundStyle(AppTheme.accent)
                         .disabled(newUnitPrice <= 0)
                 }

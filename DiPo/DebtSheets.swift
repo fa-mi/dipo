@@ -10,6 +10,8 @@ struct DebtFormSheet: View {
     @Bindable var vm: DebtViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    // Confirm before saving (Fahmi, write-confirm feature 2026-12-10).
+    @State private var showSaveConfirm = false
 
     var body: some View {
         NavigationStack {
@@ -198,7 +200,7 @@ struct DebtFormSheet: View {
                             let balOK  = NumberInput.amount(vm.formBalance) > 0
                             return nameOK && balOK
                         }()
-                        Button { save() } label: {
+                        Button { HapticManager.shared.tap(); showSaveConfirm = true } label: {
                             Text(vm.isEditing ? loc("general.edit") : loc("debt.add"))
                                 .font(.system(.callout, weight: .bold))
                                 .foregroundStyle(canSave ? .white : AppTheme.textSecondary)
@@ -223,6 +225,12 @@ struct DebtFormSheet: View {
                 }
 
             }
+            .confirmSheet(isPresented: $showSaveConfirm,
+                          icon: "checkmark.circle.fill",
+                          tone: .confirm,
+                          title: loc("confirm.save_debt_title"),
+                          message: loc("confirm.save_debt_msg"),
+                          confirmLabel: loc("common.save")) { save() }
         }
     }
 
@@ -282,6 +290,8 @@ struct DebtPaymentSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \BankCard.sortOrder) private var cards: [BankCard]
+    // Confirm before recording the payment (Fahmi, write-confirm 2026-12-10).
+    @State private var showPayConfirm = false
 
     @State private var amountText   = ""
     @State private var selectedCardIndex = 0
@@ -525,7 +535,7 @@ struct DebtPaymentSheet: View {
             }
 
             // Pay button
-            Button { makePayment() } label: {
+            Button { HapticManager.shared.tap(); showPayConfirm = true } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "dollarsign.circle.fill").font(.system(.callout))
                     Text(amount > 0 ? String(format: loc("debt.pay"), CurrencyManager.shared.formatted(amount, currency: activeCurrency)) : loc("debt.enter_amount"))
@@ -559,6 +569,12 @@ struct DebtPaymentSheet: View {
             }
             if amountText.isEmpty, let presetAmount { amountText = NumberInput.text(presetAmount) }
         }
+        .confirmSheet(isPresented: $showPayConfirm,
+                      icon: "dollarsign.circle.fill",
+                      tone: .confirm,
+                      title: loc("confirm.pay_debt_title"),
+                      message: loc("confirm.pay_debt_msg"),
+                      confirmLabel: loc("confirm.pay_action")) { makePayment() }
     }
 
     private func makePayment() {

@@ -49,6 +49,10 @@ struct AddTransactionSheet: View {
     @State private var budgetAlertPlanned = false
     @State private var showCreditLimitAlert = false
     @State private var creditOverConfirmed = false
+    // The plain "record this?" confirm, shown on the path with no budget or
+    // credit warning (those sheets already confirm). ADR for the write-confirm
+    // feature: Fahmi asked for it in chat, 2026-12-10.
+    @State private var showSaveConfirm = false
     @State private var showConversionPaywall = false
     /// Receipt scanner moved here from the Home FAB. Royal-only feature; tapping
     /// shows the paywall first when the user lacks access.
@@ -719,6 +723,12 @@ struct AddTransactionSheet: View {
             creditOverConfirmed = true
             saveTransaction()
         }
+        .confirmSheet(isPresented: $showSaveConfirm,
+                      icon: "checkmark.circle.fill",
+                      tone: .confirm,
+                      title: loc("confirm.save_tx_title"),
+                      message: loc("confirm.save_tx_msg"),
+                      confirmLabel: loc("common.save")) { commitTransaction() }
         .trackScreen(.addTransaction)
     }
 
@@ -848,7 +858,15 @@ struct AddTransactionSheet: View {
             }
         }
 
-        commitTransaction()
+        // No budget or credit warning to confirm, so ask the plain "record
+        // this?" — unless the user already confirmed the credit warning above,
+        // in which case this re-entry goes straight through (one sheet, not two).
+        if creditOverConfirmed {
+            commitTransaction()
+        } else {
+            HapticManager.shared.tap()
+            showSaveConfirm = true
+        }
     }
 
     private func commitTransaction() {
