@@ -42,12 +42,17 @@ struct DangerConfirmSheet: View {
         case danger   // red — irreversible / data loss
         case warning  // orange — reversible / less severe
         case info     // blue — worth knowing, nothing at risk
+        case confirm  // green — a write to confirm: save, record, pay
 
         var color: Color {
             switch self {
             case .danger:  return AppTheme.red
             case .warning: return AppTheme.orange
             case .info:    return AppTheme.blue
+            // Green is the form's one action everywhere else, so the sheet that
+            // asks to commit a write wears it too (60/30/10). Using an existing
+            // token in a new place — not a new colour.
+            case .confirm: return AppTheme.accent
             }
         }
     }

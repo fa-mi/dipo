@@ -34,6 +34,8 @@ struct TransactionDetailSheet: View {
     /// Open while the row is being made a loan, or a repayment.
     @State private var convertMode: ReceivableConvertSheet.Mode? = nil
     @State private var confirmUnlink = false
+    // Confirm before saving the edit (Fahmi, write-confirm feature 2026-12-10).
+    @State private var showEditConfirm = false
     /// Observed so the extra-funds switch redraws when flipped.
     @State private var budget = SmartBudgetManager.shared
     @Query private var receivables: [Receivable]
@@ -234,6 +236,12 @@ struct TransactionDetailSheet: View {
         } message: {
             Text(loc(tx.amount < 0 ? "tx.loan.unlink_msg_lent" : "tx.loan.unlink_msg_repaid"))
         }
+        .confirmSheet(isPresented: $showEditConfirm,
+                      icon: "checkmark.circle.fill",
+                      tone: .confirm,
+                      title: loc("confirm.edit_tx_title"),
+                      message: loc("confirm.edit_tx_msg"),
+                      confirmLabel: loc("common.save")) { saveEdits() }
         .trackScreen(.transactionDetail)
     }
 
@@ -672,7 +680,7 @@ struct TransactionDetailSheet: View {
                     .padding(.horizontal, 22)
             }
 
-            Button { saveEdits() } label: {
+            Button { HapticManager.shared.tap(); showEditConfirm = true } label: {
                 let canSave = NumberInput.amount(editAmount) > 0
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.circle.fill").font(.system(.body))
