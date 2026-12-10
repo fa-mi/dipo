@@ -626,6 +626,8 @@ struct CardFormSheet: View {
     /// True once the user picks a bank by hand, so BIN auto-suggest stops
     /// overriding their choice as they keep typing.
     @State private var issuerTouched = false
+    /// Confirm before saving the account/card (Fahmi, write-confirm 2026-12-10).
+    @State private var showSaveConfirm = false
     @FocusState private var focusedField: CardField?
 
     enum CardField { case number, name, month, year }
@@ -1202,23 +1204,69 @@ struct CardFormSheet: View {
             selectedIssuerID = BankIssuer.detect(from: cardNumber)?.id
         }
         .trackScreen(.cardForm)
+        .confirmSheet(isPresented: $showSaveConfirm,
+                      icon: "creditcard.fill",
+                      tone: .confirm,
+                      title: loc("confirm.save_card_title"),
+                      message: loc("confirm.save_card_msg"),
+                      confirmLabel: loc("common.save")) { commit() }
     }
 
+    /// The button runs the checks first; only a valid card reaches the confirm,
+    /// so the sheet never opens just to be followed by an inline error.
     private func save() {
+        guard validate() else { return }
+        HapticManager.shared.tap()
+        showSaveConfirm = true
+    }
+
+    /// Every input check, split out from the write. Sets `errorMsg` and returns
+    /// false on the first problem; clears it and returns true when all pass.
+    private func validate() -> Bool {
         let name = holderName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { errorMsg = isWallet ? loc("cards.error_cardholer_blank") : loc("cards.error_cardholer_blank"); return }
+        guard !name.isEmpty else { errorMsg = isWallet ? loc("cards.error_cardholer_blank") : loc("cards.error_cardholer_blank"); return false }
 
         if isWallet && eMoney == nil {
             let phone = phoneNumber.trimmingCharacters(in: .whitespaces)
-            guard phone != "+62" && phone.count > 3 else { errorMsg = loc("cards.error_phone"); return }
+            guard phone != "+62" && phone.count > 3 else { errorMsg = loc("cards.error_phone"); return false }
             let digitsOnly = phone.filter { $0.isNumber }
             // +62 adds "62" = 2 digits, so local number needs 9-13 more digits
             guard digitsOnly.count >= 10 && digitsOnly.count <= 15 else {
                 errorMsg = loc("cards.error_phone_digits")
-                return
+                return false
             }
         }
 
+        if !isWallet {
+            // ── Physical card — full validation ───────────────────────────
+            let rawNum = cardNumber.trimmingCharacters(in: .whitespaces)
+            let finalNum: String
+            if isEditing && rawNum.isEmpty {
+                finalNum = editCard?.cardNumber ?? ""
+            } else {
+                finalNum = formattedCardNumber.trimmingCharacters(in: .whitespaces)
+            }
+            let num = finalNum
+            let numDigits = num.replacingOccurrences(of: " ", with: "").count
+            guard CardNetwork.detect(from: num).lengths.contains(numDigits) else { errorMsg = loc("cards.error_digits"); return false }
+            guard !expireMonth.isEmpty && !expireYear.isEmpty else { errorMsg = loc("cards.error_expired_blank"); return false }
+            guard let monthInt = Int(expireMonth), monthInt >= 1 && monthInt <= 12 else { errorMsg = loc("cards.error_expired_month"); return false }
+            guard let yearInt = Int(expireYear), yearInt > 0 else { errorMsg = loc("cards.error_expired_year"); return false }
+            let cal = Calendar.current
+            let currentYear  = cal.component(.year, from: Date()) % 100
+            let currentMonth = cal.component(.month, from: Date())
+            if yearInt < currentYear || (yearInt == currentYear && monthInt < currentMonth) {
+                errorMsg = loc("cards.error_expired"); return false
+            }
+        }
+        errorMsg = nil
+        return true
+    }
+
+    /// The write, run only after the confirm. Mirrors the branches `validate()`
+    /// has already cleared, so its guards are not repeated here.
+    private func commit() {
+        let name = holderName.trimmingCharacters(in: .whitespaces)
         if isWallet {
             // ── Digital wallet — no card number or expiry needed ──────────
             if let card = editCard, eMoney != nil {
@@ -1246,7 +1294,7 @@ struct CardFormSheet: View {
                 modelContext.insert(newCard)
             }
         } else {
-            // ── Physical card — full validation ───────────────────────────
+            // ── Physical card — write (validate() has cleared the input) ──
             let rawNum = cardNumber.trimmingCharacters(in: .whitespaces)
             let finalNum: String
             if isEditing && rawNum.isEmpty {
@@ -1255,17 +1303,6 @@ struct CardFormSheet: View {
                 finalNum = formattedCardNumber.trimmingCharacters(in: .whitespaces)
             }
             let num = finalNum
-            let numDigits = num.replacingOccurrences(of: " ", with: "").count
-            guard CardNetwork.detect(from: num).lengths.contains(numDigits) else { errorMsg = loc("cards.error_digits"); return }
-            guard !expireMonth.isEmpty && !expireYear.isEmpty else { errorMsg = loc("cards.error_expired_blank"); return }
-            guard let monthInt = Int(expireMonth), monthInt >= 1 && monthInt <= 12 else { errorMsg = loc("cards.error_expired_month"); return }
-            guard let yearInt = Int(expireYear), yearInt > 0 else { errorMsg = loc("cards.error_expired_year"); return }
-            let cal = Calendar.current
-            let currentYear  = cal.component(.year, from: Date()) % 100
-            let currentMonth = cal.component(.month, from: Date())
-            if yearInt < currentYear || (yearInt == currentYear && monthInt < currentMonth) {
-                errorMsg = loc("cards.error_expired"); return
-            }
             // Persist the resolved issuer + its brand gradient. `selectedIssuerID`
             // is the manual pick, the BIN auto-suggest, or nil (→ deterministic
             // fallback stored as the concrete gradient below).
@@ -1422,6 +1459,8 @@ struct CardTransferSheet: View {
     @State private var amountText  = ""
     enum TransferEnd { case source, destination }
     @State private var picking: TransferEnd? = nil
+    /// Confirm before moving the money (Fahmi, write-confirm 2026-12-10).
+    @State private var showTransferConfirm = false
 
     private var cards: [BankCard] { vm.cards }
     private var sourceCard: BankCard? { cards.indices.contains(sourceIndex) ? cards[sourceIndex] : nil }
@@ -1517,6 +1556,12 @@ struct CardTransferSheet: View {
             }
         }
         .trackScreen(.transfer)
+        .confirmSheet(isPresented: $showTransferConfirm,
+                      icon: "arrow.left.arrow.right",
+                      tone: .confirm,
+                      title: loc("confirm.transfer_title"),
+                      message: loc("confirm.transfer_msg"),
+                      confirmLabel: loc("transfer.button")) { performTransfer() }
     }
 
     /// One end of the transfer, drawn as a small standing card so the pair
@@ -1660,7 +1705,8 @@ struct CardTransferSheet: View {
 
     private var transferButton: some View {
         Button {
-            performTransfer()
+            HapticManager.shared.tap()
+            showTransferConfirm = true
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "arrow.left.arrow.right").font(.system(.callout, weight: .semibold))

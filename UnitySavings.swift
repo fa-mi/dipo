@@ -1583,6 +1583,8 @@ struct SharedGoalFormSheet: View {
     @State private var hasDeadline = false
     @State private var deadline = Calendar.current.date(byAdding: .month, value: 6, to: .now) ?? .now
     @State private var saving = false
+    /// Confirm before creating the shared goal (Fahmi, write-confirm 2026-12-10).
+    @State private var showSaveConfirm = false
 
     private let emojiChoices = ["🎯", "✈️", "🏠", "🎁", "💍", "🚗", "🕋", "🎓", "💻", "🏖️", "👶", "🎂"]
     private var amount: Double { NumberInput.amount(amountText) }
@@ -1681,12 +1683,18 @@ struct SharedGoalFormSheet: View {
                     Button(loc("common.cancel")) { dismiss() }.foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button(loc("unity.create_short")) { save() }
+                    Button(loc("unity.create_short")) { HapticManager.shared.tap(); showSaveConfirm = true }
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary.opacity(0.4))
                         .disabled(!canSave)
                 }
             }
+            .confirmSheet(isPresented: $showSaveConfirm,
+                          icon: "checkmark.circle.fill",
+                          tone: .confirm,
+                          title: loc("confirm.save_goal_title"),
+                          message: loc("confirm.save_goal_msg"),
+                          confirmLabel: loc("unity.create_short")) { save() }
         }
     }
 

@@ -40,6 +40,9 @@ final class WriteConfirmTests: XCTestCase {
             ("DiPo/InvestmentForms.swift", 4),        // holding, lot add/edit, price
             ("DiPo/ReceivableConvertSheet.swift", 1), // record a loan / repayment
             ("DiPo/DebtCards.swift", 1),              // mark paid (convert is .warning)
+            ("CardManagementView.swift", 2),          // save account/card + transfer
+            ("WishlistView.swift", 1),                // save a personal savings goal
+            ("UnitySavings.swift", 1),                // save a shared savings goal
         ]
         for (file, count) in expected {
             let src = try code(file)
@@ -77,6 +80,22 @@ final class WriteConfirmTests: XCTestCase {
         XCTAssertTrue(cards.contains(") { markPaid() }"))
         XCTAssertTrue(cards.contains(") { convertToCreditCard() }"))
         XCTAssertTrue(cards.contains("tone: .warning"), "convert-to-card is the cautious tone")
+
+        // Account/card + the card-to-card transfer. The card form validates
+        // first and only a valid card reaches the confirm, which then commits.
+        let cardMgmt = try code("CardManagementView.swift")
+        XCTAssertTrue(cardMgmt.contains("showSaveConfirm = true"))
+        XCTAssertTrue(cardMgmt.contains("showTransferConfirm = true"))
+        XCTAssertTrue(cardMgmt.contains(") { commit() }"))
+        XCTAssertTrue(cardMgmt.contains(") { performTransfer() }"))
+
+        // Savings goals, personal and shared.
+        let goal = try code("WishlistView.swift")
+        XCTAssertTrue(goal.contains("showSaveConfirm = true"))
+        XCTAssertTrue(goal.contains(") { save() }"))
+        let shared = try code("UnitySavings.swift")
+        XCTAssertTrue(shared.contains("showSaveConfirm = true"))
+        XCTAssertTrue(shared.contains(") { save() }"))
     }
 
     /// Adding a transaction with no budget/credit warning still confirms, and
@@ -96,7 +115,10 @@ final class WriteConfirmTests: XCTestCase {
                     "confirm.pay_debt_title", "confirm.pay_debt_msg", "confirm.pay_action",
                     "confirm.save_invest_title", "confirm.save_invest_msg",
                     "confirm.mark_paid_title", "confirm.mark_paid_msg",
-                    "confirm.convert_card_title", "confirm.convert_card_msg"]
+                    "confirm.convert_card_title", "confirm.convert_card_msg",
+                    "confirm.save_card_title", "confirm.save_card_msg",
+                    "confirm.transfer_title", "confirm.transfer_msg",
+                    "confirm.save_goal_title", "confirm.save_goal_msg"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys {

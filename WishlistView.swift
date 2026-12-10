@@ -1249,6 +1249,8 @@ struct GoalFormSheet: View {
     @State private var priority     = 2
     @State private var notes        = ""
     @State private var errorMsg: String? = nil
+    /// Confirm before saving the goal (Fahmi, write-confirm 2026-12-10).
+    @State private var showSaveConfirm = false
 
     let emojis = ["🎯","🚗","🏠","✈️","💻","📱","🎓","💍","⛵","🎸","🏋️","👶","🌏","💰","🏖️","🎮"]
     private var isEditing: Bool { editGoal != nil }
@@ -1293,7 +1295,7 @@ struct GoalFormSheet: View {
                         if let err = errorMsg {
                             InlineBanner(tone: .error, message: err).padding(.horizontal, 22)
                         }
-                        Button { save() } label: {
+                        Button { HapticManager.shared.tap(); showSaveConfirm = true } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "checkmark.circle.fill").font(.system(.body))
                                 Text(loc("savings.save_goal")).font(.system(.callout, weight: .bold))
@@ -1332,6 +1334,12 @@ struct GoalFormSheet: View {
                 currency = g.currency; priority = g.priority; notes = g.notes
             }
         }
+        .confirmSheet(isPresented: $showSaveConfirm,
+                      icon: "checkmark.circle.fill",
+                      tone: .confirm,
+                      title: loc("confirm.save_goal_title"),
+                      message: loc("confirm.save_goal_msg"),
+                      confirmLabel: loc("common.save")) { save() }
     }
 
     private var emojiSection: some View {
