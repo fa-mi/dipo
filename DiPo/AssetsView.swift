@@ -324,6 +324,8 @@ struct AssetFormSheet: View {
     /// The user opened the listings from this sheet: whatever value they
     /// save is one they checked, even if it equals the one before.
     @State private var checkedMarket = false
+    /// Confirm before saving the asset (Fahmi, write-confirm 2026-12-10).
+    @State private var showSaveConfirm = false
 
     private var currency: String { asset?.currency ?? CurrencyManager.shared.preferredCurrency }
     private var symbol: String { CurrencyManager.symbol(for: currency) }
@@ -411,7 +413,7 @@ struct AssetFormSheet: View {
                     Button(loc("common.cancel")) { dismiss() }.foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(loc("invest.save")) { save() }
+                    Button(loc("invest.save")) { HapticManager.shared.tap(); showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
                         .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
                         .disabled(!canSave)
@@ -423,6 +425,12 @@ struct AssetFormSheet: View {
                 Text(loc("asset.delete_msg"))
             }
             .onAppear(perform: load)
+            .confirmSheet(isPresented: $showSaveConfirm,
+                          icon: "checkmark.circle.fill",
+                          tone: .confirm,
+                          title: loc("confirm.save_asset_title"),
+                          message: loc("confirm.save_asset_msg"),
+                          confirmLabel: loc("common.save")) { save() }
         }
     }
 

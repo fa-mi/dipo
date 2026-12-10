@@ -43,6 +43,7 @@ final class WriteConfirmTests: XCTestCase {
             ("CardManagementView.swift", 2),          // save account/card + transfer
             ("WishlistView.swift", 1),                // save a personal savings goal
             ("UnitySavings.swift", 1),                // save a shared savings goal
+            ("DiPo/AssetsView.swift", 1),             // save a physical asset
         ]
         for (file, count) in expected {
             let src = try code(file)
@@ -96,6 +97,13 @@ final class WriteConfirmTests: XCTestCase {
         let shared = try code("UnitySavings.swift")
         XCTAssertTrue(shared.contains("showSaveConfirm = true"))
         XCTAssertTrue(shared.contains(") { save() }"))
+
+        // Physical assets (motor/rumah).
+        let asset = try code("DiPo/AssetsView.swift")
+        XCTAssertFalse(asset.contains("Button(loc(\"invest.save\")) { save() }"),
+                       "asset Save goes through the confirm, not straight to save()")
+        XCTAssertTrue(asset.contains("Button(loc(\"invest.save\")) { HapticManager.shared.tap(); showSaveConfirm = true }"))
+        XCTAssertTrue(asset.contains(") { save() }"))
     }
 
     /// Adding a transaction with no budget/credit warning still confirms, and
@@ -118,7 +126,8 @@ final class WriteConfirmTests: XCTestCase {
                     "confirm.convert_card_title", "confirm.convert_card_msg",
                     "confirm.save_card_title", "confirm.save_card_msg",
                     "confirm.transfer_title", "confirm.transfer_msg",
-                    "confirm.save_goal_title", "confirm.save_goal_msg"]
+                    "confirm.save_goal_title", "confirm.save_goal_msg",
+                    "confirm.save_asset_title", "confirm.save_asset_msg"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys {
