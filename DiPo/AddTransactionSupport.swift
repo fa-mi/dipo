@@ -189,6 +189,9 @@ struct CategoryPickerSheet: View {
                             }
                             .padding(.horizontal, 18)
                             .padding(.top, 8)
+                            // Clamp the column so a long category name can't let
+                            // the list slide sideways (ScrollWidthTests).
+                            .containerRelativeFrame(.horizontal)
                         }
                     }
                 }
