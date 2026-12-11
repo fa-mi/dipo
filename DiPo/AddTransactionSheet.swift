@@ -54,10 +54,15 @@ struct AddTransactionSheet: View {
     // feature: Fahmi asked for it in chat, 2026-12-10.
     @State private var showSaveConfirm = false
     @State private var showConversionPaywall = false
-    /// Receipt scanner moved here from the Home FAB. Royal-only feature; tapping
-    /// shows the paywall first when the user lacks access.
-    @State private var showScanFlow: Bool = false
-    @State private var showScanPaywall: Bool = false
+    /// The searchable category picker (ChatGPT's final design, handoff §1.2).
+    @State private var showCategorySheet = false
+    /// Guards the write so one Save cannot be committed twice, and drives the
+    /// Save button's loading state (handoff §4).
+    @State private var isSaving = false
+    /// Non-nil once the write returned: presents the success modal built from
+    /// the saved record (handoff §1.5, §4). Returning Home or adding another
+    /// clears it.
+    @State private var savedSummary: SavedTxSummary? = nil
     // Subtype is intentionally NOT a field on the create form — assigning
     // refund/transfer to a brand-new tx without a parent is rare and
     // confusing. Instead, the user creates a normal tx, then taps it in
@@ -239,33 +244,13 @@ struct AddTransactionSheet: View {
     // fixes that, and it means the order of the form — what the user meets
     // first, second, third — is readable in ten lines instead of six hundred.
 
-    /// Every shortcut the + offers (PlusShortcuts.swift): Scan, which fills
-    /// this form in one shot and so sits above it, and the places Home's
-    /// More used to open.
-    private var shortcutsSection: some View {
-        PlusShortcutGrid(
-            items: PlusShortcut.shown(hasCards: !vm.cards.isEmpty,
-                                      canReadEMoney: EMoneyScanner.isAvailable),
-            scanLocked: !PremiumManager.shared.canAccess(.scanReceipt),
-            onPick: openShortcut)
-            .padding(.horizontal, 22)
-    }
-
-    private func openShortcut(_ item: PlusShortcut) {
-        guard item.leavesTheForm else {
-            if PremiumManager.shared.canAccess(.scanReceipt) {
-                showScanFlow = true
-            } else {
-                showScanPaywall = true
-            }
-            return
-        }
-        // Close, then open: iOS drops a sheet presented over a closing one.
-        dismiss()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-            NotificationCenter.default.post(name: .requestOpenPlusShortcut, object: item.rawValue)
-        }
-    }
+    // The + sheet no longer carries add-on shortcuts (Scan, e-money, Wallet,
+    // Debts, Recap, Search). ChatGPT's final "Catat Transaksi" design strips
+    // the screen down to the transaction form alone (handoff 2026-12-10 §3).
+    // Those features keep their own entry points — Debts on the Plan tab, Recap
+    // from Statistics, Search on Home, e-money on a wallet card — and Wallet now
+    // sits in Profile. Scan stays reachable by Back Tap, the share extension and
+    // Siri. See PlusShortcuts.swift removal in this change.
 
     private var typeSection: some View {
         HStack(spacing: 0) {
@@ -468,12 +453,40 @@ struct AddTransactionSheet: View {
         .onAppear { nameVocabulary = FuzzyName.vocabulary(of: allTransactions.map(\.name)) }
     }
 
+    /// Category as a tappable row that opens the searchable picker (handoff
+    /// §1.2), showing the current choice with its icon. The smart suggestion
+    /// under the name field still sets `selectedCategory`, and this row follows.
     private var categorySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            FormSectionLabel(text: loc("common.category"))
-                .padding(.horizontal, 22)
-            CategoryTilePicker(categories: availableCategories, selection: $selectedCategory)
+        Button {
+            HapticManager.shared.tap()
+            showCategorySheet = true
+        } label: {
+            HStack(spacing: 12) {
+                // Ink glyph, no disc: the row names the category in words, and
+                // the washed-out tile pass was reverted (SheetsMinimalTests).
+                Image(systemName: selectedCategory.icon)
+                    .font(.system(.subheadline))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 20)
+                Text(loc("common.category"))
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Spacer(minLength: 8)
+                Text(selectedCategory.displayLabel)
+                    .font(.system(.subheadline))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(.caption, weight: .semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
         }
+        .buttonStyle(ScaleButtonStyle())
+        .padding(.horizontal, 22)
+        .accessibilityLabel("\(loc("common.category")): \(selectedCategory.displayLabel)")
     }
 
     /// Always shown, even with a single card: "which account does this land
@@ -565,12 +578,22 @@ struct AddTransactionSheet: View {
                 // label `AppTheme.bg` unconditionally, so a disabled button was
                 // light text on a light grey fill — effectively invisible.
                 let canSubmit = isValid && !(wouldGoNegative && txType == .expense)
-                HStack(spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(.body))
-                    Text(String(format: loc("tx.add_type"), txType.title))
-                        .font(.system(.callout, weight: .bold))
+                Group {
+                    if isSaving {
+                        // Loading state while the write runs (handoff §4). The
+                        // write is quick, so this is brief, but it also blocks a
+                        // second tap from committing the same entry twice.
+                        ProgressView()
+                            .tint(AppTheme.onVividFill)
+                    } else {
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark.circle.fill").font(.system(.body))
+                            Text(String(format: loc("tx.add_type"), txType.title))
+                                .font(.system(.callout, weight: .bold))
+                        }
+                        .foregroundStyle(canSubmit ? AppTheme.onVividFill : AppTheme.textSecondary)
+                    }
                 }
-                .foregroundStyle(canSubmit ? AppTheme.onVividFill : AppTheme.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 17)
                 // Green for either kind: it is the form's one action, and red
                 // is kept for deleting. The type above says which kind it is.
@@ -578,7 +601,7 @@ struct AddTransactionSheet: View {
                             in: RoundedRectangle(cornerRadius: AppRadius.lg))
             }
             .buttonStyle(ScaleButtonStyle())
-            .disabled(!isValid || vm.cards.isEmpty || (wouldGoNegative && txType == .expense))
+            .disabled(!isValid || vm.cards.isEmpty || (wouldGoNegative && txType == .expense) || isSaving)
         }
         .padding(.horizontal, 22)
         .padding(.top, 4)
@@ -595,7 +618,6 @@ struct AddTransactionSheet: View {
                 AppTheme.bg.ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 20) {
-                        shortcutsSection
                         typeSection
                         amountSection
                         nameSection
@@ -646,7 +668,19 @@ struct AddTransactionSheet: View {
                         }
                     }
                 }
+
+                // The success modal sits over the form, not as a sheet: it only
+                // appears after the write returns, and "Tambah Lagi" has to land
+                // the user back on the still-open form.
+                if let summary = savedSummary {
+                    TransactionSuccessModal(
+                        summary: summary,
+                        onBackHome: { dismiss() },
+                        onAddAnother: { resetForAnother() })
+                        .zIndex(10)
+                }
             }
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: savedSummary?.id)
             .navigationTitle(loc("tx.new"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(AppTheme.bg, for: .navigationBar)
@@ -684,23 +718,9 @@ struct AddTransactionSheet: View {
                 .presentationBackground(AppTheme.bg)
                 .preferredColorScheme(appColorScheme())
         }
-        // Receipt scan flow — full screen so the camera has the whole canvas.
-        // We pass the currently-selected card's currency so the parser can
-        // disambiguate ambiguous amounts (e.g., "150" → IDR vs USD).
-        .fullScreenCover(isPresented: $showScanFlow) {
-            ReceiptScanFlow(
-                cardCurrency: selectedCardCurrency,
-                onCompleted: {
-                    // Scan flow saved the tx directly. Dismiss the parent
-                    // AddTransactionSheet so the user lands back on Home with
-                    // the new tx visible.
-                    dismiss()
-                }
-            )
-            .preferredColorScheme(appColorScheme())
-        }
-        .sheet(isPresented: $showScanPaywall) {
-            PaywallView()
+        // The searchable category picker (handoff §1.2).
+        .sheet(isPresented: $showCategorySheet) {
+            CategoryPickerSheet(categories: availableCategories, selection: $selectedCategory)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(AppTheme.bg)
@@ -870,6 +890,10 @@ struct AddTransactionSheet: View {
     }
 
     private func commitTransaction() {
+        // One Save cannot commit twice (handoff §4): the flag is cleared only
+        // once the write returns and the success modal is up.
+        guard !isSaving else { return }
+        isSaving = true
         let finalAmount = txType == .expense ? -abs(effectiveAmount) : abs(effectiveAmount)
         // Stable keys stored in DB — never loc() at creation time.
         // TransactionDetailSheet renders via tx.displayType which translates at display time.
@@ -889,11 +913,6 @@ struct AddTransactionSheet: View {
             // transfer) makes sense in context.
         )
         vm.cards[selectedCardIndex].transactions.append(record)
-        // Confirm the RESULT, not just "saved" — the amount and where it went.
-        ActionFeedbackCenter.shared.transactionSaved(
-            amount: record.amount, currency: record.currency,
-            category: record.category,
-            cardLabel: vm.cards[selectedCardIndex].pickerLabel)
 
         // Auto-reduce linked debt balance.
         // Convert the payment amount into the debt's currency before
@@ -917,6 +936,34 @@ struct AddTransactionSheet: View {
 
         try? context.save()
         HapticManager.shared.success()
-        dismiss()
+
+        // Confirm the RESULT, not just "saved": the real figure, category and
+        // date, read back off the record that was written (handoff §1.5, §4).
+        let saved = SavedTxSummary(
+            typeLabel: txType.title,
+            isExpense: txType == .expense,
+            amount: abs(record.amount),
+            currency: record.currency,
+            category: record.category,
+            date: record.date,
+            cardLabel: vm.cards[selectedCardIndex].pickerLabel)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            savedSummary = saved
+        }
+        isSaving = false
+    }
+
+    /// "Tambah Lagi": drop the success modal and clear the entry fields, keeping
+    /// the transaction type and chosen card so a run of similar entries is quick.
+    private func resetForAnother() {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            savedSummary = nil
+        }
+        amountText = ""
+        name = ""
+        notes = ""
+        showError = false
+        creditOverConfirmed = false
+        selectedCategory = preselectedCategory ?? (txType == .expense ? .shopping : .salary)
     }
 }

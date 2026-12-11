@@ -637,6 +637,14 @@ struct ProfileView: View {
     @ViewBuilder
     private var featuresSection: some View {
         ListSection(loc("profile.section_features")) {
+            // Wallet moved here from the + sheet (ChatGPT's final transaction
+            // design, handoff 2026-12-10 §6). It opens the existing Wallet page;
+            // sits first, right after the identity section above. Free, no gate.
+            ProfileFeatureLink(icon: "wallet.bifold", color: AppTheme.accent,
+                               title: loc("plus.wallet"), subtitle: loc("profile.wallet_sub")) {
+                NotificationCenter.default.post(name: .requestOpenWallet, object: nil)
+            }
+            ListDivider()
             // Gated by Smart Budget's Royal entitlement — the same one the
             // Worker checks before serving the dashboard, so the row can't
             // offer something the server will refuse — but badged as itself,
