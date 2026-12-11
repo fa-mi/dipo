@@ -92,11 +92,104 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertTrue(names.contains("requestOpenWallet"))
     }
 
+    /// The form is laid out as ChatGPT's mockup draws it, not the old stacked
+    /// boxes: the switch, the amount, then one row per field — Nama, Kategori,
+    /// Kartu, Tanggal, Catatan — with card and date behind bottom sheets, and
+    /// Save held at the bottom. Build 210 shipped the behaviour with the old
+    /// layout still on screen; this keeps the two together.
+    func testLayoutFollowsTheMockup() throws {
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertTrue(form.contains("navigationTitle(loc(\"tx.add_title\"))"), "titled Tambah Transaksi")
+        XCTAssertTrue(form.contains("loc(\"tx.amount_label\")"), "Nominal over the figure")
+        XCTAssertTrue(form.contains("TxFieldRow(loc(\"tx.name_label\"))"), "Nama is a row")
+        XCTAssertTrue(form.contains("TxPickerRow(label: loc(\"common.category\")"), "Kategori is a row")
+        XCTAssertTrue(form.contains("TxPickerRow(label: loc(\"debt.card\")"), "Kartu is a row")
+        XCTAssertTrue(form.contains("TxPickerRow(label: loc(\"common.date\")"), "Tanggal is a row")
+        XCTAssertTrue(form.contains("TxFieldRow(loc(\"tx.notes\"))"), "Catatan is a row")
+        XCTAssertTrue(form.contains("showCardSheet = true"), "the card row opens Pilih Kartu")
+        XCTAssertTrue(form.contains("showDateSheet = true"), "the date row opens Pilih Tanggal")
+        XCTAssertTrue(form.contains("TxDateSheet(date: $selectedDate)"))
+        XCTAssertTrue(form.contains(".safeAreaInset(edge: .bottom, spacing: 0) { submitSection }"),
+                      "Simpan is held at the bottom")
+        XCTAssertTrue(form.contains("Text(loc(\"common.save\"))"), "the action reads Simpan")
+
+        // The old boxes are gone from the form.
+        for old in ["IconField(", "DateTimeFields(", "FormSectionLabel(", "currencyButtonLabel"] {
+            XCTAssertFalse(form.contains(old), "\(old) is the old layout")
+        }
+        // The card faces moved behind the Kartu row, into the bottom sheet.
+        let cardSheet = try XCTUnwrap(form.range(of: "private var cardSheet: some View {"))
+        XCTAssertTrue(form[cardSheet.upperBound...].contains("CardSwipePicker("))
+
+        let support = try code("DiPo/AddTransactionSupport.swift")
+        for part in ["struct TxFieldRow", "struct TxPickerRow", "struct TxSheetHeader",
+                     "struct TxPickerSheet", "struct TxDateSheet"] {
+            XCTAssertTrue(support.contains(part), part)
+        }
+        XCTAssertTrue(support.contains("loc(\"tx.pick_category\")"), "Pilih Kategori")
+        XCTAssertTrue(support.contains(".datePickerStyle(.graphical)"), "the date sheet is a calendar")
+    }
+
+    /// Rupiah is grouped while it is typed ("45.000"), on the number pad, and
+    /// the field holds bare digits, so the saved amount is what was shown.
+    func testRupiahGroupsAsItIsTyped() throws {
+        XCTAssertEqual(AmountGrouping.display("45000", currency: "IDR"), "45.000")
+        XCTAssertEqual(AmountGrouping.display("1250000", currency: "IDR"), "1.250.000")
+        XCTAssertEqual(AmountGrouping.display("450", currency: "IDR"), "450")
+        XCTAssertEqual(AmountGrouping.display("12.5", currency: "USD"), "12.5", "decimals stay as typed")
+
+        XCTAssertEqual(AmountGrouping.raw("45.0001", currency: "IDR"), "450001",
+                       "a digit after the grouping is a digit, not a fraction")
+        XCTAssertEqual(AmountGrouping.raw("45.00", currency: "IDR"), "4500", "backspace")
+        XCTAssertEqual(AmountGrouping.raw("Rp 45.000,50", currency: "IDR"), "45000", "pasted")
+        XCTAssertEqual(AmountGrouping.raw("05", currency: "IDR"), "5")
+        XCTAssertEqual(AmountGrouping.raw("", currency: "IDR"), "")
+        XCTAssertEqual(AmountGrouping.raw("12.5", currency: "USD"), "12.5")
+
+        // Typed key by key and deleted key by key, the field and what it
+        // holds stay in step.
+        var held = ""
+        for key in "1250000" {
+            held = AmountGrouping.raw(AmountGrouping.display(held, currency: "IDR") + String(key),
+                                      currency: "IDR")
+        }
+        XCTAssertEqual(AmountGrouping.display(held, currency: "IDR"), "1.250.000")
+        XCTAssertEqual(NumberInput.amount(held), 1_250_000)
+        for _ in 0..<7 {
+            held = AmountGrouping.raw(String(AmountGrouping.display(held, currency: "IDR").dropLast()),
+                                      currency: "IDR")
+        }
+        XCTAssertEqual(held, "")
+
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertTrue(form.contains("TextField(\"0\", text: amountField)"))
+        XCTAssertTrue(form.contains("AmountGrouping.groups(currency) ? .numberPad : .decimalPad"))
+    }
+
+    /// "Kembali ke Beranda" lands on Home, whichever tab the + was pressed on.
+    func testBackHomeGoesHome() throws {
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertTrue(form.contains("onBackHome: { backToHome() }"))
+        XCTAssertTrue(form.contains("vm.activeTab = .home"))
+    }
+
+    /// The rows read the date the way the mockup does.
+    func testDateRowSaysToday() {
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertTrue(TxDateText.row(.now).hasPrefix("Hari ini, "))
+            let lastYear = Calendar.current.date(byAdding: .year, value: -1, to: .now)!
+            XCTAssertFalse(TxDateText.row(lastYear).hasPrefix("Hari ini"))
+        }
+    }
+
     /// Every new string is in both language tables.
     func testNewWordsInBothLanguages() {
         let keys = ["tx.saved_title", "tx.saved_msg", "tx.saved_back_home",
                     "tx.saved_add_another", "tx.category_search", "tx.category_none",
-                    "profile.wallet_sub"]
+                    "profile.wallet_sub",
+                    "tx.add_title", "tx.amount_label", "tx.name_row_placeholder",
+                    "tx.optional_value", "tx.date_today", "tx.pick_category",
+                    "tx.pick_card", "tx.pick_date", "tx.time_label"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys {
@@ -108,6 +201,8 @@ final class TransactionRedesignTests: XCTestCase {
         LanguageManager.shared.withLanguage(.indonesian) {
             XCTAssertEqual(loc("tx.saved_back_home"), "Kembali ke Beranda")
             XCTAssertEqual(loc("tx.saved_add_another"), "Tambah Lagi")
+            XCTAssertEqual(loc("tx.add_title"), "Tambah Transaksi")
+            XCTAssertEqual(loc("tx.amount_label"), "Nominal")
         }
     }
 }
