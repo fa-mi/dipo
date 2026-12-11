@@ -108,7 +108,7 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertTrue(form.contains("TxFieldRow(loc(\"tx.notes\"))"), "Catatan is a row")
         XCTAssertTrue(form.contains("showCardSheet = true"), "the card row opens Pilih Kartu")
         XCTAssertTrue(form.contains("showDateSheet = true"), "the date row opens Pilih Tanggal")
-        XCTAssertTrue(form.contains("TxDateSheet(date: $selectedDate)"))
+        XCTAssertTrue(form.contains("TxDateSheet(date: $selectedDate, tint: brand)"))
         XCTAssertTrue(form.contains(".safeAreaInset(edge: .bottom, spacing: 0) { submitSection }"),
                       "Simpan is held at the bottom")
         XCTAssertTrue(form.contains("Text(loc(\"common.save\"))"), "the action reads Simpan")
@@ -164,6 +164,29 @@ final class TransactionRedesignTests: XCTestCase {
         let form = try code("DiPo/AddTransactionSheet.swift")
         XCTAssertTrue(form.contains("TextField(\"0\", text: amountField)"))
         XCTAssertTrue(form.contains("AmountGrouping.groups(currency) ? .numberPad : .decimalPad"))
+    }
+
+    /// Royal sees the form's filled actions in gold, Free in green (ADR-034,
+    /// Fahmi in chat 2026-12-11: "royal berwarna emas"): Simpan, the success
+    /// modal's "Kembali ke Beranda", and Done on the card and date sheets.
+    func testRoyalActionsAreGold() throws {
+        XCTAssertEqual(BrandTint(isRoyal: true).mark, AppTheme.royalGold)
+        XCTAssertEqual(BrandTint(isRoyal: true).onMark, AppTheme.onRoyalFill)
+        XCTAssertEqual(BrandTint().mark, AppTheme.accent)
+        XCTAssertEqual(BrandTint().onMark, AppTheme.onVividFill)
+
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertTrue(form.contains("canSubmit ? brand.mark : brand.mark.opacity(0.35)"), "Simpan")
+        XCTAssertTrue(form.contains("canSubmit ? brand.onMark"), "Simpan's label")
+        XCTAssertTrue(form.contains("summary: summary,\n                        tint: brand,"), "the modal")
+        XCTAssertTrue(form.contains("TxPickerSheet(title: loc(\"tx.pick_card\"), tint: brand)"), "Pilih Kartu")
+        XCTAssertFalse(form.contains("AppTheme.accentFill"), "no fixed green fill left on the form")
+
+        let support = try code("DiPo/AddTransactionSupport.swift")
+        XCTAssertEqual(support.components(separatedBy: ".background(tint.mark").count - 1, 2,
+                       "Done and Kembali ke Beranda")
+        XCTAssertTrue(support.contains("TxPickerSheet(title: loc(\"tx.pick_date\"), tint: tint)"))
+        XCTAssertFalse(support.contains("AppTheme.accentFill"), "no fixed green fill left in the sheets")
     }
 
     /// "Kembali ke Beranda" lands on Home, whichever tab the + was pressed on.

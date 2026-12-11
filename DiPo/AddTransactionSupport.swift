@@ -9,7 +9,8 @@ import SwiftUI
 // No new colour tokens. The mockup was drawn on DiPo's own: its page is `bg`,
 // its card `cardDark`, its track `cardMid`, its ink `textPrimary` and
 // `textSecondary`, its green `accent`, and its dark green text `accentText`.
-// The action stays green for every plan, as ADR-033 records.
+// The filled action takes the brand colour, `BrandTint`: green for Free and
+// gold for Royal, as the mockup's Royal variant draws it (ADR-034).
 
 // MARK: - Saved transaction summary
 
@@ -191,11 +192,14 @@ struct TxSheetHeader: View {
 /// both keep it.
 struct TxPickerSheet<Content: View>: View {
     let title: String
+    /// Done is filled in the brand colour, like the form's Simpan (ADR-034).
+    let tint: BrandTint
     let content: Content
     @Environment(\.dismiss) private var dismiss
 
-    init(title: String, @ViewBuilder content: () -> Content) {
+    init(title: String, tint: BrandTint = BrandTint(), @ViewBuilder content: () -> Content) {
         self.title = title
+        self.tint = tint
         self.content = content()
     }
 
@@ -215,9 +219,9 @@ struct TxPickerSheet<Content: View>: View {
             } label: {
                 Text(loc("common.done"))
                     .font(.system(.callout, weight: .bold))
-                    .foregroundStyle(AppTheme.onVividFill)
+                    .foregroundStyle(tint.onMark)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: 15))
+                    .background(tint.mark, in: RoundedRectangle(cornerRadius: 15))
             }
             .buttonStyle(ScaleButtonStyle())
         }
@@ -231,9 +235,10 @@ struct TxPickerSheet<Content: View>: View {
 /// under it — the form kept a time before, and still does.
 struct TxDateSheet: View {
     @Binding var date: Date
+    var tint = BrandTint()
 
     var body: some View {
-        TxPickerSheet(title: loc("tx.pick_date")) {
+        TxPickerSheet(title: loc("tx.pick_date"), tint: tint) {
             DatePicker("", selection: $date, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
@@ -255,6 +260,10 @@ struct TxDateSheet: View {
 /// Home; secondary clears the form for another entry.
 struct TransactionSuccessModal: View {
     let summary: SavedTxSummary
+    /// "Kembali ke Beranda" is filled in the brand colour: gold for Royal, as
+    /// the mockup's Royal variant draws it (ADR-034). "Tambah Lagi" stays green
+    /// text in both, as drawn.
+    var tint = BrandTint()
     let onBackHome: () -> Void
     let onAddAnother: () -> Void
 
@@ -304,9 +313,9 @@ struct TransactionSuccessModal: View {
             } label: {
                 Text(loc("tx.saved_back_home"))
                     .font(.system(.callout, weight: .bold))
-                    .foregroundStyle(AppTheme.onVividFill)
+                    .foregroundStyle(tint.onMark)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: 13))
+                    .background(tint.mark, in: RoundedRectangle(cornerRadius: 13))
             }
             .buttonStyle(ScaleButtonStyle())
             .padding(.top, 18)
