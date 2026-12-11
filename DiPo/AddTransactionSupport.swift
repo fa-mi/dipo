@@ -1,12 +1,15 @@
 import SwiftUI
 
-// Support views for the redesigned Add Transaction sheet (ChatGPT's final
-// "Catat Transaksi" design, handoff 2026-12-10, endorsed by Fahmi in chat
-// 2026-12-11): a searchable category picker and the post-save success modal.
+// Support views for the Add Transaction sheet, laid out as ChatGPT's final
+// "Catat Transaksi" mockup draws them (desain/chatgpt/2026-12-09-transaction-
+// sheet-compact.html in fa-mi/dipo-mcp; ADR-033): plain rows with the field's
+// name on the left and its value on the right, bottom sheets for category,
+// card and date, and the success modal over a scrim.
 //
-// No new colour tokens: every surface and accent reuses an existing AppTheme
-// token, the way the form's own Save button does (green for everyone — the
-// transaction form has never switched its primary action to gold for Royal).
+// No new colour tokens. The mockup was drawn on DiPo's own: its page is `bg`,
+// its card `cardDark`, its track `cardMid`, its ink `textPrimary` and
+// `textSecondary`, its green `accent`, and its dark green text `accentText`.
+// The action stays green for every plan, as ADR-033 records.
 
 // MARK: - Saved transaction summary
 
@@ -25,11 +28,231 @@ struct SavedTxSummary: Identifiable {
     let cardLabel: String
 }
 
+// MARK: - The amount as it is typed
+
+/// Rupiah grouped while it is typed — "45.000", not "45000" — as the mockup
+/// shows the figure. Rupiah only: it is written without a fraction, so its
+/// field takes the number pad and every key is a digit. Other currencies keep
+/// their decimals and show what was typed.
+enum AmountGrouping {
+    static func groups(_ currency: String) -> Bool { currency == "IDR" }
+
+    /// What the field shows for what it holds: "45000" → "45.000".
+    static func display(_ raw: String, currency: String) -> String {
+        guard groups(currency), !raw.isEmpty, raw.allSatisfy(isDigit) else { return raw }
+        var out: [Character] = []
+        for (i, ch) in raw.reversed().enumerated() {
+            if i > 0, i % 3 == 0 { out.append(".") }
+            out.append(ch)
+        }
+        return String(out.reversed())
+    }
+
+    /// What the field holds for what is on screen: the grouping dots dropped,
+    /// so a digit typed after "45.000" makes 450001, not 45.0001.
+    static func raw(_ shown: String, currency: String) -> String {
+        guard groups(currency) else { return shown }
+        let undotted = shown.filter { $0 != "." }
+        let digits: String
+        if undotted.allSatisfy(isDigit) {
+            digits = undotted
+        } else {
+            // Pasted with a currency mark or a fraction ("Rp 45.000,50"): read
+            // it as every amount field does (NumberInput), whole rupiah only.
+            let value = NumberInput.amount(shown)
+            digits = value < 1 ? ""
+                : value < 1e15 ? String(Int(value))
+                : String(undotted.filter(isDigit))
+        }
+        let trimmed = digits.drop { $0 == "0" }
+        return trimmed.isEmpty ? (digits.isEmpty ? "" : "0") : String(trimmed)
+    }
+
+    private static func isDigit(_ c: Character) -> Bool { c.isASCII && c.isNumber }
+}
+
+// MARK: - Dates as the form says them
+
+enum TxDateText {
+    /// The date row: "Hari ini, 11 Des 2026", or "9 Des 2026" for another day.
+    static func row(_ date: Date) -> String {
+        let text = formatter("d MMM yyyy").string(from: date)
+        return Calendar.current.isDateInToday(date)
+            ? String(format: loc("tx.date_today"), text) : text
+    }
+
+    /// The receipt in the success modal: "11 Desember 2026".
+    static func long(_ date: Date) -> String {
+        formatter("d MMMM yyyy").string(from: date)
+    }
+
+    private static func formatter(_ format: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: LanguageManager.shared.current == .indonesian ? "id_ID" : "en_US")
+        f.dateFormat = format
+        return f
+    }
+}
+
+// MARK: - Form rows
+
+/// One line of the form: the field's name in ink on the left, its value on the
+/// right, at least 56pt tall. The hairline under it is the caller's, so the
+/// last row and the rows above it are drawn the same way.
+struct TxFieldRow<Value: View>: View {
+    let label: String
+    let value: Value
+
+    init(_ label: String, @ViewBuilder value: () -> Value) {
+        self.label = label
+        self.value = value()
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(label)
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(AppTheme.textPrimary)
+                .lineLimit(1)
+                .layoutPriority(1)
+            Spacer(minLength: 8)
+            value
+        }
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+}
+
+/// A row that opens a picker: the current choice and a chevron. A locked row
+/// shows a padlock instead and does nothing, so it reads as on purpose.
+struct TxPickerRow: View {
+    let label: String
+    let value: String
+    var locked = false
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            HapticManager.shared.tap()
+            action()
+        } label: {
+            TxFieldRow(label) {
+                HStack(spacing: 8) {
+                    Text(value)
+                        .font(.system(.subheadline))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
+                    Image(systemName: locked ? "lock.fill" : "chevron.right")
+                        .font(.system(.caption, weight: .semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(locked)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(value)")
+        .accessibilityAddTraits(locked ? [] : .isButton)
+    }
+}
+
+// MARK: - Bottom sheets
+
+/// A bottom sheet's head: its title on the left, a close cross on the right.
+struct TxSheetHeader: View {
+    let title: String
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.system(.headline, weight: .bold))
+                .foregroundStyle(AppTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Button {
+                HapticManager.shared.tap()
+                onClose()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(.body, weight: .semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("common.close"))
+        }
+    }
+}
+
+/// The card and date pickers: a header, the picker, and Done. The choice is
+/// live — the form follows as the user swipes or taps — so the cross and Done
+/// both keep it.
+struct TxPickerSheet<Content: View>: View {
+    let title: String
+    let content: Content
+    @Environment(\.dismiss) private var dismiss
+
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            TxSheetHeader(title: title) { dismiss() }
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 12) {
+                    content
+                }
+                .containerRelativeFrame(.horizontal)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            Button {
+                HapticManager.shared.tap()
+                dismiss()
+            } label: {
+                Text(loc("common.done"))
+                    .font(.system(.callout, weight: .bold))
+                    .foregroundStyle(AppTheme.onVividFill)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: 15))
+            }
+            .buttonStyle(ScaleButtonStyle())
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 18)
+        .padding(.bottom, 12)
+    }
+}
+
+/// "Pilih Tanggal": the month as a calendar, today by default, and the time
+/// under it — the form kept a time before, and still does.
+struct TxDateSheet: View {
+    @Binding var date: Date
+
+    var body: some View {
+        TxPickerSheet(title: loc("tx.pick_date")) {
+            DatePicker("", selection: $date, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .tint(AppTheme.accent)
+            ListDivider(flush: true)
+            TxFieldRow(loc("tx.time_label")) {
+                DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+                    .tint(AppTheme.accent)
+            }
+        }
+    }
+}
+
 // MARK: - Success modal
 
 /// "Transaksi Berhasil Disimpan" — shown only after the SwiftData save returns,
-/// over a scrim, with the real figure, category and date. Primary returns to
-/// where the sheet was opened from; secondary clears the form for another entry.
+/// over a scrim, with the real figure, category and date. Primary goes back to
+/// Home; secondary clears the form for another entry.
 struct TransactionSuccessModal: View {
     let summary: SavedTxSummary
     let onBackHome: () -> Void
@@ -40,8 +263,8 @@ struct TransactionSuccessModal: View {
             Color.black.opacity(0.45)
                 .ignoresSafeArea()
             card
-                .frame(maxWidth: 420)
-                .padding(.horizontal, 28)
+                .frame(maxWidth: 440)
+                .padding(.horizontal, 12)
                 .transition(.scale(scale: 0.92).combined(with: .opacity))
         }
     }
@@ -51,18 +274,18 @@ struct TransactionSuccessModal: View {
             ZStack {
                 Circle()
                     .fill(AppTheme.accent.opacity(0.15))
-                    .frame(width: 72, height: 72)
+                    .frame(width: 68, height: 68)
                 Image(systemName: "checkmark")
-                    .font(.system(size: 32, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(AppTheme.accentText)
             }
-            .padding(.top, 26)
+            .accessibilityHidden(true)
 
             Text(loc("tx.saved_title"))
-                .font(.system(.title2, weight: .bold))
+                .font(.system(.title3, weight: .bold))
                 .foregroundStyle(AppTheme.textPrimary)
                 .multilineTextAlignment(.center)
-                .padding(.top, 16)
+                .padding(.top, 14)
 
             Text(String(format: loc("tx.saved_msg"), summary.typeLabel,
                         CurrencyManager.shared.formatted(summary.amount, currency: summary.currency)))
@@ -70,11 +293,9 @@ struct TransactionSuccessModal: View {
                 .foregroundStyle(AppTheme.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 22)
                 .padding(.top, 8)
 
             receipt
-                .padding(.horizontal, 18)
                 .padding(.top, 18)
 
             Button {
@@ -84,12 +305,10 @@ struct TransactionSuccessModal: View {
                 Text(loc("tx.saved_back_home"))
                     .font(.system(.callout, weight: .bold))
                     .foregroundStyle(AppTheme.onVividFill)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: 13))
             }
             .buttonStyle(ScaleButtonStyle())
-            .padding(.horizontal, 18)
             .padding(.top, 18)
 
             Button {
@@ -98,57 +317,52 @@ struct TransactionSuccessModal: View {
             } label: {
                 Text(loc("tx.saved_add_another"))
                     .font(.system(.callout, weight: .semibold))
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+                    .foregroundStyle(AppTheme.accentText)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(ScaleButtonStyle())
-            .padding(.horizontal, 18)
-            .padding(.top, 2)
-            .padding(.bottom, 18)
+            .padding(.top, 6)
         }
-        .background(AppTheme.bg, in: RoundedRectangle(cornerRadius: 28))
+        .padding(.horizontal, 18)
+        .padding(.top, 24)
+        .padding(.bottom, 14)
+        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: 24))
     }
 
+    /// The category and date of what was saved. A filled box rather than the
+    /// mockup's outline: the sheets carry no borders (SheetsMinimalTests).
     private var receipt: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             ZStack {
                 Circle()
                     .fill(Color(hex: summary.category.iconBg).opacity(0.16))
-                    .frame(width: 40, height: 40)
+                    .frame(width: 38, height: 38)
                 Image(systemName: summary.category.icon)
                     .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Color(hex: summary.category.iconBg))
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(summary.category.displayLabel)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.system(.subheadline, weight: .bold))
                     .foregroundStyle(AppTheme.textPrimary)
-                Text(Self.dateText(summary.date))
+                Text(TxDateText.long(summary.date))
                     .font(.system(.caption))
                     .foregroundStyle(AppTheme.textSecondary)
             }
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-    }
-
-    private static func dateText(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: LanguageManager.shared.current == .indonesian ? "id_ID" : "en_US")
-        f.dateFormat = "d MMMM yyyy"
-        return f.string(from: date)
+        .background(AppTheme.bg, in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
     }
 }
 
 // MARK: - Category picker (searchable)
 
-/// A bottom sheet with a search field and the category list (handoff §1.2):
-/// the user can type to narrow, then tap to pick. Replaces the inline tile
-/// strip on the form — tiles cannot be searched, which the acceptance criteria
-/// require. The smart category suggestion still lives on the form, so a picked
-/// or suggested category shows in the form's category row either way.
+/// "Pilih Kategori": a search field over the category list (handoff §1.2).
+/// Typing narrows the list, a tap picks and closes. The smart suggestion under
+/// the name still sets the category too, and the form's row follows either way.
 struct CategoryPickerSheet: View {
     let categories: [TxCategory]
     @Binding var selection: TxCategory
@@ -162,50 +376,43 @@ struct CategoryPickerSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                AppTheme.bg.ignoresSafeArea()
-                VStack(spacing: 0) {
-                    searchField
-                    if filtered.isEmpty {
-                        Spacer(minLength: 0)
-                        Text(loc("tx.category_none"))
-                            .font(.system(.subheadline))
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Spacer(minLength: 0)
-                    } else {
-                        ScrollView(showsIndicators: false) {
-                            LazyVStack(spacing: 0) {
-                                ForEach(filtered, id: \.self) { cat in
-                                    Button {
-                                        HapticManager.shared.tap()
-                                        selection = cat
-                                        dismiss()
-                                    } label: {
-                                        row(cat)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
+        VStack(spacing: 0) {
+            TxSheetHeader(title: loc("tx.pick_category")) { dismiss() }
+                .padding(.horizontal, 16)
+                .padding(.top, 18)
+            searchField
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+            if filtered.isEmpty {
+                Text(loc("tx.category_none"))
+                    .font(.system(.subheadline))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .padding(.top, 40)
+                Spacer(minLength: 0)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(spacing: 0) {
+                        ForEach(filtered, id: \.self) { cat in
+                            Button {
+                                HapticManager.shared.tap()
+                                selection = cat
+                                dismiss()
+                            } label: {
+                                row(cat)
                             }
-                            .padding(.horizontal, 18)
-                            .padding(.top, 8)
-                            // Clamp the column so a long category name can't let
-                            // the list slide sideways (ScrollWidthTests).
-                            .containerRelativeFrame(.horizontal)
+                            .buttonStyle(.plain)
                         }
                     }
-                }
-            }
-            .navigationTitle(loc("common.category"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(AppTheme.bg, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(loc("common.cancel")) { HapticManager.shared.tap(); dismiss() }
-                        .foregroundStyle(AppTheme.textSecondary)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                    .padding(.bottom, 16)
+                    // Clamp the column so a long category name can't let
+                    // the list slide sideways (ScrollWidthTests).
+                    .containerRelativeFrame(.horizontal)
                 }
             }
         }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var searchField: some View {
@@ -224,45 +431,54 @@ struct CategoryPickerSheet: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(.subheadline))
                         .foregroundStyle(AppTheme.textSecondary)
+                        .frame(width: 32, height: 44)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(loc("common.cancel"))
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
-        .padding(.horizontal, 18)
-        .padding(.top, 10)
+        .padding(.horizontal, 13)
+        .frame(minHeight: 46)
+        .background(AppTheme.bg, in: RoundedRectangle(cornerRadius: AppRadius.sm))
     }
 
+    /// A category: its icon in its own colour (category circles keep their
+    /// colours), its name, and for the chosen one a green wash and a tick.
     private func row(_ cat: TxCategory) -> some View {
         let on = selection == cat
         let hue = Color(hex: cat.iconBg)
         return HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(on ? hue : hue.opacity(0.16))
-                    .frame(width: 38, height: 38)
+                    .fill(hue.opacity(0.16))
+                    .frame(width: 36, height: 36)
                 Image(systemName: cat.icon)
                     .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(on ? .white : hue)
+                    .foregroundStyle(hue)
             }
             Text(cat.displayLabel)
-                .font(.system(.body, weight: on ? .semibold : .regular))
+                .font(.system(.subheadline, weight: on ? .semibold : .regular))
                 .foregroundStyle(AppTheme.textPrimary)
             Spacer(minLength: 0)
             if on {
                 Image(systemName: "checkmark")
                     .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(AppTheme.accentText)
             }
         }
-        .padding(.vertical, 13)
-        .padding(.horizontal, 6)
-        .contentShape(Rectangle())
-        .overlay(alignment: .bottom) {
-            Divider().background(AppTheme.cardMid).padding(.leading, 56)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
+        .background {
+            if on {
+                RoundedRectangle(cornerRadius: AppRadius.sm)
+                    .fill(AppTheme.accent.opacity(0.12))
+            }
         }
+        .overlay(alignment: .bottom) {
+            if !on { ListDivider(flush: true) }
+        }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? .isSelected : [])
     }

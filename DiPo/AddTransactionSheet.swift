@@ -56,6 +56,14 @@ struct AddTransactionSheet: View {
     @State private var showConversionPaywall = false
     /// The searchable category picker (ChatGPT's final design, handoff §1.2).
     @State private var showCategorySheet = false
+    /// The card and date pickers behind the Kartu and Tanggal rows.
+    @State private var showCardSheet = false
+    @State private var showDateSheet = false
+    /// Which text field has the keyboard; tapping a row anywhere focuses it.
+    @FocusState private var focus: TxFocus?
+    enum TxFocus: Hashable { case amount, name, notes }
+    /// The mockup's 42pt figure, scaled with Dynamic Type.
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 42
     /// Guards the write so one Save cannot be committed twice, and drives the
     /// Save button's loading state (handoff §4).
     @State private var isSaving = false
@@ -197,36 +205,10 @@ struct AddTransactionSheet: View {
                 case .income:  return loc("tx.income")
                 }
             }
-
-        /// Used only as a solid fill (the type capsule, the Record button), so
-        /// it takes the fill tokens. Reading `AppTheme.red` here is what
-        /// dragged the light-mode button from salmon to a hard red when `red`
-        /// was darkened for TEXT legibility — a change the fill never needed.
-        var color: Color { self == .expense ? AppTheme.redFill : AppTheme.accentFill }
-        var icon: String { self == .expense ? "arrow.up.circle.fill" : "arrow.down.circle.fill" }
     }
 
     var amount: Double { NumberInput.amount(amountText) }
     var isValid: Bool  { !name.trimmingCharacters(in: .whitespaces).isEmpty && amount > 0 }
-
-    @ViewBuilder
-    var currencyButtonLabel: some View {
-        HStack(spacing: 6) {
-            Text(CurrencyManager.symbol(for: currency))
-                .font(.system(.subheadline, weight: .bold))
-                .foregroundStyle(AppTheme.accent)
-            Text(currency)
-                .font(.system(.footnote, weight: .medium))
-                .foregroundStyle(AppTheme.textSecondary)
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(.caption2)).imageScale(.small)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        // `cardMid`, not `cardDark`: this pill now sits INSIDE the amount card,
-        // and cardDark on cardDark is white on white in light mode.
-        .padding(.horizontal, 13).padding(.vertical, 12)
-        .background(AppTheme.cardMid, in: RoundedRectangle(cornerRadius: AppRadius.md))
-    }
 
     var convertedPreview: String {
         guard amount > 0, currency != CurrencyManager.shared.preferredCurrency else { return "" }
@@ -252,10 +234,14 @@ struct AddTransactionSheet: View {
     // sits in Profile. Scan stays reachable by Back Tap, the share extension and
     // Siri. See PlusShortcuts.swift removal in this change.
 
+    /// Expense or income as ChatGPT's mockup draws the switch: a quiet track,
+    /// the chosen side lifted onto the card surface in ink, an arrow before
+    /// each word. Neither side is coloured — the word says which kind it is.
     private var typeSection: some View {
         HStack(spacing: 0) {
             ForEach(AddTxType.allCases, id: \.self) { type in
                 let blocked = (type == .income && selectedIsCredit)
+                let on = txType == type
                 Button {
                     HapticManager.shared.select()
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { txType = type }
@@ -263,100 +249,135 @@ struct AddTransactionSheet: View {
                         selectedCategory = type == .expense ? .shopping : .salary
                     }
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: type.icon).font(.system(.subheadline))
-                        Text(type.title).font(.system(.subheadline, weight: .semibold))
+                    HStack(spacing: 6) {
+                        Image(systemName: type == .expense ? "arrow.down" : "arrow.up")
+                            .font(.system(.footnote, weight: .bold))
+                        Text(type.title)
+                            .font(.system(.subheadline, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(txType == type ? AppTheme.onVividFill
+                    .foregroundStyle(on ? AppTheme.textPrimary
                                      : AppTheme.textSecondary.opacity(blocked ? 0.35 : 1))
-                    .frame(maxWidth: .infinity).padding(.vertical, 13)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background {
-                        if txType == type {
-                            Capsule().fill(type.color)
+                        if on {
+                            RoundedRectangle(cornerRadius: 11)
+                                .fill(AppTheme.cardDark)
+                                .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
                         }
                     }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .disabled(blocked)
-                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: txType)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .padding(4)
-        .background(AppTheme.cardDark, in: Capsule())
-        .padding(.horizontal, 22)
+        .background(AppTheme.cardMid, in: RoundedRectangle(cornerRadius: 14))
+        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: txType)
     }
 
-    /// The amount is the reason this screen exists, so it gets the largest type
-    /// on it and shares a single surface with the currency it is denominated in
-    /// — the two were previously separate boxes, which read as two questions.
-    @ViewBuilder
+    /// The amount is the reason this screen exists: centred, the largest type
+    /// on it, under a small "Nominal" — the mockup's "Rp 45.000", rupiah
+    /// grouped as it is typed. The currency still opens the list for Royal and
+    /// the paywall for Free, as the old pill did.
     private var amountSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                if PremiumManager.shared.canAccess(.smartConversion) {
-                    Menu {
-                        ForEach(CurrencyManager.supportedCurrencies, id: \.code) { c in
-                            Button {
-                                HapticManager.shared.tap()
-                                currency = c.code
-                            } label: {
-                                Label("\(c.flag) \(c.code) — \(c.name)",
-                                      systemImage: currency == c.code ? "checkmark" : "")
-                            }
-                        }
-                    } label: {
-                        currencyButtonLabel
-                    }
-                } else {
-                    Button { HapticManager.shared.tap(); showConversionPaywall = true } label: {
-                        currencyButtonLabel
-                            .overlay(alignment: .topTrailing) {
-                                Image(systemName: "lock.fill")
-                                    .font(.system(.caption2, weight: .bold)).imageScale(.small)
-                                    .foregroundStyle(AppTheme.onVividFill)
-                                    .padding(3)
-                                    .background(PremiumPlan.royal.color, in: Circle())
-                                    .offset(x: 4, y: -4)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                }
+        VStack(spacing: 6) {
+            Text(loc("tx.amount_label"))
+                .font(.system(.footnote))
+                .foregroundStyle(AppTheme.textSecondary)
 
-                TextField("0", text: $amountText)
-                    .font(.system(.largeTitle, weight: .bold))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                currencyPrefix
+                TextField("0", text: amountField)
+                    .font(.system(size: amountFontSize, weight: .bold))
                     .foregroundStyle(AppTheme.textPrimary)
-                    .keyboardType(.decimalPad)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .keyboardType(AmountGrouping.groups(currency) ? .numberPad : .decimalPad)
+                    .multilineTextAlignment(.center)
+                    .focused($focus, equals: .amount)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel(loc("tx.amount_label"))
             }
-            .padding(14)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+            .frame(maxWidth: .infinity)
 
-            // One quiet line under the field, not three. Whichever of these is
-            // true is the one worth reading: a cross-currency result beats a
-            // formatting echo, and both beat the bare rate.
-            Group {
-                if !convertedPreview.isEmpty {
-                    Text(convertedPreview)
-                        .font(.system(.caption))
-                        .foregroundStyle(AppTheme.textSecondary)
-                } else if let p = AmountInputHelper.preview(amountText, currency: currency) {
-                    // Echo "5000000" back as "Rp 5.000.000" so a digit-count
-                    // typo is caught before it is saved, not after.
-                    Text(p)
-                        .font(.system(.caption, weight: .medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                } else {
-                    Text(CurrencyManager.shared.rateLabel)
-                        .font(.system(.caption2))
-                        .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if amount > 0 && isForeignCurrency {
-                conversionPanel
+            // One quiet line under the figure, only when it says something: a
+            // cross-currency result, or — for a currency the field can't group
+            // as it is typed — the figure echoed back formatted, so a
+            // digit-count slip is caught before it is saved.
+            if !convertedPreview.isEmpty {
+                Text(convertedPreview)
+                    .font(.system(.caption))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+            } else if !AmountGrouping.groups(currency),
+                      let p = AmountInputHelper.preview(amountText, currency: currency) {
+                Text(p)
+                    .font(.system(.caption, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.top, 4)
+        .padding(.bottom, 22)
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture { focus = .amount }
+        .overlay(alignment: .bottom) { ListDivider(flush: true) }
+    }
+
+    /// The field shows rupiah grouped and holds it bare, so everything that
+    /// reads `amountText` — validation, the save — sees plain digits.
+    private var amountField: Binding<String> {
+        Binding(get: { AmountGrouping.display(amountText, currency: currency) },
+                set: { amountText = AmountGrouping.raw($0, currency: currency) })
+    }
+
+    /// Shrinks the figure as it grows, so a long one stays on the screen.
+    private var amountFontSize: CGFloat {
+        let length = AmountGrouping.display(amountText, currency: currency).count
+        return length > 13 ? amountSize * 0.62 : length > 9 ? amountSize * 0.8 : amountSize
+    }
+
+    @ViewBuilder
+    private var currencyPrefix: some View {
+        if PremiumManager.shared.canAccess(.smartConversion) {
+            Menu {
+                ForEach(CurrencyManager.supportedCurrencies, id: \.code) { c in
+                    Button {
+                        HapticManager.shared.tap()
+                        currency = c.code
+                    } label: {
+                        Label("\(c.flag) \(c.code) — \(c.name)",
+                              systemImage: currency == c.code ? "checkmark" : "")
+                    }
+                }
+            } label: {
+                currencyPrefixLabel(locked: false)
+            }
+        } else {
+            Button { HapticManager.shared.tap(); showConversionPaywall = true } label: {
+                currencyPrefixLabel(locked: true)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// "Rp" as large as the figure after it, as the mockup draws "Rp 45.000".
+    private func currencyPrefixLabel(locked: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(CurrencyManager.symbol(for: currency))
+                .font(.system(size: amountFontSize, weight: .bold))
+                .foregroundStyle(AppTheme.textPrimary)
+            // Royal changes the currency here; Free sees the padlock of the
+            // feature it would unlock.
+            Image(systemName: locked ? "lock.fill" : "chevron.down")
+                .font(.system(.caption2, weight: .bold))
+                .foregroundStyle(locked ? PremiumPlan.royal.color : AppTheme.textSecondary)
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityLabel(currency)
     }
 
     private var conversionPanel: some View {
@@ -413,135 +434,151 @@ struct AddTransactionSheet: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: saveInPreferred)
     }
 
-    @ViewBuilder
-    private var nameSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            IconField(label: loc("tx.name_label"),
-                      icon: "textformat",
-                      placeholder: selectedCategory == .debtPayment
-                          ? loc("tx.debt_placeholder")
-                          : loc("tx.name_placeholder"),
-                      text: $name)
-                .onChange(of: name) { _, newName in
-                    // The user's own history first, the shipped keyword map
-                    // second — what this person actually does beats a guess.
-                    if txType == .expense,
-                       let suggested = CategorySuggestionHint.autoPick(
-                            for: newName, transactions: allTransactions,
-                            categories: availableCategories) {
-                        // Without animation: this follows the typing keystroke
-                        // by keystroke, and a spring on every guess set tiles,
-                        // labels and the hint line moving under the words the
-                        // user was still writing.
-                        selectedCategory = suggested
-                    }
-                }
-
-            // A slip of a name the user or DiPo knows ("indimaret"). Taking
-            // it runs the name's onChange, so the category follows the fix.
-            if let fix = FuzzyName.corrected(name, history: nameVocabulary) {
-                NameFixHint(suggestion: fix) { name = fix }
+    /// The fields as the mockup lists them — Nama, Kategori, Kartu, Tanggal,
+    /// Catatan — one row each, the name on the left and the value on the
+    /// right, a hairline under every row.
+    private var fieldsSection: some View {
+        VStack(spacing: 0) {
+            nameRow
+            ListDivider(flush: true)
+            nameHints
+            TxPickerRow(label: loc("common.category"), value: selectedCategory.displayLabel) {
+                showCategorySheet = true
             }
-
-            if txType == .expense {
-                CategorySuggestionHint(name: name, transactions: allTransactions,
-                                       categories: availableCategories,
-                                       selection: $selectedCategory)
+            ListDivider(flush: true)
+            cardRow
+            TxPickerRow(label: loc("common.date"), value: TxDateText.row(selectedDate)) {
+                showDateSheet = true
             }
+            ListDivider(flush: true)
+            notesRow
+            ListDivider(flush: true)
         }
-        .padding(.horizontal, 22)
+        .padding(.top, 14)
         .onAppear { nameVocabulary = FuzzyName.vocabulary(of: allTransactions.map(\.name)) }
     }
 
-    /// Category as a tappable row that opens the searchable picker (handoff
-    /// §1.2), showing the current choice with its icon. The smart suggestion
-    /// under the name field still sets `selectedCategory`, and this row follows.
-    private var categorySection: some View {
-        Button {
-            HapticManager.shared.tap()
-            showCategorySheet = true
-        } label: {
-            HStack(spacing: 12) {
-                // Ink glyph, no disc: the row names the category in words, and
-                // the washed-out tile pass was reverted (SheetsMinimalTests).
-                Image(systemName: selectedCategory.icon)
-                    .font(.system(.subheadline))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(width: 20)
-                Text(loc("common.category"))
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Spacer(minLength: 8)
-                Text(selectedCategory.displayLabel)
-                    .font(.system(.subheadline))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(1)
-                Image(systemName: "chevron.right")
-                    .font(.system(.caption, weight: .semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-            .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
+    private var nameRow: some View {
+        TxFieldRow(loc("tx.name_label")) {
+            TextField(selectedCategory == .debtPayment ? loc("tx.debt_placeholder")
+                                                       : loc("tx.name_row_placeholder"),
+                      text: $name)
+                .font(.system(.subheadline))
+                .foregroundStyle(AppTheme.textSecondary)
+                .multilineTextAlignment(.trailing)
+                // Takes the row past the label, not half of it beside a spacer.
+                .layoutPriority(1)
+                .focused($focus, equals: .name)
+                .submitLabel(.done)
+                .accessibilityLabel(loc("tx.name_label"))
         }
-        .buttonStyle(ScaleButtonStyle())
-        .padding(.horizontal, 22)
-        .accessibilityLabel("\(loc("common.category")): \(selectedCategory.displayLabel)")
+        .onTapGesture { focus = .name }
+        .onChange(of: name) { _, newName in
+            // The user's own history first, the shipped keyword map
+            // second — what this person actually does beats a guess.
+            if txType == .expense,
+               let suggested = CategorySuggestionHint.autoPick(
+                    for: newName, transactions: allTransactions,
+                    categories: availableCategories) {
+                // Without animation: this follows the typing keystroke by
+                // keystroke, and a spring on every guess set the row and the
+                // hint moving under the words the user was still writing.
+                selectedCategory = suggested
+            }
+        }
     }
 
-    /// Always shown, even with a single card: "which account does this land
-    /// on" is worth answering before saving, not only when there is a choice.
+    /// Under the name, only when there is something to offer: a slip of a
+    /// name the user or DiPo knows ("indimaret"), and the category the name
+    /// suggests when the user has picked another. Taking the fix runs the
+    /// name's onChange, so the category follows it.
     @ViewBuilder
-    private var cardSection: some View {
-        if !vm.cards.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                FormSectionLabel(text: loc("debt.card"))
-                    .padding(.horizontal, 22)
-                // For a credit card the face states the room left on the limit,
-                // not what is owed — at the moment of spending, that is the
-                // number that matters.
-                CardSwipePicker(cards: vm.cards, selectedIndex: $selectedCardIndex,
-                                locked: lockToPreselectedCard) { card in
-                    card.isCreditCard
-                        ? (loc("cc.available"),
-                           CurrencyManager.shared.formatted(card.availableCredit(allInstallments),
-                                                            currency: card.resolvedCurrency))
-                        : (loc("home.balance_total"), card.formattedBalance)
+    private var nameHints: some View {
+        let fix = FuzzyName.corrected(name, history: nameVocabulary)
+        let suggests = txType == .expense
+            && CategorySuggestionHint.autoPick(for: name, transactions: allTransactions,
+                                               categories: availableCategories)
+                .map { $0 != selectedCategory } == true
+        if fix != nil || suggests {
+            VStack(spacing: 8) {
+                if let fix {
+                    NameFixHint(suggestion: fix) { name = fix }
                 }
-                // Say WHY the card can't be changed here, so a locked picker reads
-                // as intentional rather than broken.
-                if lockToPreselectedCard {
-                    Label(loc("tx.card_locked_cc"), systemImage: "lock.fill")
-                        .font(.system(.caption2))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.horizontal, 22)
+                if suggests {
+                    CategorySuggestionHint(name: name, transactions: allTransactions,
+                                           categories: availableCategories,
+                                           selection: $selectedCategory)
                 }
+            }
+            .padding(.vertical, 10)
+        }
+    }
+
+    /// Always shown when there is a card, even just one: "which account does
+    /// this land on" is worth answering before saving. A card fixed by the
+    /// caller (a purchase on that credit card) shows a padlock and says why.
+    @ViewBuilder
+    private var cardRow: some View {
+        if let card = selectedCardOrNil {
+            TxPickerRow(label: loc("debt.card"), value: cardRowLabel(card),
+                        locked: lockToPreselectedCard) {
+                showCardSheet = true
+            }
+            ListDivider(flush: true)
+            if lockToPreselectedCard {
+                Label(loc("tx.card_locked_cc"), systemImage: "lock.fill")
+                    .font(.system(.caption2))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
             }
         }
     }
 
-    private var dateSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            FormSectionLabel(text: loc("tx.date_time"))
-            DateTimeFields(date: $selectedDate)
-        }
-        .padding(.horizontal, 22)
+    /// "BCA ·· 1234", "GoPay": the bank or wallet, and the last digits so two
+    /// cards from one bank stay apart.
+    private func cardRowLabel(_ card: BankCard) -> String {
+        let name = card.distinctName(among: vm.cards)
+        let digits = card.isDigitalWallet ? "" : CardLabel.subtitle(card)
+        return digits.hasPrefix("··") ? "\(name) \(digits)" : name
     }
 
-    private var notesSection: some View {
-        IconField(label: loc("tx.notes"),
-                  icon: "text.alignleft",
-                  placeholder: loc("tx.notes_placeholder"),
-                  text: $notes,
-                  optionalHint: loc("common.optional"))
-            .padding(.horizontal, 22)
+    private var notesRow: some View {
+        TxFieldRow(loc("tx.notes")) {
+            TextField(loc("tx.optional_value"), text: $notes)
+                .font(.system(.subheadline))
+                .foregroundStyle(AppTheme.textSecondary)
+                .multilineTextAlignment(.trailing)
+                // Takes the row past the label, not half of it beside a spacer.
+                .layoutPriority(1)
+                .focused($focus, equals: .notes)
+                .submitLabel(.done)
+                .accessibilityLabel(loc("tx.notes"))
+        }
+        .onTapGesture { focus = .notes }
+    }
+
+    /// "Pilih Kartu": the same swipe between card faces the form used before,
+    /// now in a bottom sheet behind the Kartu row.
+    private var cardSheet: some View {
+        TxPickerSheet(title: loc("tx.pick_card")) {
+            // For a credit card the face states the room left on the limit,
+            // not what is owed — at the moment of spending, that is the
+            // number that matters.
+            CardSwipePicker(cards: vm.cards, selectedIndex: $selectedCardIndex) { card in
+                card.isCreditCard
+                    ? (loc("cc.available"),
+                       CurrencyManager.shared.formatted(card.availableCredit(allInstallments),
+                                                        currency: card.resolvedCurrency))
+                    : (loc("home.balance_total"), card.formattedBalance)
+            }
+        }
     }
 
     @ViewBuilder
     private var warningSection: some View {
         let negative = wouldGoNegative && !vm.cards.isEmpty && txType == .expense
-        // Guarded as a whole. An empty VStack still counts as a child, so the
-        // parent's 20pt spacing landed on both sides of nothing.
+        // Guarded as a whole, so nothing adds space when there is nothing to say.
         if selectedIsCredit || vm.cards.isEmpty || negative || showError {
         VStack(spacing: 10) {
             // A disabled control with no explanation reads as a bug. Name the
@@ -553,7 +590,7 @@ struct AddTransactionSheet: View {
             if vm.cards.isEmpty {
                 InlineBanner(tone: .warning, message: loc("common.add_card_tx"))
             }
-            if wouldGoNegative && !vm.cards.isEmpty && txType == .expense {
+            if negative {
                 let msg = loc("tx.insufficient") + "\n"
                     + String(format: loc("tx.available_balance"),
                              CurrencyManager.shared.formatted(Swift.abs(selectedCardBalance),
@@ -564,47 +601,43 @@ struct AddTransactionSheet: View {
                 InlineBanner(tone: .error, message: loc("tx.valid_error"))
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.top, 16)
         }
     }
 
+    /// One action, "Simpan", held at the bottom of the screen above the
+    /// keyboard as the mockup draws it. No Cancel beside it: the bar at the
+    /// top has one, and a second exit a thumb's width from Save is a mis-tap
+    /// waiting to throw away a filled-in form.
     private var submitSection: some View {
-        // No Cancel under Save: the toolbar already has one, and a second exit
-        // a thumb's width below the primary action is a mis-tap waiting to
-        // throw away a filled-in form.
-        VStack(spacing: 6) {
-            Button { saveTransaction() } label: {
-                // Computed once for both fill and label: the old code styled the
-                // label `AppTheme.bg` unconditionally, so a disabled button was
-                // light text on a light grey fill — effectively invisible.
-                let canSubmit = isValid && !(wouldGoNegative && txType == .expense)
-                Group {
-                    if isSaving {
-                        // Loading state while the write runs (handoff §4). The
-                        // write is quick, so this is brief, but it also blocks a
-                        // second tap from committing the same entry twice.
-                        ProgressView()
-                            .tint(AppTheme.onVividFill)
-                    } else {
-                        HStack(spacing: 10) {
-                            Image(systemName: "checkmark.circle.fill").font(.system(.body))
-                            Text(String(format: loc("tx.add_type"), txType.title))
-                                .font(.system(.callout, weight: .bold))
-                        }
+        Button { saveTransaction() } label: {
+            // Computed once for both fill and label, so a disabled button is
+            // never light text on a light fill.
+            let canSubmit = isValid && !(wouldGoNegative && txType == .expense)
+            Group {
+                if isSaving {
+                    // Loading while the write runs (handoff §4); the flag also
+                    // stops a second tap committing the same entry twice.
+                    ProgressView()
+                        .tint(AppTheme.onVividFill)
+                } else {
+                    Text(loc("common.save"))
+                        .font(.system(.callout, weight: .bold))
                         .foregroundStyle(canSubmit ? AppTheme.onVividFill : AppTheme.textSecondary)
-                    }
                 }
-                .frame(maxWidth: .infinity).padding(.vertical, 17)
-                // Green for either kind: it is the form's one action, and red
-                // is kept for deleting. The type above says which kind it is.
-                .background(canSubmit ? AppTheme.accentFill : AppTheme.textSecondary.opacity(0.25),
-                            in: RoundedRectangle(cornerRadius: AppRadius.lg))
             }
-            .buttonStyle(ScaleButtonStyle())
-            .disabled(!isValid || vm.cards.isEmpty || (wouldGoNegative && txType == .expense) || isSaving)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            // Green for either kind: it is the form's one action, and red is
+            // kept for deleting. The switch above says which kind it is.
+            .background(canSubmit ? AppTheme.accentFill : AppTheme.accentFill.opacity(0.35),
+                        in: RoundedRectangle(cornerRadius: 15))
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 4)
+        .buttonStyle(ScaleButtonStyle())
+        .disabled(!isValid || vm.cards.isEmpty || (wouldGoNegative && txType == .expense) || isSaving)
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(AppTheme.bg)
     }
 
     var body: some View {
@@ -617,20 +650,24 @@ struct AddTransactionSheet: View {
             ZStack {
                 AppTheme.bg.ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 20) {
+                    // ChatGPT's mockup, top to bottom: the expense/income
+                    // switch, the amount, the field rows. Save is held at the
+                    // bottom by the inset below, not at the end of the scroll.
+                    VStack(spacing: 0) {
                         typeSection
+                            .padding(.top, 12)
+                            .padding(.bottom, 24)
                         amountSection
-                        nameSection
-                        categorySection
-                        cardSection
-                        dateSection
-                        notesSection
+                        if amount > 0 && isForeignCurrency {
+                            conversionPanel
+                                .padding(.top, 14)
+                        }
+                        fieldsSection
                         warningSection
-                        submitSection
 
-                        Spacer(minLength: 40)
+                        Spacer(minLength: 24)
                     }
-                    .padding(.top, 6)
+                    .padding(.horizontal, 20)
                     .containerRelativeFrame(.horizontal)
                     // No entrance animation. The sheet already carries the form
                     // up; fading and lifting the content inside it as well made
@@ -668,6 +705,8 @@ struct AddTransactionSheet: View {
                         }
                     }
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .safeAreaInset(edge: .bottom, spacing: 0) { submitSection }
 
                 // The success modal sits over the form, not as a sheet: it only
                 // appears after the write returns, and "Tambah Lagi" has to land
@@ -675,13 +714,13 @@ struct AddTransactionSheet: View {
                 if let summary = savedSummary {
                     TransactionSuccessModal(
                         summary: summary,
-                        onBackHome: { dismiss() },
+                        onBackHome: { backToHome() },
                         onAddAnother: { resetForAnother() })
                         .zIndex(10)
                 }
             }
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: savedSummary?.id)
-            .navigationTitle(loc("tx.new"))
+            .navigationTitle(loc("tx.add_title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(AppTheme.bg, for: .navigationBar)
             .toolbar {
@@ -721,9 +760,28 @@ struct AddTransactionSheet: View {
         // The searchable category picker (handoff §1.2).
         .sheet(isPresented: $showCategorySheet) {
             CategoryPickerSheet(categories: availableCategories, selection: $selectedCategory)
-                .presentationDetents([.large])
+                .presentationDetents([.fraction(0.82), .large])
                 .presentationDragIndicator(.visible)
-                .presentationBackground(AppTheme.bg)
+                .presentationCornerRadius(24)
+                .presentationBackground(AppTheme.cardDark)
+                .preferredColorScheme(appColorScheme())
+        }
+        // "Pilih Kartu" and "Pilih Tanggal", the same bottom sheet as the
+        // category picker.
+        .sheet(isPresented: $showCardSheet) {
+            cardSheet
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(24)
+                .presentationBackground(AppTheme.cardDark)
+                .preferredColorScheme(appColorScheme())
+        }
+        .sheet(isPresented: $showDateSheet) {
+            TxDateSheet(date: $selectedDate)
+                .presentationDetents([.fraction(0.8), .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(24)
+                .presentationBackground(AppTheme.cardDark)
                 .preferredColorScheme(appColorScheme())
         }
         .confirmSheet(isPresented: $showBudgetAlert,
@@ -953,6 +1011,16 @@ struct AddTransactionSheet: View {
         isSaving = false
     }
 
+    /// "Kembali ke Beranda" (handoff §4): close the form and land on Home's
+    /// first screen, whichever tab the + was pressed on. The credit-card flow
+    /// in Debts hands this form its own view model, so there the sheet only
+    /// closes, back onto the card it was opened from.
+    private func backToHome() {
+        dismiss()
+        vm.homePath = []
+        vm.activeTab = .home
+    }
+
     /// "Tambah Lagi": drop the success modal and clear the entry fields, keeping
     /// the transaction type and chosen card so a run of similar entries is quick.
     private func resetForAnother() {
@@ -965,5 +1033,6 @@ struct AddTransactionSheet: View {
         showError = false
         creditOverConfirmed = false
         selectedCategory = preselectedCategory ?? (txType == .expense ? .shopping : .salary)
+        focus = nil
     }
 }
