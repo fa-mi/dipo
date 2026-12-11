@@ -343,8 +343,6 @@ struct MainTabView: View {
                 .presentationBackground(AppTheme.bg)
                 .preferredColorScheme(appColorScheme())
         }
-        // The + sheet's shortcuts that leave the form (PlusShortcuts.swift).
-        .modifier(PlusShortcutRoutes(vm: vm))
         // Royal paywall — driven by the widget's Smart Insights teaser
         // deep-link. Detents/styling kept consistent with the in-app
         // paywall presentation in ProfileView so users get a familiar
@@ -405,6 +403,11 @@ struct MainTabView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .requestOpenSmartBudget)) { _ in
             route { vm.open(PlanRoute.budget) }
+        }
+        // Wallet now opens from its row in Profile (ChatGPT's final transaction
+        // design moved it off the + sheet). The route is the existing one.
+        .onReceive(NotificationCenter.default.publisher(for: .requestOpenWallet)) { _ in
+            route { vm.openWallet() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .requestOpenDebt)) { _ in
             route { vm.open(PlanRoute.obligations) }

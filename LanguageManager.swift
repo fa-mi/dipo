@@ -768,6 +768,12 @@ final class LanguageManager {
         "tx.name_fix_use":      "Use",
         "tx.valid_error":       "Enter a name and an amount",
         "tx.add_type":          "Record %@",
+        "tx.saved_title":       "Transaction Saved",
+        "tx.saved_msg":         "%1$@ of %2$@ recorded.",
+        "tx.saved_back_home":   "Back to Home",
+        "tx.saved_add_another": "Add Another",
+        "tx.category_search":   "Search categories",
+        "tx.category_none":     "No matching category",
 
         // Home
         "home.get_started":     "Get started",
@@ -2380,6 +2386,7 @@ final class LanguageManager {
         "plus.scan":                      "Scan receipt",
         "plus.emoney":                    "Read e-money",
         "plus.wallet":                    "Wallet",
+        "profile.wallet_sub":             "Your cards and e-money",
         "plus.search":                    "Find a transaction",
         "receipt.landing.title":          "Scan",
         "receipt.landing.tab_scan":       "Scan Receipt",
@@ -4211,6 +4218,12 @@ final class LanguageManager {
         "tx.name_fix_use":      "Pakai",
         "tx.valid_error":       "Isi nama dan jumlahnya",
         "tx.add_type":          "Catat %@",
+        "tx.saved_title":       "Transaksi Berhasil Disimpan",
+        "tx.saved_msg":         "%1$@ %2$@ berhasil dicatat.",
+        "tx.saved_back_home":   "Kembali ke Beranda",
+        "tx.saved_add_another": "Tambah Lagi",
+        "tx.category_search":   "Cari kategori",
+        "tx.category_none":     "Kategori tidak ditemukan",
 
         // Home
         "home.get_started":     "Mulai",
@@ -5820,6 +5833,7 @@ final class LanguageManager {
         "plus.scan":                      "Scan struk",
         "plus.emoney":                    "Baca e-money",
         "plus.wallet":                    "Dompet",
+        "profile.wallet_sub":             "Kartu dan e-money kamu",
         "plus.search":                    "Cari transaksi",
         "receipt.landing.title":          "Scan",
         "receipt.landing.tab_scan":       "Scan Struk",

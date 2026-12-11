@@ -41,7 +41,8 @@ extension Notification.Name {
     static let requestOpenSavingsGoals   = Notification.Name("requestOpenSavingsGoals")
     /// The monthly summary's reminder or its card in the bell was tapped.
     static let requestOpenMonthlyRecap   = Notification.Name("requestOpenMonthlyRecap")
-    /// A shortcut on the + sheet that leaves the form (PlusShortcuts.swift).
-    /// The object is the `PlusShortcut` raw value.
-    static let requestOpenPlusShortcut   = Notification.Name("requestOpenPlusShortcut")
+    /// The Wallet row in Profile was tapped (ChatGPT's final transaction design
+    /// moved Wallet off the + sheet into Profile). MainTabView opens the
+    /// existing Wallet page.
+    static let requestOpenWallet         = Notification.Name("requestOpenWallet")
 }

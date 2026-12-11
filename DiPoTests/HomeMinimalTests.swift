@@ -92,8 +92,9 @@ final class HomeMinimalTests: XCTestCase {
 
     /// Home has no row of shortcuts. Add and Analytics went first, as the
     /// tab bar's + and Stats tab (ADR-024); Scan and More followed (ADR-027):
-    /// the scan is in the + form, the wallet opens from the account chips,
-    /// search from the list, debts from Plan, and e-money from the wallet.
+    /// the scan opens by Back Tap / share / Siri (MainTabView), the wallet from
+    /// the account chips and from Profile, search from the list, debts from
+    /// Plan, and e-money from the wallet.
     func testHomeHasNoShortcutRow() throws {
         let home = try String(contentsOf: root.appendingPathComponent("HomeView.swift"), encoding: .utf8)
         let gold = try String(contentsOf: root.appendingPathComponent("DiPo/HomeRoyalGold.swift"), encoding: .utf8)
@@ -115,8 +116,11 @@ final class HomeMinimalTests: XCTestCase {
         XCTAssertTrue(home.contains("onOpenSearch:"), "search, from the list")
         let plan = try String(contentsOf: root.appendingPathComponent("PlanView.swift"), encoding: .utf8)
         XCTAssertTrue(plan.contains("row(.obligations"), "debts, from Plan")
-        let form = try String(contentsOf: root.appendingPathComponent("DiPo/AddTransactionSheet.swift"), encoding: .utf8)
-        XCTAssertTrue(form.contains("ReceiptScanFlow("), "the scan, from the + form")
+        // Scan moved off the + form (ChatGPT's final transaction design); it
+        // still opens by Back Tap, the share extension and Siri — all routed
+        // through MainTabView's scan cover.
+        let tab = try String(contentsOf: root.appendingPathComponent("MainTabView.swift"), encoding: .utf8)
+        XCTAssertTrue(tab.contains("ReceiptScanFlow("), "the scan, by Back Tap / share / Siri")
         let wallet = try String(contentsOf: root.appendingPathComponent("DiPo/WalletDeck.swift"), encoding: .utf8)
         XCTAssertTrue(wallet.contains("showEMoney = true"), "e-money, from its card in the wallet")
         // The monthly summary opens from its reminder; ChatGPT draws where
