@@ -86,6 +86,12 @@ struct AddTransactionSheet: View {
 
     private var preferredCurrency: String { CurrencyManager.shared.preferredCurrency }
 
+    /// The brand colour for the form's filled actions: green for Free, gold for
+    /// Royal (ADR-034), the same `BrandTint` Home and the tab bar read (ADR-008).
+    /// Read from `pm`, so an upgrade made from this sheet's paywall turns the
+    /// buttons gold without reopening it.
+    private var brand: BrandTint { BrandTint(isRoyal: pm.plan == .royal) }
+
     /// Mata uang dari kartu yang sedang dipilih — ini yang jadi acuan konversi,
     /// bukan preferredCurrency global. Bug lama pakai preferredCurrency sehingga
     /// konversi salah ketika kartu punya currency berbeda dari setting user.
@@ -561,7 +567,7 @@ struct AddTransactionSheet: View {
     /// "Pilih Kartu": the same swipe between card faces the form used before,
     /// now in a bottom sheet behind the Kartu row.
     private var cardSheet: some View {
-        TxPickerSheet(title: loc("tx.pick_card")) {
+        TxPickerSheet(title: loc("tx.pick_card"), tint: brand) {
             // For a credit card the face states the room left on the limit,
             // not what is owed — at the moment of spending, that is the
             // number that matters.
@@ -619,17 +625,18 @@ struct AddTransactionSheet: View {
                     // Loading while the write runs (handoff §4); the flag also
                     // stops a second tap committing the same entry twice.
                     ProgressView()
-                        .tint(AppTheme.onVividFill)
+                        .tint(brand.onMark)
                 } else {
                     Text(loc("common.save"))
                         .font(.system(.callout, weight: .bold))
-                        .foregroundStyle(canSubmit ? AppTheme.onVividFill : AppTheme.textSecondary)
+                        .foregroundStyle(canSubmit ? brand.onMark : AppTheme.textSecondary)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 54)
-            // Green for either kind: it is the form's one action, and red is
-            // kept for deleting. The switch above says which kind it is.
-            .background(canSubmit ? AppTheme.accentFill : AppTheme.accentFill.opacity(0.35),
+            // The brand colour for either kind — green for Free, gold for
+            // Royal (ADR-034) — never red, which is kept for deleting. The
+            // switch above says which kind it is.
+            .background(canSubmit ? brand.mark : brand.mark.opacity(0.35),
                         in: RoundedRectangle(cornerRadius: 15))
         }
         .buttonStyle(ScaleButtonStyle())
@@ -714,6 +721,7 @@ struct AddTransactionSheet: View {
                 if let summary = savedSummary {
                     TransactionSuccessModal(
                         summary: summary,
+                        tint: brand,
                         onBackHome: { backToHome() },
                         onAddAnother: { resetForAnother() })
                         .zIndex(10)
@@ -777,7 +785,7 @@ struct AddTransactionSheet: View {
                 .preferredColorScheme(appColorScheme())
         }
         .sheet(isPresented: $showDateSheet) {
-            TxDateSheet(date: $selectedDate)
+            TxDateSheet(date: $selectedDate, tint: brand)
                 .presentationDetents([.fraction(0.8), .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(24)
