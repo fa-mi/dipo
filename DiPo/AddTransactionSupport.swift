@@ -252,7 +252,7 @@ struct TxPickerSheet<Content: View>: View {
                     .font(.system(.callout, weight: .bold))
                     .foregroundStyle(tint.onMark)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(tint.mark, in: RoundedRectangle(cornerRadius: 15))
+                    .brandAction(tint, in: RoundedRectangle(cornerRadius: 15))
             }
             .buttonStyle(ScaleButtonStyle())
             .padding(.horizontal, margin)
@@ -350,7 +350,7 @@ struct TransactionSuccessModal: View {
                     .font(.system(.callout, weight: .bold))
                     .foregroundStyle(tint.onMark)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(tint.mark, in: RoundedRectangle(cornerRadius: 13))
+                    .brandAction(tint, in: RoundedRectangle(cornerRadius: 13))
             }
             .buttonStyle(ScaleButtonStyle())
             .padding(.top, 18)

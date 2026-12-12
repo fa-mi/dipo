@@ -3,8 +3,9 @@ import XCTest
 /// The sheets and forms follow the minimal rules: no border round a card or
 /// a button, no tile or disc behind an icon, no tinted pill behind a word, no
 /// glow or gradient wash. A fill or ring that marks a choice is information
-/// and stays. Reads the sources, like HomeMinimalTests, and names anything
-/// that slips back.
+/// and stays. One exception, Fahmi's own choice: a Royal action button wears
+/// the gold metal and its glow (`brandAction`, ADR-035). Reads the sources,
+/// like HomeMinimalTests, and names anything that slips back.
 final class SheetsMinimalTests: XCTestCase {
 
     private var root: URL {
@@ -113,11 +114,11 @@ final class SheetsMinimalTests: XCTestCase {
 
     /// Saving is the form's one action, so its colour never depends on the
     /// kind of transaction; red stays for deleting. Adding one takes the brand
-    /// colour — green for Free, gold for Royal (ADR-034) — read from the plan,
-    /// not the kind. Editing one stays green.
+    /// colour — green for Free, gold metal for Royal (ADR-034, ADR-035) — read
+    /// from the plan, not the kind. Editing one stays green.
     func testSavingIsTheBrandColourForEitherKind() throws {
         let add = try text("DiPo/AddTransactionSheet.swift")
-        XCTAssertTrue(add.contains("canSubmit ? brand.mark"))
+        XCTAssertTrue(add.contains(".brandAction(brand, in: RoundedRectangle(cornerRadius: 15), enabled: canSubmit)"))
         XCTAssertTrue(add.contains("private var brand: BrandTint { BrandTint(isRoyal: pm.plan == .royal) }"),
                       "the brand follows the plan, not the transaction's kind")
         XCTAssertFalse(add.contains("redFill"), "no red on the add form")

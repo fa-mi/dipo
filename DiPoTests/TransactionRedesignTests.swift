@@ -179,17 +179,48 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertEqual(BrandTint().onMark, AppTheme.onVividFill)
 
         let form = try code("DiPo/AddTransactionSheet.swift")
-        XCTAssertTrue(form.contains("canSubmit ? brand.mark : brand.mark.opacity(0.35)"), "Simpan")
+        XCTAssertTrue(form.contains(".brandAction(brand, in: RoundedRectangle(cornerRadius: 15), enabled: canSubmit)"),
+                      "Simpan, dimmed until it can save")
         XCTAssertTrue(form.contains("canSubmit ? brand.onMark"), "Simpan's label")
         XCTAssertTrue(form.contains("summary: summary,\n                        tint: brand,"), "the modal")
         XCTAssertTrue(form.contains("recommendTint: brand.ink"), "the sparkle on the detected tile")
         XCTAssertFalse(form.contains("AppTheme.accentFill"), "no fixed green fill left on the form")
 
         let support = try code("DiPo/AddTransactionSupport.swift")
-        XCTAssertEqual(support.components(separatedBy: ".background(tint.mark").count - 1, 2,
+        XCTAssertEqual(support.components(separatedBy: ".brandAction(tint, in:").count - 1, 2,
                        "Done and Kembali ke Beranda")
         XCTAssertTrue(support.contains("TxPickerSheet(title: loc(\"tx.pick_date\"), tint: tint)"))
         XCTAssertFalse(support.contains("AppTheme.accentFill"), "no fixed green fill left in the sheets")
+    }
+
+    /// Fahmi asked for a "neon" gold (2026-12-12) and chose B, Royal's action
+    /// buttons only: the splash's gold metal with a glow, as the tab bar's +
+    /// wears it (ADR-035). Free's buttons stay plain green; lines, charts
+    /// and marks keep `mark`.
+    func testRoyalActionsWearTheGoldMetal() throws {
+        XCTAssertEqual(BrandTint(isRoyal: true).metal, [AppTheme.royalMetalLight, AppTheme.royalMetalDeep])
+        XCTAssertEqual(BrandTint(isRoyal: true).mark, AppTheme.royalGold, "marks keep the gold they had")
+        XCTAssertEqual(BrandTint().actionGlow(dark: true), .clear, "Free has no glow")
+        XCTAssertEqual(BrandTint().actionGlow(dark: false), .clear, "Free has no glow")
+        XCTAssertNotEqual(BrandTint(isRoyal: true).actionGlow(dark: true), .clear)
+        XCTAssertNotEqual(BrandTint(isRoyal: true).actionGlow(dark: false), .clear)
+
+        let tint = try code("DiPo/HomeDesign.swift")
+        XCTAssertTrue(tint.contains("AnyShapeStyle(LinearGradient(colors: metal, startPoint: .top, endPoint: .bottom))"),
+                      "Royal's fill is the metal, light at the top")
+        XCTAssertTrue(tint.contains(": AnyShapeStyle(mark)"), "Free's fill is its green")
+        XCTAssertTrue(tint.contains(".fill(tint.actionFill.opacity(enabled ? 1 : 0.35))"), "dimmed until it can run")
+        XCTAssertTrue(tint.contains("color: enabled ? tint.actionGlow(dark: dark) : .clear"), "unlit until it can run")
+
+        let files = ["DiPo/AddTransactionSheet.swift", "DiPo/AddTransactionSupport.swift",
+                     "DiPo/StatisticsView+Overview.swift"]
+        for path in files {
+            let source = try code(path)
+            XCTAssertFalse(source.contains(".background(brand.mark") || source.contains(".background(tint.mark"),
+                           "\(path): a filled action takes brandAction")
+        }
+        XCTAssertTrue(try code("DiPo/StatisticsView+Overview.swift").contains(".brandAction(brand, in: Capsule())"),
+                      "the first-transaction button")
     }
 
     /// Fahmi's TestFlight review of build 211 (relayed on PR #282, 2026-12-12):

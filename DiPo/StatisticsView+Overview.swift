@@ -183,7 +183,7 @@ extension StatisticsView {
                     .foregroundStyle(brand.onMark)
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .frame(minHeight: 44)
-                    .background(brand.mark, in: Capsule())
+                    .brandAction(brand, in: Capsule())
             }
             .buttonStyle(ScaleButtonStyle())
         }

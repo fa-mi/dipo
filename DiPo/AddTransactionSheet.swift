@@ -688,11 +688,10 @@ struct AddTransactionSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 54)
-            // The brand colour for either kind — green for Free, gold for
-            // Royal (ADR-034) — never red, which is kept for deleting. The
-            // switch above says which kind it is.
-            .background(canSubmit ? brand.mark : brand.mark.opacity(0.35),
-                        in: RoundedRectangle(cornerRadius: 15))
+            // The brand colour for either kind — green for Free, gold metal
+            // for Royal (ADR-034, ADR-035) — never red, which is kept for
+            // deleting. The switch above says which kind it is.
+            .brandAction(brand, in: RoundedRectangle(cornerRadius: 15), enabled: canSubmit)
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(!isValid || vm.cards.isEmpty || (wouldGoNegative && txType == .expense) || isSaving)
