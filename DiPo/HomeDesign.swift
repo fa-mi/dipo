@@ -39,6 +39,52 @@ struct BrandTint: Equatable {
     var metal: [Color] {
         isRoyal ? [AppTheme.royalMetalLight, AppTheme.royalMetalDeep] : [AppTheme.flowMint, AppTheme.accent]
     }
+
+    /// The fill of a filled action button: Simpan, Selesai, Kembali ke
+    /// Beranda. Free keeps its green. Royal wears the splash logo's gold
+    /// metal, light at the top and deep at the foot, as the tab bar's + does,
+    /// so its gold lights up the way Free's green does (Fahmi's choice B,
+    /// 2026-12-12, ADR-035). Dark ink reads 6.89:1 at the deep end and
+    /// 14.14:1 at the light one. Lines, charts and marks keep `mark`.
+    var actionFill: AnyShapeStyle {
+        isRoyal
+            ? AnyShapeStyle(LinearGradient(colors: metal, startPoint: .top, endPoint: .bottom))
+            : AnyShapeStyle(mark)
+    }
+
+    /// The glow round a Royal action: the metal's light stop on the dark
+    /// ground, its deep stop on the light one, where a pale glow would vanish.
+    /// Free has none.
+    func actionGlow(dark: Bool) -> Color {
+        guard isRoyal else { return .clear }
+        return (dark ? AppTheme.royalMetalLight : AppTheme.royalMetalDeep).opacity(0.45)
+    }
+}
+
+/// Behind a filled action button's label: the plan's `actionFill` and, for
+/// Royal, its glow. Dimmed and unlit until the action can run.
+struct BrandActionBackground<S: Shape>: ViewModifier {
+    let tint: BrandTint
+    let shape: S
+    var enabled = true
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let dark = scheme == .dark
+        return content.background {
+            shape
+                .fill(tint.actionFill.opacity(enabled ? 1 : 0.35))
+                .shadow(color: enabled ? tint.actionGlow(dark: dark) : .clear,
+                        radius: dark ? 12 : 9, y: dark ? 0 : 6)
+        }
+    }
+}
+
+extension View {
+    /// See `BrandActionBackground`.
+    func brandAction<S: Shape>(_ tint: BrandTint, in shape: S, enabled: Bool = true) -> some View {
+        modifier(BrandActionBackground(tint: tint, shape: shape, enabled: enabled))
+    }
 }
 
 private struct BrandTintKey: EnvironmentKey { static let defaultValue = BrandTint() }

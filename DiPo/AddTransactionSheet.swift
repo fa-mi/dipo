@@ -16,6 +16,10 @@ struct AddTransactionSheet: View {
     /// purchase somewhere else. Off for the generic add-transaction entry, where
     /// preselect is only a starting point the user is free to change.
     var lockToPreselectedCard: Bool = false
+    /// A name to open with, for a caller that already knows it. It goes
+    /// through the name field's own detection, as if typed. The review
+    /// screenshots use it to show a detected category.
+    var initialName: String? = nil
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var activeDebts: [DebtRecord]
@@ -57,8 +61,11 @@ struct AddTransactionSheet: View {
     /// The searchable category picker (ChatGPT's final design, handoff §1.2).
     @State private var showCategorySheet = false
     /// The card and date pickers behind the Kartu and Tanggal rows.
-    @State private var showCardSheet = false
     @State private var showDateSheet = false
+    /// True once the user picks a category themselves (a tile or the search
+    /// sheet). From then on a name edit no longer moves the choice: the
+    /// detected one is offered under the tiles instead of taken silently.
+    @State private var categoryPickedByHand = false
     /// Which text field has the keyboard; tapping a row anywhere focuses it.
     @FocusState private var focus: TxFocus?
     enum TxFocus: Hashable { case amount, name, notes }
@@ -211,6 +218,10 @@ struct AddTransactionSheet: View {
                 case .income:  return loc("tx.income")
                 }
             }
+
+        /// Up for money going out, down for money coming in: the arrows
+        /// TransactionDetailSheet and Home already use.
+        var icon: String { self == .expense ? "arrow.up.circle.fill" : "arrow.down.circle.fill" }
     }
 
     var amount: Double { NumberInput.amount(amountText) }
@@ -241,8 +252,10 @@ struct AddTransactionSheet: View {
     // Siri. See PlusShortcuts.swift removal in this change.
 
     /// Expense or income as ChatGPT's mockup draws the switch: a quiet track,
-    /// the chosen side lifted onto the card surface in ink, an arrow before
-    /// each word. Neither side is coloured — the word says which kind it is.
+    /// the chosen side lifted onto the card surface in ink, an arrow in a
+    /// circle before each word — up for money going out, down for money coming
+    /// in, as the edit form and Home draw them (PR #282 review). Neither side is
+    /// coloured — the word says which kind it is.
     private var typeSection: some View {
         HStack(spacing: 0) {
             ForEach(AddTxType.allCases, id: \.self) { type in
@@ -253,11 +266,14 @@ struct AddTransactionSheet: View {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { txType = type }
                     if !availableCategories.contains(selectedCategory) {
                         selectedCategory = type == .expense ? .shopping : .salary
+                        // A pick made for the other kind says nothing about
+                        // this one, so detection may choose again.
+                        categoryPickedByHand = false
                     }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: type == .expense ? "arrow.down" : "arrow.up")
-                            .font(.system(.footnote, weight: .bold))
+                        Image(systemName: type.icon)
+                            .font(.system(.subheadline, weight: .semibold))
                         Text(type.title)
                             .font(.system(.subheadline, weight: .semibold))
                             .lineLimit(1)
@@ -440,19 +456,17 @@ struct AddTransactionSheet: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: saveInPreferred)
     }
 
-    /// The fields as the mockup lists them — Nama, Kategori, Kartu, Tanggal,
-    /// Catatan — one row each, the name on the left and the value on the
-    /// right, a hairline under every row.
+    /// The fields in the order the mockup lists them — Nama, Kategori, Kartu,
+    /// Tanggal, Catatan. Name, date and notes are rows; category and card are
+    /// shown as themselves, the tiles and card faces DiPo already draws, so
+    /// they are chosen by sight rather than behind a row (PR #282 review).
     private var fieldsSection: some View {
         VStack(spacing: 0) {
             nameRow
             ListDivider(flush: true)
             nameHints
-            TxPickerRow(label: loc("common.category"), value: selectedCategory.displayLabel) {
-                showCategorySheet = true
-            }
-            ListDivider(flush: true)
-            cardRow
+            categorySection
+            cardSection
             TxPickerRow(label: loc("common.date"), value: TxDateText.row(selectedDate)) {
                 showDateSheet = true
             }
@@ -482,12 +496,13 @@ struct AddTransactionSheet: View {
         .onChange(of: name) { _, newName in
             // The user's own history first, the shipped keyword map
             // second — what this person actually does beats a guess.
-            if txType == .expense,
+            // A category the user chose themselves stays chosen.
+            if txType == .expense, !categoryPickedByHand,
                let suggested = CategorySuggestionHint.autoPick(
                     for: newName, transactions: allTransactions,
                     categories: availableCategories) {
                 // Without animation: this follows the typing keystroke by
-                // keystroke, and a spring on every guess set the row and the
+                // keystroke, and a spring on every guess set the tiles and the
                 // hint moving under the words the user was still writing.
                 selectedCategory = suggested
             }
@@ -495,58 +510,115 @@ struct AddTransactionSheet: View {
     }
 
     /// Under the name, only when there is something to offer: a slip of a
-    /// name the user or DiPo knows ("indimaret"), and the category the name
-    /// suggests when the user has picked another. Taking the fix runs the
+    /// name the user or DiPo knows ("indimaret"). Taking the fix runs the
     /// name's onChange, so the category follows it.
     @ViewBuilder
     private var nameHints: some View {
-        let fix = FuzzyName.corrected(name, history: nameVocabulary)
-        let suggests = txType == .expense
-            && CategorySuggestionHint.autoPick(for: name, transactions: allTransactions,
+        if let fix = FuzzyName.corrected(name, history: nameVocabulary) {
+            NameFixHint(suggestion: fix) { name = fix }
+                .padding(.vertical, 10)
+        }
+    }
+
+    /// A field shown as itself under its name: the tiles, the card faces.
+    private func sectionLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.system(.subheadline, weight: .semibold))
+            .foregroundStyle(AppTheme.textPrimary)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// What the name points to, for an expense: the tile DiPo marks.
+    private var recommendedCategory: TxCategory? {
+        guard txType == .expense else { return nil }
+        return CategorySuggestionHint.autoPick(for: name, transactions: allTransactions,
                                                categories: availableCategories)
-                .map { $0 != selectedCategory } == true
-        if fix != nil || suggests {
-            VStack(spacing: 8) {
-                if let fix {
-                    NameFixHint(suggestion: fix) { name = fix }
-                }
-                if suggests {
-                    CategorySuggestionHint(name: name, transactions: allTransactions,
-                                           categories: availableCategories,
-                                           selection: $selectedCategory)
-                }
-            }
-            .padding(.vertical, 10)
-        }
     }
 
-    /// Always shown when there is a card, even just one: "which account does
-    /// this land on" is worth answering before saving. A card fixed by the
-    /// caller (a purchase on that credit card) shows a padlock and says why.
+    /// A choice the user makes, as opposed to one detection makes for them.
+    private var categoryByHand: Binding<TxCategory> {
+        Binding(get: { selectedCategory },
+                set: { selectedCategory = $0; categoryPickedByHand = true })
+    }
+
+    /// Kategori as the tiles DiPo draws everywhere a category is picked — the
+    /// category's icon in its own colour, its name, a ring and a tick when
+    /// chosen — swiped sideways, with the search behind the magnifier for the
+    /// one not in view. The tile detected from the name carries a sparkle, and
+    /// the line under the row says why, or offers it once the user has picked
+    /// another.
+    private var categorySection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                sectionLabel(loc("common.category"))
+                Button {
+                    HapticManager.shared.tap()
+                    showCategorySheet = true
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc("tx.category_search"))
+            }
+            // Edge to edge, so the next tile shows at the screen's edge and
+            // says the row moves; the first tile still lines up with the rows.
+            CategoryTilePicker(categories: availableCategories, selection: categoryByHand,
+                               inset: 20, recommended: recommendedCategory,
+                               recommendTint: brand.ink)
+                .padding(.horizontal, -20)
+            if txType == .expense {
+                CategorySuggestionHint(name: name, transactions: allTransactions,
+                                       categories: availableCategories,
+                                       selection: $selectedCategory,
+                                       showsWhenApplied: !categoryPickedByHand,
+                                       tint: brand.ink)
+                    .padding(.top, 4)
+            }
+        }
+        .padding(.top, 6)
+        .padding(.bottom, 16)
+        .overlay(alignment: .bottom) { ListDivider(flush: true) }
+    }
+
+    /// Kartu as the card faces themselves — each card's own colours, name,
+    /// last digits and balance — swiped as on Home. Always shown when there is
+    /// a card, even just one: "which account does this land on" is worth
+    /// answering before saving. A card fixed by the caller (a purchase on that
+    /// credit card) shows alone, with a padlock line saying why.
     @ViewBuilder
-    private var cardRow: some View {
-        if let card = selectedCardOrNil {
-            TxPickerRow(label: loc("debt.card"), value: cardRowLabel(card),
-                        locked: lockToPreselectedCard) {
-                showCardSheet = true
+    private var cardSection: some View {
+        if !vm.cards.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                sectionLabel(loc("debt.card"))
+                // For a credit card the face states the room left on the
+                // limit, not what is owed — at the moment of spending, that is
+                // the number that matters.
+                CardSwipePicker(cards: vm.cards, selectedIndex: $selectedCardIndex,
+                                locked: lockToPreselectedCard, inset: 20) { card in
+                    card.isCreditCard
+                        ? (loc("cc.available"),
+                           CurrencyManager.shared.formatted(card.availableCredit(allInstallments),
+                                                            currency: card.resolvedCurrency))
+                        : (loc("home.balance_total"), card.formattedBalance)
+                }
+                .padding(.horizontal, -20)
+                if lockToPreselectedCard {
+                    Label(loc("tx.card_locked_cc"), systemImage: "lock.fill")
+                        .font(.system(.caption2))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                }
             }
-            ListDivider(flush: true)
-            if lockToPreselectedCard {
-                Label(loc("tx.card_locked_cc"), systemImage: "lock.fill")
-                    .font(.system(.caption2))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
-            }
+            .padding(.top, 6)
+            .padding(.bottom, 16)
+            .overlay(alignment: .bottom) { ListDivider(flush: true) }
         }
-    }
-
-    /// "BCA ·· 1234", "GoPay": the bank or wallet, and the last digits so two
-    /// cards from one bank stay apart.
-    private func cardRowLabel(_ card: BankCard) -> String {
-        let name = card.distinctName(among: vm.cards)
-        let digits = card.isDigitalWallet ? "" : CardLabel.subtitle(card)
-        return digits.hasPrefix("··") ? "\(name) \(digits)" : name
     }
 
     private var notesRow: some View {
@@ -562,23 +634,6 @@ struct AddTransactionSheet: View {
                 .accessibilityLabel(loc("tx.notes"))
         }
         .onTapGesture { focus = .notes }
-    }
-
-    /// "Pilih Kartu": the same swipe between card faces the form used before,
-    /// now in a bottom sheet behind the Kartu row.
-    private var cardSheet: some View {
-        TxPickerSheet(title: loc("tx.pick_card"), tint: brand) {
-            // For a credit card the face states the room left on the limit,
-            // not what is owed — at the moment of spending, that is the
-            // number that matters.
-            CardSwipePicker(cards: vm.cards, selectedIndex: $selectedCardIndex) { card in
-                card.isCreditCard
-                    ? (loc("cc.available"),
-                       CurrencyManager.shared.formatted(card.availableCredit(allInstallments),
-                                                        currency: card.resolvedCurrency))
-                    : (loc("home.balance_total"), card.formattedBalance)
-            }
-        }
     }
 
     @ViewBuilder
@@ -633,11 +688,10 @@ struct AddTransactionSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 54)
-            // The brand colour for either kind — green for Free, gold for
-            // Royal (ADR-034) — never red, which is kept for deleting. The
-            // switch above says which kind it is.
-            .background(canSubmit ? brand.mark : brand.mark.opacity(0.35),
-                        in: RoundedRectangle(cornerRadius: 15))
+            // The brand colour for either kind — green for Free, gold metal
+            // for Royal (ADR-034, ADR-035) — never red, which is kept for
+            // deleting. The switch above says which kind it is.
+            .brandAction(brand, in: RoundedRectangle(cornerRadius: 15), enabled: canSubmit)
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(!isValid || vm.cards.isEmpty || (wouldGoNegative && txType == .expense) || isSaving)
@@ -757,6 +811,7 @@ struct AddTransactionSheet: View {
                 selectedCategory = pre
                 if pre == .debtPayment { txType = .expense }
             }
+            if let initialName, name.isEmpty { name = initialName }
         }
         .sheet(isPresented: $showConversionPaywall) {
             PaywallView()
@@ -767,26 +822,17 @@ struct AddTransactionSheet: View {
         }
         // The searchable category picker (handoff §1.2).
         .sheet(isPresented: $showCategorySheet) {
-            CategoryPickerSheet(categories: availableCategories, selection: $selectedCategory)
+            CategoryPickerSheet(categories: availableCategories, selection: categoryByHand)
                 .presentationDetents([.fraction(0.82), .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(24)
                 .presentationBackground(AppTheme.cardDark)
                 .preferredColorScheme(appColorScheme())
         }
-        // "Pilih Kartu" and "Pilih Tanggal", the same bottom sheet as the
-        // category picker.
-        .sheet(isPresented: $showCardSheet) {
-            cardSheet
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(24)
-                .presentationBackground(AppTheme.cardDark)
-                .preferredColorScheme(appColorScheme())
-        }
+        // "Pilih Tanggal", the same bottom sheet as the category picker. Its
+        // height is its content's: TxPickerSheet sets the detent.
         .sheet(isPresented: $showDateSheet) {
             TxDateSheet(date: $selectedDate, tint: brand)
-                .presentationDetents([.fraction(0.8), .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(24)
                 .presentationBackground(AppTheme.cardDark)
@@ -1041,6 +1087,7 @@ struct AddTransactionSheet: View {
         showError = false
         creditOverConfirmed = false
         selectedCategory = preselectedCategory ?? (txType == .expense ? .shopping : .salary)
+        categoryPickedByHand = false
         focus = nil
     }
 }

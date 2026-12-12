@@ -187,15 +187,32 @@ struct TxSheetHeader: View {
     }
 }
 
-/// The card and date pickers: a header, the picker, and Done. The choice is
-/// live — the form follows as the user swipes or taps — so the cross and Done
-/// both keep it.
+/// The date picker's sheet: a header, the picker, and Done. The choice is
+/// live — the form follows as the user taps — so the cross and Done both keep
+/// it.
+///
+/// The sheet is as tall as what it holds (PR #282 review: no empty band
+/// between the time and Done). The three parts are measured and the detent is
+/// their sum; if that is more than the screen allows (the largest text sizes),
+/// the sheet stops at full height and the middle scrolls, Done still in view.
 struct TxPickerSheet<Content: View>: View {
     let title: String
     /// Done is filled in the brand colour, like the form's Simpan (ADR-034).
     let tint: BrandTint
     let content: Content
     @Environment(\.dismiss) private var dismiss
+    @State private var headerHeight: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+    @State private var doneHeight: CGFloat = 0
+
+    /// The form's margin, so the sheet's edges line up with the form's.
+    private let margin: CGFloat = 20
+    /// Title to picker: small, because the calendar already opens with its own
+    /// space above the month (simulator screenshots, PR #284).
+    private let headGap: CGFloat = 4
+    private let gap: CGFloat = 16
+    private let top: CGFloat = 20
+    private let bottom: CGFloat = 12
 
     init(title: String, tint: BrandTint = BrandTint(), @ViewBuilder content: () -> Content) {
         self.title = title
@@ -203,16 +220,30 @@ struct TxPickerSheet<Content: View>: View {
         self.content = content()
     }
 
+    private var fittedHeight: CGFloat {
+        top + headerHeight + headGap + contentHeight + gap + doneHeight + bottom
+    }
+
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
+            // The cross sits in a 44pt target; its glyph, not the target,
+            // lines up with Done's edge.
             TxSheetHeader(title: title) { dismiss() }
+                .padding(.leading, margin)
+                .padding(.trailing, margin - 13)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                .padding(.bottom, headGap)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 12) {
                     content
                 }
+                .padding(.horizontal, margin)
                 .containerRelativeFrame(.horizontal)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // Never taller than what it holds; shorter only when the sheet is.
+            .frame(maxHeight: contentHeight > 0 ? contentHeight : nil)
             Button {
                 HapticManager.shared.tap()
                 dismiss()
@@ -221,13 +252,17 @@ struct TxPickerSheet<Content: View>: View {
                     .font(.system(.callout, weight: .bold))
                     .foregroundStyle(tint.onMark)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(tint.mark, in: RoundedRectangle(cornerRadius: 15))
+                    .brandAction(tint, in: RoundedRectangle(cornerRadius: 15))
             }
             .buttonStyle(ScaleButtonStyle())
+            .padding(.horizontal, margin)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { doneHeight = $0 }
+            .padding(.top, gap)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 18)
-        .padding(.bottom, 12)
+        .padding(.top, top)
+        .padding(.bottom, bottom)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .presentationDetents(contentHeight > 0 ? [.height(fittedHeight)] : [.large])
     }
 }
 
@@ -315,7 +350,7 @@ struct TransactionSuccessModal: View {
                     .font(.system(.callout, weight: .bold))
                     .foregroundStyle(tint.onMark)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(tint.mark, in: RoundedRectangle(cornerRadius: 13))
+                    .brandAction(tint, in: RoundedRectangle(cornerRadius: 13))
             }
             .buttonStyle(ScaleButtonStyle())
             .padding(.top, 18)

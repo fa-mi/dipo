@@ -270,6 +270,15 @@ struct FormSectionLabel: View {
 struct CategoryTilePicker: View {
     let categories: [TxCategory]
     @Binding var selection: TxCategory
+    /// The row's margin, so its first tile lines up with the form around it
+    /// (the add form keeps 20pt, the older forms 22pt).
+    var inset: CGFloat = 22
+    /// The category DiPo detected from the name, marked with a small sparkle
+    /// whether or not it is the one chosen, so a hand-picked choice and the
+    /// suggestion can be told apart at a glance.
+    var recommended: TxCategory? = nil
+    /// The sparkle's colour: the brand's ink, green for Free and gold for Royal.
+    var recommendTint: Color = AppTheme.accentText
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -279,7 +288,7 @@ struct CategoryTilePicker: View {
                         tile(cat).id(cat)
                     }
                 }
-                .padding(.horizontal, 22)
+                .padding(.horizontal, inset)
                 .padding(.vertical, 4)
             }
             // Editing a transaction whose category sits off-screen: bring it in.
@@ -335,6 +344,18 @@ struct CategoryTilePicker: View {
                                 .foregroundStyle(on ? .white : hue)
                         )
                         .scaleEffect(on ? 1.06 : 1)
+                        .overlay(alignment: .topLeading) {
+                            if recommended == cat {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 9, weight: .heavy))
+                                    .foregroundStyle(recommendTint)
+                                    .frame(width: 17, height: 17)
+                                    .background(AppTheme.cardDark, in: Circle())
+                                    .overlay(Circle().stroke(AppTheme.cardMid, lineWidth: 1))
+                                    .offset(x: -6, y: -3)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
+                        }
                     if on {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .heavy))
@@ -361,6 +382,7 @@ struct CategoryTilePicker: View {
         }
         .buttonStyle(ScaleButtonStyle())
         .accessibilityLabel(cat.displayLabel)
+        .accessibilityValue(recommended == cat ? loc("tx.recommended") : "")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -376,6 +398,12 @@ struct CategorySuggestionHint: View {
     let transactions: [TxRecord]
     let categories: [TxCategory]
     @Binding var selection: TxCategory
+    /// Also say so once the suggestion is the choice — the add form's tiles
+    /// mark the detected one, and this line tells why. Off for the receipt
+    /// check, which stays silent while the user agrees.
+    var showsWhenApplied = false
+    /// The sparkle on the applied line: the brand's ink.
+    var tint: Color = AppTheme.accentText
 
     /// What a name edit should switch the category to, or nil to leave the
     /// current choice alone — including a suggestion this form doesn't offer.
@@ -389,42 +417,67 @@ struct CategorySuggestionHint: View {
     }
 
     var body: some View {
-        // Silent while the user agrees with it; it only speaks up once they
-        // have picked something else, so the offer is never noise.
+        // Silent while the user agrees with it (unless asked to say so); it
+        // only offers once they have picked something else, so the offer is
+        // never noise.
         if let suggested = Self.autoPick(for: name, transactions: transactions,
-                                         categories: categories),
-           suggested != selection {
-            let learned = SmartBudgetManager.learnedCategory(for: name, transactions: transactions)
-            HStack(spacing: 8) {
-                Image(systemName: suggested.icon).font(.system(.caption)).foregroundStyle(suggested.color)
-                // Cite the evidence when it came from the user's own
-                // history. "Because you did this 5 times" is trustworthy in
-                // a way a bare "detected" never is.
-                Text(learned.map {
-                        String(format: loc("tx.learned_from"), $0.count, $0.matchedTerm)
-                     } ?? String(format: loc("tx.auto_detected"), suggested.displayLabel))
-                    .font(.system(.caption, weight: .medium)).foregroundStyle(AppTheme.textSecondary)
-                Spacer()
-                Button {
-                    HapticManager.shared.tap()
-                    withAnimation { selection = suggested }
-                } label: {
-                    // `onSolid`, not `onVividFill`: category colours are a
-                    // mix of fixed bright hexes and adaptive tokens that go
-                    // DARK in light mode, so the label has to invert with
-                    // the scheme. onVividFill never inverts.
-                    Text(loc("tx.apply")).font(.system(.caption2, weight: .semibold))
-                        .foregroundStyle(AppTheme.onSolid)
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(suggested.color, in: Capsule())
-                }
+                                         categories: categories) {
+            if suggested != selection {
+                offer(suggested)
+            } else if showsWhenApplied {
+                applied(suggested)
             }
-            // A plain fade, only ever seen when the user taps a different
-            // tile. It used to slide in from the top, and when a keystroke
-            // changed the guess it could flash in and slide away in the same
-            // moment — text moving that nobody asked to move.
-            .transition(.opacity)
         }
+    }
+
+    /// "Terdeteksi otomatis: Makanan", with the sparkle the tile wears.
+    private func applied(_ suggested: TxCategory) -> some View {
+        let learned = SmartBudgetManager.learnedCategory(for: name, transactions: transactions)
+        return HStack(spacing: 8) {
+            Image(systemName: "sparkles").font(.system(.caption)).foregroundStyle(tint)
+            Text(learned.map {
+                    String(format: loc("tx.learned_from"), $0.count, $0.matchedTerm)
+                 } ?? String(format: loc("tx.auto_detected"), suggested.displayLabel))
+                .font(.system(.caption, weight: .medium)).foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .transition(.opacity)
+    }
+
+    /// The detected category with Terapkan, once the user has picked another.
+    private func offer(_ suggested: TxCategory) -> some View {
+        let learned = SmartBudgetManager.learnedCategory(for: name, transactions: transactions)
+        return HStack(spacing: 8) {
+            Image(systemName: suggested.icon).font(.system(.caption)).foregroundStyle(suggested.color)
+            // Cite the evidence when it came from the user's own
+            // history. "Because you did this 5 times" is trustworthy in
+            // a way a bare "detected" never is.
+            Text(learned.map {
+                    String(format: loc("tx.learned_from"), $0.count, $0.matchedTerm)
+                 } ?? String(format: loc("tx.auto_detected"), suggested.displayLabel))
+                .font(.system(.caption, weight: .medium)).foregroundStyle(AppTheme.textSecondary)
+            Spacer()
+            Button {
+                HapticManager.shared.tap()
+                withAnimation { selection = suggested }
+            } label: {
+                // `onSolid`, not `onVividFill`: category colours are a
+                // mix of fixed bright hexes and adaptive tokens that go
+                // DARK in light mode, so the label has to invert with
+                // the scheme. onVividFill never inverts.
+                Text(loc("tx.apply")).font(.system(.caption2, weight: .semibold))
+                    .foregroundStyle(AppTheme.onSolid)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(suggested.color, in: Capsule())
+            }
+        }
+        // A plain fade, only ever seen when the user taps a different
+        // tile. It used to slide in from the top, and when a keystroke
+        // changed the guess it could flash in and slide away in the same
+        // moment — text moving that nobody asked to move.
+        .transition(.opacity)
     }
 }
 
@@ -511,6 +564,8 @@ struct CardSwipePicker: View {
     /// for flows tied to one specific card (e.g. logging a purchase on a chosen
     /// credit card). The caller is responsible for explaining why.
     var locked: Bool = false
+    /// The faces' margin, so they line up with the form around them.
+    var inset: CGFloat = 22
     let figure: (BankCard) -> (label: String, value: String)
 
     /// The card to show when there's nothing to swipe: the selected one when
@@ -526,7 +581,7 @@ struct CardSwipePicker: View {
                     ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                         let f = figure(card)
                         CardFaceView(card: card, label: f.label, value: f.value)
-                            .padding(.horizontal, 22)
+                            .padding(.horizontal, inset)
                             .tag(index)
                     }
                 }
@@ -546,7 +601,7 @@ struct CardSwipePicker: View {
             let f = figure(card)
             CardFaceView(card: card, label: f.label, value: f.value)
                 .frame(height: 100)
-                .padding(.horizontal, 22)
+                .padding(.horizontal, inset)
         }
     }
 }
