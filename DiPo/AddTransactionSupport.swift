@@ -271,18 +271,20 @@ struct TxPickerSheet<Content: View>: View {
 struct TxDateSheet: View {
     @Binding var date: Date
     var tint = BrandTint()
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         TxPickerSheet(title: loc("tx.pick_date"), tint: tint) {
+            // Green for Free, gold for Royal (ADR-037).
             DatePicker("", selection: $date, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
-                .tint(AppTheme.accent)
+                .tint(tint.calendar(dark: scheme == .dark))
             ListDivider(flush: true)
             TxFieldRow(loc("tx.time_label")) {
                 DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
                     .labelsHidden()
-                    .tint(AppTheme.accent)
+                    .tint(tint.calendar(dark: scheme == .dark))
             }
         }
     }

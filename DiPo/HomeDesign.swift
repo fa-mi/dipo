@@ -59,6 +59,18 @@ struct BrandTint: Equatable {
         guard isRoyal else { return .clear }
         return (dark ? AppTheme.royalMetalLight : AppTheme.royalMetalDeep).opacity(0.45)
     }
+
+    /// The calendar's colour in Pilih Tanggal: today, the chosen day, the
+    /// month and its arrows, and the time under them. Free keeps its green.
+    /// Royal takes gold (Fahmi, 2026-12-12, ADR-037), one per ground, since
+    /// iOS uses it as text on the sheet and as a disc under a white number:
+    /// the metal's deep stop on dark (5.58:1 on the card, white on it
+    /// 2.69:1, Free's green 2.56:1) and the deep gold text on light (4.96:1
+    /// both ways; the brighter golds read 2.4:1 on white).
+    func calendar(dark: Bool) -> Color {
+        guard isRoyal else { return AppTheme.accent }
+        return dark ? AppTheme.royalMetalDeep : AppTheme.royalGoldText
+    }
 }
 
 /// Behind a filled action button's label: the plan's `actionFill` and, for
