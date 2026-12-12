@@ -1,0 +1,140 @@
+import XCTest
+import SwiftUI
+import SwiftData
+@testable import DiPo
+
+/// Pictures of the Catat Transaksi form for a pull request's review: Free and
+/// Royal, light and dark — the form, the date sheet and the success modal —
+/// drawn by the app's own views in the simulator over a demo account. Asked
+/// for on PR #282 ("screenshot Simulator untuk Free dan Royal, Light dan Dark,
+/// serta date sheet"), where an HTML replica had been the only check.
+///
+/// Not a test of behaviour: it runs only when `DIPO_SCREENSHOTS_DIR` is set,
+/// which `.github/workflows/screenshots.yml` does with `suite: review`; that
+/// run pushes the pictures to the `review-screenshots` branch. Everywhere else
+/// it skips. Nothing here is anyone's real data.
+@MainActor
+final class ReviewScreenshots: XCTestCase {
+
+    private var outDir: URL!
+
+    override func setUpWithError() throws {
+        guard let dir = ProcessInfo.processInfo.environment["DIPO_SCREENSHOTS_DIR"], !dir.isEmpty else {
+            throw XCTSkip("Screenshots are drawn only by .github/workflows/screenshots.yml")
+        }
+        outDir = URL(fileURLWithPath: dir, isDirectory: true)
+        try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+    }
+
+    func testCatatTransaksi() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            LanguageManager.shared.current = savedLanguage
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+
+        let container = try Self.demoAccount()
+        let vm = AppViewModel()
+        vm.cards = try container.mainContext.fetch(
+            FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)]))
+
+        for royal in [false, true] {
+            PremiumManager.shared.plan = royal ? .royal : .free
+            let tint = BrandTint(isRoyal: royal)
+            let plan = royal ? "royal" : "free"
+            for scheme in [ColorScheme.light, .dark] {
+                let mode = scheme == .dark ? "dark" : "light"
+                try shoot(AddTransactionSheet(vm: vm), "catat-\(plan)-\(mode)", scheme, container)
+                try shoot(Self.dateSheet(tint), "tanggal-\(plan)-\(mode)", scheme, container)
+                try shoot(Self.success(tint), "sukses-\(plan)-\(mode)", scheme, container)
+            }
+        }
+    }
+
+    // MARK: Scenes
+
+    /// "Pilih Tanggal" presented as the form presents it.
+    private static func dateSheet(_ tint: BrandTint) -> some View {
+        AppTheme.bg.ignoresSafeArea()
+            .sheet(isPresented: .constant(true)) {
+                TxDateSheet(date: .constant(Date()), tint: tint)
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(24)
+                    .presentationBackground(AppTheme.cardDark)
+            }
+    }
+
+    /// The modal after a save, with a made-up figure.
+    private static func success(_ tint: BrandTint) -> some View {
+        ZStack {
+            AppTheme.bg.ignoresSafeArea()
+            TransactionSuccessModal(
+                summary: SavedTxSummary(typeLabel: loc("tx.expense"), isExpense: true,
+                                        amount: 45_000, currency: "IDR", category: .food,
+                                        date: Date(), cardLabel: "BRI ·· 3345"),
+                tint: tint, onBackHome: {}, onAddAnother: {})
+        }
+    }
+
+    // MARK: Drawing
+
+    /// The view full screen in the app's own window scene (so the safe areas
+    /// are a real iPhone's), after its appear work and any sheet have settled.
+    /// The window is drawn, not the view, so a presented sheet is in the
+    /// picture.
+    private func shoot<V: View>(_ view: V, _ name: String, _ scheme: ColorScheme,
+                                _ container: ModelContainer) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let size = scene.screen.bounds.size
+        let host = UIHostingController(rootView: view
+            .modelContainer(container)
+            .preferredColorScheme(scheme)
+            .environment(\.locale, Locale(identifier: "id_ID")))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        window.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        RunLoop.main.run(until: Date().addingTimeInterval(3))
+        window.layoutIfNeeded()
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            window.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+        }
+        let url = outDir.appendingPathComponent("\(name).png")
+        try XCTUnwrap(image.pngData()).write(to: url)
+        print("[screenshots] wrote \(url.lastPathComponent) \(Int(size.width))x\(Int(size.height))")
+    }
+
+    // MARK: The demo account
+
+    /// Two bank accounts and nothing else: enough for the card faces to swipe.
+    private static func demoAccount() throws -> ModelContainer {
+        let schema = Schema(versionedSchema: DiPoSchemaCurrent.self)
+        let container = try ModelContainer(for: schema,
+                                           configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let bri = BankCard(holderName: "BRI", cardNumber: "0123456789013345", balance: 2_870_000,
+                           expireDate: "11/29", gradientStart: "#0A3D91", gradientEnd: "#1565C0",
+                           sortOrder: 0, currency: "IDR")
+        let bca = BankCard(holderName: "BCA", cardNumber: "0123456789011234", balance: 1_380_000,
+                           expireDate: "08/28", gradientStart: "#0B4F9C", gradientEnd: "#2A7FD4",
+                           sortOrder: 1, currency: "IDR")
+        context.insert(bri)
+        context.insert(bca)
+        MainCard.set(bri)
+        try context.save()
+        return container
+    }
+}

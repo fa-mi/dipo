@@ -1,6 +1,11 @@
 # Draws real DiPo screens over a demo account for dipo.info, and pushes the
 # pictures to the `site-screenshots` branch for the website to use.
 #
+# With `suite: review` it draws the screens a pull request changed instead
+# (DiPoTests/ReviewScreenshots.swift: Catat Transaksi, Free and Royal, light
+# and dark) and pushes them to `review-screenshots`, so a reviewer sees the
+# simulator, not a replica. That suite never touches `site-screenshots`.
+#
 # Run by hand (Actions → Store screenshots → Run workflow) after a change to
 # the screens it draws. The pictures come from DiPoTests/StoreScreenshots
 # .swift: the app's own views, a demo account in memory, dark mode, Indonesian
@@ -10,12 +15,18 @@ name: Store screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: "store: the website's pictures. review: a PR's screens, to review-screenshots."
+        type: choice
+        options: [store, review]
+        default: store
 
 permissions:
   contents: write
 
 concurrency:
-  group: screenshots
+  group: screenshots-${{ inputs.suite || 'store' }}
   cancel-in-progress: true
 
 jobs:
@@ -56,7 +67,7 @@ jobs:
           xcodebuild test \
             -project DiPo.xcodeproj -scheme DiPo \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -only-testing:DiPoTests/StoreScreenshots \
+            -only-testing:DiPoTests/${{ inputs.suite == 'review' && 'ReviewScreenshots' || 'StoreScreenshots' }} \
             -clonedSourcePackagesDirPath .spm \
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
@@ -67,15 +78,17 @@ jobs:
 
       # The pictures go to a branch of their own, replaced on every run, so
       # main never carries generated images.
-      - name: Push to the site-screenshots branch
+      - name: Push the pictures to their branch
+        env:
+          TARGET: ${{ inputs.suite == 'review' && 'review-screenshots' || 'site-screenshots' }}
         run: |
           cd "$RUNNER_TEMP/screenshots"
-          git init -q -b site-screenshots
+          git init -q -b "$TARGET"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Store screenshots from ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-screenshots
+          git commit -q -m "Screenshots (${{ inputs.suite || 'store' }}) from ${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$TARGET"
 
       - name: Keep the log
         if: failure()

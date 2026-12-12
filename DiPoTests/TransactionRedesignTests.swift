@@ -93,21 +93,25 @@ final class TransactionRedesignTests: XCTestCase {
     }
 
     /// The form is laid out as ChatGPT's mockup draws it, not the old stacked
-    /// boxes: the switch, the amount, then one row per field — Nama, Kategori,
-    /// Kartu, Tanggal, Catatan — with card and date behind bottom sheets, and
-    /// Save held at the bottom. Build 210 shipped the behaviour with the old
-    /// layout still on screen; this keeps the two together.
+    /// boxes: the switch, the amount, then the fields in order — Nama,
+    /// Kategori, Kartu, Tanggal, Catatan — with the date behind a bottom sheet
+    /// and Save held at the bottom. Build 210 shipped the behaviour with the
+    /// old layout still on screen; this keeps the two together.
     func testLayoutFollowsTheMockup() throws {
         let form = try code("DiPo/AddTransactionSheet.swift")
         XCTAssertTrue(form.contains("navigationTitle(loc(\"tx.add_title\"))"), "titled Tambah Transaksi")
         XCTAssertTrue(form.contains("loc(\"tx.amount_label\")"), "Nominal over the figure")
         XCTAssertTrue(form.contains("TxFieldRow(loc(\"tx.name_label\"))"), "Nama is a row")
-        XCTAssertTrue(form.contains("TxPickerRow(label: loc(\"common.category\")"), "Kategori is a row")
-        XCTAssertTrue(form.contains("TxPickerRow(label: loc(\"debt.card\")"), "Kartu is a row")
         XCTAssertTrue(form.contains("TxPickerRow(label: loc(\"common.date\")"), "Tanggal is a row")
         XCTAssertTrue(form.contains("TxFieldRow(loc(\"tx.notes\"))"), "Catatan is a row")
-        XCTAssertTrue(form.contains("showCardSheet = true"), "the card row opens Pilih Kartu")
         XCTAssertTrue(form.contains("showDateSheet = true"), "the date row opens Pilih Tanggal")
+
+        // In the mockup's order.
+        let fields = try XCTUnwrap(form.range(of: "private var fieldsSection: some View {"))
+        let order = ["nameRow", "categorySection", "cardSection", "loc(\"common.date\")", "notesRow"]
+        let at = order.map { form.range(of: $0, range: fields.upperBound..<form.endIndex)?.lowerBound }
+        XCTAssertFalse(at.contains(nil), "\(order)")
+        XCTAssertEqual(at.compactMap { $0 }, at.compactMap { $0 }.sorted(), "Nama, Kategori, Kartu, Tanggal, Catatan")
         XCTAssertTrue(form.contains("TxDateSheet(date: $selectedDate, tint: brand)"))
         XCTAssertTrue(form.contains(".safeAreaInset(edge: .bottom, spacing: 0) { submitSection }"),
                       "Simpan is held at the bottom")
@@ -117,9 +121,6 @@ final class TransactionRedesignTests: XCTestCase {
         for old in ["IconField(", "DateTimeFields(", "FormSectionLabel(", "currencyButtonLabel"] {
             XCTAssertFalse(form.contains(old), "\(old) is the old layout")
         }
-        // The card faces moved behind the Kartu row, into the bottom sheet.
-        let cardSheet = try XCTUnwrap(form.range(of: "private var cardSheet: some View {"))
-        XCTAssertTrue(form[cardSheet.upperBound...].contains("CardSwipePicker("))
 
         let support = try code("DiPo/AddTransactionSupport.swift")
         for part in ["struct TxFieldRow", "struct TxPickerRow", "struct TxSheetHeader",
@@ -168,7 +169,8 @@ final class TransactionRedesignTests: XCTestCase {
 
     /// Royal sees the form's filled actions in gold, Free in green (ADR-034,
     /// Fahmi in chat 2026-12-11: "royal berwarna emas"): Simpan, the success
-    /// modal's "Kembali ke Beranda", and Done on the card and date sheets.
+    /// modal's "Kembali ke Beranda", and Done on the date sheet. The card
+    /// sheet is gone: the cards are on the form (PR #282 review).
     func testRoyalActionsAreGold() throws {
         XCTAssertEqual(BrandTint(isRoyal: true).mark, AppTheme.royalGold)
         XCTAssertEqual(BrandTint(isRoyal: true).onMark, AppTheme.onRoyalFill)
@@ -179,7 +181,7 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertTrue(form.contains("canSubmit ? brand.mark : brand.mark.opacity(0.35)"), "Simpan")
         XCTAssertTrue(form.contains("canSubmit ? brand.onMark"), "Simpan's label")
         XCTAssertTrue(form.contains("summary: summary,\n                        tint: brand,"), "the modal")
-        XCTAssertTrue(form.contains("TxPickerSheet(title: loc(\"tx.pick_card\"), tint: brand)"), "Pilih Kartu")
+        XCTAssertTrue(form.contains("recommendTint: brand.ink"), "the sparkle on the detected tile")
         XCTAssertFalse(form.contains("AppTheme.accentFill"), "no fixed green fill left on the form")
 
         let support = try code("DiPo/AddTransactionSupport.swift")
@@ -187,6 +189,62 @@ final class TransactionRedesignTests: XCTestCase {
                        "Done and Kembali ke Beranda")
         XCTAssertTrue(support.contains("TxPickerSheet(title: loc(\"tx.pick_date\"), tint: tint)"))
         XCTAssertFalse(support.contains("AppTheme.accentFill"), "no fixed green fill left in the sheets")
+    }
+
+    /// Fahmi's TestFlight review of build 211 (relayed on PR #282, 2026-12-12):
+    /// Expense goes up, Income comes down, as the edit form and Home draw them.
+    func testArrowsFollowDiPo() throws {
+        XCTAssertEqual(AddTransactionSheet.AddTxType.expense.icon, "arrow.up.circle.fill")
+        XCTAssertEqual(AddTransactionSheet.AddTxType.income.icon, "arrow.down.circle.fill")
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertTrue(form.contains("Image(systemName: type.icon)"), "the switch draws them")
+        let edit = try code("DiPo/TransactionDetailSheet.swift")
+        XCTAssertTrue(edit.contains("self == .expense ? \"arrow.up.circle.fill\" : \"arrow.down.circle.fill\""),
+                      "the edit form, which the add form matches")
+    }
+
+    /// Category and card are chosen by sight, not behind a row: the category
+    /// tiles in their own colours, and the cards' own faces, swiped.
+    func testCategoryAndCardAreShownAsThemselves() throws {
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertTrue(form.contains("CategoryTilePicker(categories: availableCategories, selection: categoryByHand,"))
+        XCTAssertTrue(form.contains("recommended: recommendedCategory"), "the detected tile is marked")
+        XCTAssertTrue(form.contains("CardSwipePicker(cards: vm.cards, selectedIndex: $selectedCardIndex,"))
+        XCTAssertTrue(form.contains("locked: lockToPreselectedCard, inset: 20)"), "a fixed card shows alone")
+        XCTAssertTrue(form.contains("showCategorySheet = true"), "search is still a tap away")
+        for gone in ["TxPickerRow(label: loc(\"common.category\")", "TxPickerRow(label: loc(\"debt.card\")",
+                     "showCardSheet", "cardSheet"] {
+            XCTAssertFalse(form.contains(gone), gone)
+        }
+        let shared = try code("AppShared.swift")
+        XCTAssertTrue(shared.contains("var recommended: TxCategory? = nil"))
+        XCTAssertTrue(shared.contains(".accessibilityValue(recommended == cat ? loc(\"tx.recommended\") : \"\")"),
+                      "VoiceOver hears which tile was suggested")
+    }
+
+    /// Detection keeps choosing while the user leaves the category alone; once
+    /// they pick one themselves, a name edit offers the detected one instead of
+    /// taking it silently.
+    func testAHandPickedCategoryStays() throws {
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertTrue(form.contains("if txType == .expense, !categoryPickedByHand,"))
+        XCTAssertTrue(form.contains("set: { selectedCategory = $0; categoryPickedByHand = true }"))
+        XCTAssertTrue(form.contains("CategoryPickerSheet(categories: availableCategories, selection: categoryByHand)"),
+                      "a pick from the search counts as the user's")
+        XCTAssertTrue(form.contains("showsWhenApplied: !categoryPickedByHand,"))
+        let reset = try XCTUnwrap(form.range(of: "private func resetForAnother() {"))
+        XCTAssertTrue(form[reset.upperBound...].contains("categoryPickedByHand = false"), "a fresh entry detects again")
+    }
+
+    /// The date sheet is as tall as what it holds, not a fixed share of the
+    /// screen with an empty band above Done.
+    func testDateSheetFitsItsContent() throws {
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertFalse(form.contains(".fraction(0.8)"))
+        let support = try code("DiPo/AddTransactionSupport.swift")
+        XCTAssertTrue(support.contains(".presentationDetents(contentHeight > 0 ? [.height(fittedHeight)] : [.large])"))
+        XCTAssertTrue(support.contains(".frame(maxHeight: contentHeight > 0 ? contentHeight : nil)"),
+                      "the middle scrolls only when the sheet can't hold it")
     }
 
     /// "Kembali ke Beranda" lands on Home, whichever tab the + was pressed on.
@@ -212,7 +270,7 @@ final class TransactionRedesignTests: XCTestCase {
                     "profile.wallet_sub",
                     "tx.add_title", "tx.amount_label", "tx.name_row_placeholder",
                     "tx.optional_value", "tx.date_today", "tx.pick_category",
-                    "tx.pick_card", "tx.pick_date", "tx.time_label"]
+                    "tx.pick_date", "tx.time_label", "tx.recommended"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys {

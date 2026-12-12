@@ -764,6 +764,7 @@ final class LanguageManager {
         "tx.save_in_currency":  "Save in %@ at today's rate",
         "tx.learned_from":     "You picked this %d times for \"%@\"",
         "tx.auto_detected":     "Auto-detected: %@",
+        "tx.recommended":       "Suggested from the name",
         "tx.name_fix":          "Did you mean %@?",
         "tx.name_fix_use":      "Use",
         "tx.valid_error":       "Enter a name and an amount",
@@ -780,7 +781,6 @@ final class LanguageManager {
         "tx.optional_value":    "Optional",
         "tx.date_today":        "Today, %@",
         "tx.pick_category":     "Choose Category",
-        "tx.pick_card":         "Choose Card",
         "tx.pick_date":         "Choose Date",
         "tx.time_label":        "Time",
 
@@ -4223,6 +4223,7 @@ final class LanguageManager {
         "tx.save_in_currency":  "Simpan dalam %@ pakai kurs hari ini",
         "tx.learned_from":     "Kamu pilih ini %d kali untuk \"%@\"",
         "tx.auto_detected":     "Terdeteksi otomatis: %@",
+        "tx.recommended":       "Disarankan dari nama",
         "tx.name_fix":          "Maksud kamu %@?",
         "tx.name_fix_use":      "Pakai",
         "tx.valid_error":       "Isi nama dan jumlahnya",
@@ -4239,7 +4240,6 @@ final class LanguageManager {
         "tx.optional_value":    "Opsional",
         "tx.date_today":        "Hari ini, %@",
         "tx.pick_category":     "Pilih Kategori",
-        "tx.pick_card":         "Pilih Kartu",
         "tx.pick_date":         "Pilih Tanggal",
         "tx.time_label":        "Jam",
 
