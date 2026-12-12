@@ -223,6 +223,25 @@ final class TransactionRedesignTests: XCTestCase {
                       "the first-transaction button")
     }
 
+    /// Fahmi, after build 213: "catat transaksi tanggal emas untuk royal", and
+    /// no ROYAL label, since the gold already says it (ADR-037). The calendar
+    /// takes the gold that reads on each ground; Free keeps its green.
+    func testRoyalCalendarIsGold() throws {
+        XCTAssertEqual(BrandTint().calendar(dark: true), AppTheme.accent)
+        XCTAssertEqual(BrandTint().calendar(dark: false), AppTheme.accent)
+        XCTAssertEqual(BrandTint(isRoyal: true).calendar(dark: true), AppTheme.royalMetalDeep)
+        XCTAssertEqual(BrandTint(isRoyal: true).calendar(dark: false), AppTheme.royalGoldText)
+
+        let support = try code("DiPo/AddTransactionSupport.swift")
+        let start = try XCTUnwrap(support.range(of: "struct TxDateSheet"))
+        let end = try XCTUnwrap(support.range(of: "struct TransactionSuccessModal"))
+        let sheet = String(support[start.upperBound..<end.lowerBound])
+        XCTAssertEqual(sheet.components(separatedBy: ".tint(tint.calendar(dark: scheme == .dark))").count - 1, 2,
+                       "the calendar and the time")
+        XCTAssertFalse(sheet.contains("AppTheme.accent"), "no fixed green left in Pilih Tanggal")
+        XCTAssertFalse(try code("DiPo/AddTransactionSheet.swift").contains("ROYAL"), "no ROYAL label")
+    }
+
     /// Fahmi's TestFlight review of build 211 (relayed on PR #282, 2026-12-12):
     /// Expense goes up, Income comes down, as the edit form and Home draw them.
     func testArrowsFollowDiPo() throws {
