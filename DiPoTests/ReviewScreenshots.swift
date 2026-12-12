@@ -29,9 +29,11 @@ final class ReviewScreenshots: XCTestCase {
 
     func testCatatTransaksi() throws {
         let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
         let savedLanguage = LanguageManager.shared.current
         defer {
             PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
             LanguageManager.shared.current = savedLanguage
         }
         CurrencyManager.shared.preferredCurrency = "IDR"
@@ -44,6 +46,10 @@ final class ReviewScreenshots: XCTestCase {
 
         for royal in [false, true] {
             PremiumManager.shared.plan = royal ? .royal : .free
+            // Royal counts only once signed in (PremiumManager.canAccess), so
+            // the Royal pictures sign the demo user in: the currency shows its
+            // chevron, as a paying user sees it, not Free's padlock.
+            UserSession.shared.userID = royal ? "review-screenshots" : nil
             let tint = BrandTint(isRoyal: royal)
             let plan = royal ? "royal" : "free"
             for scheme in [ColorScheme.light, .dark] {
