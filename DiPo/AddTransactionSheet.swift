@@ -16,6 +16,10 @@ struct AddTransactionSheet: View {
     /// purchase somewhere else. Off for the generic add-transaction entry, where
     /// preselect is only a starting point the user is free to change.
     var lockToPreselectedCard: Bool = false
+    /// A name to open with, for a caller that already knows it. It goes
+    /// through the name field's own detection, as if typed. The review
+    /// screenshots use it to show a detected category.
+    var initialName: String? = nil
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var activeDebts: [DebtRecord]
@@ -808,6 +812,7 @@ struct AddTransactionSheet: View {
                 selectedCategory = pre
                 if pre == .debtPayment { txType = .expense }
             }
+            if let initialName, name.isEmpty { name = initialName }
         }
         .sheet(isPresented: $showConversionPaywall) {
             PaywallView()

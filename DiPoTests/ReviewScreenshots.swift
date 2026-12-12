@@ -4,7 +4,8 @@ import SwiftData
 @testable import DiPo
 
 /// Pictures of the Catat Transaksi form for a pull request's review: Free and
-/// Royal, light and dark — the form, the date sheet and the success modal —
+/// Royal, light and dark — the form empty and with a detected category, the
+/// date sheet and the success modal —
 /// drawn by the app's own views in the simulator over a demo account. Asked
 /// for on PR #282 ("screenshot Simulator untuk Free dan Royal, Light dan Dark,
 /// serta date sheet"), where an HTML replica had been the only check.
@@ -48,6 +49,10 @@ final class ReviewScreenshots: XCTestCase {
             for scheme in [ColorScheme.light, .dark] {
                 let mode = scheme == .dark ? "dark" : "light"
                 try shoot(AddTransactionSheet(vm: vm), "catat-\(plan)-\(mode)", scheme, container)
+                // A name DiPo knows, so the detected tile wears its sparkle
+                // and the line under the tiles says why.
+                try shoot(AddTransactionSheet(vm: vm, initialName: "Warung makan"),
+                          "deteksi-\(plan)-\(mode)", scheme, container)
                 try shoot(Self.dateSheet(tint), "tanggal-\(plan)-\(mode)", scheme, container)
                 try shoot(Self.success(tint), "sukses-\(plan)-\(mode)", scheme, container)
             }

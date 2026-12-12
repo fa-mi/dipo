@@ -39,11 +39,12 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertFalse(tab.contains("PlusShortcutRoutes"), "no shortcut router")
     }
 
-    /// Category is a row that opens the searchable picker.
+    /// The searchable category picker is still a tap away, behind the
+    /// magnifier beside Kategori; a pick there counts as the user's own.
     func testCategoryIsASearchablePicker() throws {
         let form = try code("DiPo/AddTransactionSheet.swift")
-        XCTAssertTrue(form.contains("showCategorySheet = true"), "the row raises the picker")
-        XCTAssertTrue(form.contains("CategoryPickerSheet(categories: availableCategories, selection: $selectedCategory)"))
+        XCTAssertTrue(form.contains("showCategorySheet = true"), "the magnifier raises the picker")
+        XCTAssertTrue(form.contains("CategoryPickerSheet(categories: availableCategories, selection: categoryByHand)"))
 
         let support = try code("DiPo/AddTransactionSupport.swift")
         XCTAssertTrue(support.contains("struct CategoryPickerSheet"))

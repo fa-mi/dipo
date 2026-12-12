@@ -207,6 +207,9 @@ struct TxPickerSheet<Content: View>: View {
 
     /// The form's margin, so the sheet's edges line up with the form's.
     private let margin: CGFloat = 20
+    /// Title to picker: small, because the calendar already opens with its own
+    /// space above the month (simulator screenshots, PR #284).
+    private let headGap: CGFloat = 4
     private let gap: CGFloat = 16
     private let top: CGFloat = 20
     private let bottom: CGFloat = 12
@@ -218,22 +221,24 @@ struct TxPickerSheet<Content: View>: View {
     }
 
     private var fittedHeight: CGFloat {
-        top + headerHeight + gap + contentHeight + gap + doneHeight + bottom
+        top + headerHeight + headGap + contentHeight + gap + doneHeight + bottom
     }
 
     var body: some View {
-        VStack(spacing: gap) {
+        VStack(spacing: 0) {
             // The cross sits in a 44pt target; its glyph, not the target,
             // lines up with Done's edge.
             TxSheetHeader(title: title) { dismiss() }
                 .padding(.leading, margin)
                 .padding(.trailing, margin - 13)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                .padding(.bottom, headGap)
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 12) {
                     content
                 }
                 .padding(.horizontal, margin)
+                .containerRelativeFrame(.horizontal)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -252,6 +257,7 @@ struct TxPickerSheet<Content: View>: View {
             .buttonStyle(ScaleButtonStyle())
             .padding(.horizontal, margin)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { doneHeight = $0 }
+            .padding(.top, gap)
         }
         .padding(.top, top)
         .padding(.bottom, bottom)
