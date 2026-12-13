@@ -279,13 +279,17 @@ struct AddTransactionSheet: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(on ? AppTheme.textPrimary
+                    .foregroundStyle(on ? brand.onMark
                                      : AppTheme.textSecondary.opacity(blocked ? 0.35 : 1))
                     .frame(maxWidth: .infinity, minHeight: 44)
+                    // The chosen kind wears the brand: green for Free, gold
+                    // for Royal; the other stays neutral (Fahmi, relayed on
+                    // PR #284, 2026-12-13). A selection, so the flat mark,
+                    // not the action buttons' metal (ADR-035).
                     .background {
                         if on {
                             RoundedRectangle(cornerRadius: 11)
-                                .fill(AppTheme.cardDark)
+                                .fill(brand.mark)
                                 .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
                         }
                     }
