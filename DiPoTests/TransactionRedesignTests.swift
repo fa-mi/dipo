@@ -100,7 +100,7 @@ final class TransactionRedesignTests: XCTestCase {
     /// old layout still on screen; this keeps the two together.
     func testLayoutFollowsTheMockup() throws {
         let form = try code("DiPo/AddTransactionSheet.swift")
-        XCTAssertTrue(form.contains("navigationTitle(loc(\"tx.add_title\"))"), "titled Tambah Transaksi")
+        XCTAssertTrue(form.contains("navigationTitle(loc(\"tx.add_title\"))"), "titled Catat Transaksi")
         XCTAssertTrue(form.contains("loc(\"tx.amount_label\")"), "Nominal over the figure")
         XCTAssertTrue(form.contains("TxFieldRow(loc(\"tx.name_label\"))"), "Nama is a row")
         XCTAssertTrue(form.contains("TxPickerRow(label: loc(\"common.date\")"), "Tanggal is a row")
@@ -333,8 +333,12 @@ final class TransactionRedesignTests: XCTestCase {
         LanguageManager.shared.withLanguage(.indonesian) {
             XCTAssertEqual(loc("tx.saved_back_home"), "Kembali ke Beranda")
             XCTAssertEqual(loc("tx.saved_add_another"), "Tambah Lagi")
-            XCTAssertEqual(loc("tx.add_title"), "Tambah Transaksi")
+            // Fahmi chose the title after build 214 (ADR-038).
+            XCTAssertEqual(loc("tx.add_title"), "Catat Transaksi")
             XCTAssertEqual(loc("tx.amount_label"), "Nominal")
+        }
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertEqual(loc("tx.add_title"), "Log Transaction")
         }
     }
 }
