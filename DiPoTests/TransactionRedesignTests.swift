@@ -223,6 +223,23 @@ final class TransactionRedesignTests: XCTestCase {
                       "the first-transaction button")
     }
 
+    /// The final alignment Fahmi agreed (relayed on PR #284, 2026-12-13): the
+    /// chosen kind wears the brand, green for Free and gold for Royal, and the
+    /// other stays neutral. Expense keeps ↑ and Income ↓.
+    func testTheChosenKindWearsTheBrand() throws {
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        let start = try XCTUnwrap(form.range(of: "private var typeSection"))
+        let end = try XCTUnwrap(form.range(of: "private var", range: start.upperBound..<form.endIndex))
+        let section = String(form[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(section.contains(".fill(brand.mark)"), "the chosen kind is filled in the brand colour")
+        XCTAssertTrue(section.contains("on ? brand.onMark"), "its label is the ink that reads on that fill")
+        XCTAssertTrue(section.contains(": AppTheme.textSecondary"), "the other kind stays neutral")
+        XCTAssertFalse(section.contains("AppTheme.cardDark"), "no neutral pill left on the chosen kind")
+        XCTAssertFalse(section.contains("actionFill"), "a selection, not an action: no metal")
+        XCTAssertEqual(AddTransactionSheet.AddTxType.expense.icon, "arrow.up.circle.fill")
+        XCTAssertEqual(AddTransactionSheet.AddTxType.income.icon, "arrow.down.circle.fill")
+    }
+
     /// Fahmi, after build 213: "catat transaksi tanggal emas untuk royal", and
     /// no ROYAL label, since the gold already says it (ADR-037). The calendar
     /// takes the gold that reads on each ground; Free keeps its green.
