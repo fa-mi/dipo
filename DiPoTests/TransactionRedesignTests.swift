@@ -231,11 +231,14 @@ final class TransactionRedesignTests: XCTestCase {
         let start = try XCTUnwrap(form.range(of: "private var typeSection"))
         let end = try XCTUnwrap(form.range(of: "private var", range: start.upperBound..<form.endIndex))
         let section = String(form[start.upperBound..<end.lowerBound])
-        XCTAssertTrue(section.contains(".fill(brand.mark)"), "the chosen kind is filled in the brand colour")
+        // Fahmi on build 216 (2026-12-14): Royal's gold here matches the
+        // tab bar's +, the metal; Free's `actionFill` is its plain green.
+        XCTAssertTrue(section.contains(".fill(brand.actionFill)"), "the chosen kind is filled in the brand colour")
+        XCTAssertFalse(section.contains(".fill(brand.mark)"), "not the flat gold that read muddy beside the +")
+        XCTAssertFalse(section.contains("actionGlow"), "a selection, not an action: no glow")
         XCTAssertTrue(section.contains("on ? brand.onMark"), "its label is the ink that reads on that fill")
         XCTAssertTrue(section.contains(": AppTheme.textSecondary"), "the other kind stays neutral")
         XCTAssertFalse(section.contains("AppTheme.cardDark"), "no neutral pill left on the chosen kind")
-        XCTAssertFalse(section.contains("actionFill"), "a selection, not an action: no metal")
         XCTAssertEqual(AddTransactionSheet.AddTxType.expense.icon, "arrow.up.circle.fill")
         XCTAssertEqual(AddTransactionSheet.AddTxType.income.icon, "arrow.down.circle.fill")
     }

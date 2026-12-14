@@ -46,6 +46,9 @@ struct BrandTint: Equatable {
     /// so its gold lights up the way Free's green does (Fahmi's choice B,
     /// 2026-12-12, ADR-035). Dark ink reads 6.89:1 at the deep end and
     /// 14.14:1 at the light one. Lines, charts and marks keep `mark`.
+    /// The chosen Pengeluaran/Pemasukan in Catat Transaksi wears it too,
+    /// without the glow, so Royal's gold there matches the + (Fahmi,
+    /// 2026-12-14).
     var actionFill: AnyShapeStyle {
         isRoyal
             ? AnyShapeStyle(LinearGradient(colors: metal, startPoint: .top, endPoint: .bottom))
