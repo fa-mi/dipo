@@ -371,7 +371,7 @@ struct AddTransactionSheet: View {
     private var currencyPrefix: some View {
         if PremiumManager.shared.canAccess(.smartConversion) {
             Menu {
-                ForEach(CurrencyManager.supportedCurrencies, id: \.code) { c in
+                ForEach(CurrencyManager.pickerCurrencies(keeping: currency), id: \.code) { c in
                     Button {
                         HapticManager.shared.tap()
                         currency = c.code

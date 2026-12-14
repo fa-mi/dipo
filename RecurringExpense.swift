@@ -310,11 +310,9 @@ final class RecurringExpenseViewModel {
     static let categories: [TxCategory] = [
         .commitment, .bills, .food, .transport, .shopping, .health, .travel, .other
     ]
-    /// Every currency the app can actually price and convert. Was hardcoded to
-    /// ["USD", "IDR"] while CurrencyManager already fetched live rates for a
-    /// dozen — so a euro or Singapore-dollar subscription had no way in even
-    /// though the conversion behind it worked fine.
-    var currencies: [String] { CurrencyManager.supportedCurrencies.map(\.code) }
+    /// Rupiah and dollar, plus the plan's own currency when it is an older
+    /// one, so editing it keeps it (CurrencyManager.pickerCurrencies).
+    var currencies: [String] { CurrencyManager.pickerCurrencies(keeping: formCurrency).map(\.code) }
 
     func resetForm() {
         formLabel = ""; formAmount = ""; formDay = 1

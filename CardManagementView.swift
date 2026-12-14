@@ -1074,7 +1074,7 @@ struct CardFormSheet: View {
                         if !isEditing {
                             VStack(alignment: .leading, spacing: 8) {
                                 Menu {
-                                    ForEach(CurrencyManager.supportedCurrencies, id: \.code) { c in
+                                    ForEach(CurrencyManager.pickerCurrencies(keeping: cardCurrency), id: \.code) { c in
                                         Button {
                                             HapticManager.shared.select()
                                             cardCurrency = c.code
