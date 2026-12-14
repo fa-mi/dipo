@@ -159,6 +159,36 @@ jobs:
           done
           echo "::error::The Firebase emulators did not start"; cat emulators.log; exit 1
 
+      # Diagnosis, not a fix. On main this job fails now and then with the
+      # first anonymous sign-in timing out after 60 s, while later tests take
+      # about a second; even green runs take 6–13 s for the first one. This
+      # records, from the runner itself, how long the Auth emulator takes to
+      # answer a sign-up (every 15 s) and whether Google answers over HTTPS
+      # (every minute; the app's Analytics fetch failed TLS in the red runs).
+      # The last step prints both, pass or fail, so a red run can be compared
+      # with a green one. The sign-ups land in the demo-dipo emulator only.
+      - name: Time the emulator and the network
+        run: |
+          (
+            while true; do
+              t=$(curl -s -o /dev/null -w '%{http_code} %{time_total}s' --max-time 90 \
+                -H 'Content-Type: application/json' -d '{"returnSecureToken":true}' \
+                'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key') \
+                || t="$t (curl exit $?)"
+              echo "$(date -u +%H:%M:%S) auth-emulator $t" >> probe.log
+              sleep 15
+            done
+          ) > /dev/null 2>&1 &
+          (
+            while true; do
+              t=$(curl -s -o /dev/null -w '%{http_code} %{time_total}s' --max-time 30 \
+                'https://www.googleapis.com/discovery/v1/apis') || t="$t (curl exit $?)"
+              echo "$(date -u +%H:%M:%S) google-https $t" >> probe.log
+              sleep 60
+            done
+          ) > /dev/null 2>&1 &
+          echo "Timing every 15 s (emulator) and 60 s (Google); printed at the end of the job"
+
       - name: Pick a simulator
         id: sim
         run: |
@@ -196,6 +226,14 @@ jobs:
       - name: Emulator log
         if: failure()
         run: tail -100 emulators.log || true
+
+      # The timings from "Time the emulator and the network", with the
+      # moment the emulator tests started, to line them up.
+      - name: Emulator and network timings
+        if: always()
+        run: |
+          grep -E "Test Suite 'FirebaseEmulatorTests' started|Test Case .*FirebaseEmulatorTests" xcodebuild.log || true
+          cat probe.log || true
 
   # Could DiPo run on older iPhones? The app targets iOS 26.2, which needs an
   # iPhone 11 or newer, fully updated. iOS 17 also runs on the XS and XR,
