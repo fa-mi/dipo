@@ -184,6 +184,50 @@ final class HomeListSpeedTests: XCTestCase {
         XCTAssertFalse(recent.hasOlderOutsideWindow)
     }
 
+    /// Fahmi on build 216: Home's list was empty while search found the rows,
+    /// because nothing fell in the last 3 days and the rest of the week sat
+    /// behind "Last 7 days". An empty 3 days with rows earlier in the week
+    /// now shows the week, with no switch back to an empty view.
+    func testAnEmptyThreeDaysShowsTheWeek() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jakarta")!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 9))!
+        let today = cal.startOfDay(for: now)
+        let back = { (days: Int) in cal.date(byAdding: DateComponents(day: -days, hour: 12), to: today)! }
+        let rows = [tx(back(4), -30_000), tx(back(6), -40_000), tx(back(20), -50_000)]
+
+        let shown = TransactionSection.shown(rows.shuffled(), kind: .all, category: nil, showAll: false,
+                                             now: now, calendar: cal)
+        XCTAssertEqual(shown.rows.map(\.amount), [-30_000, -40_000], "the week, newest first")
+        XCTAssertFalse(shown.hasMoreInWeek, "no switch to a 3-day view that would be empty")
+        XCTAssertTrue(shown.hasOlderOutsideWindow, "older rows are still left to search")
+
+        // Kind counts too: no income in 3 days, some earlier in the week.
+        let mixed = rows + [tx(now.addingTimeInterval(-3_600), 2_000_000, .salary)]
+        let outgoing = TransactionSection.shown(mixed, kind: .outgoing, category: nil, showAll: false,
+                                                now: now, calendar: cal)
+        XCTAssertEqual(outgoing.rows.map(\.amount), [-30_000, -40_000])
+
+        // Something in the last 3 days: the 3-day view as before, the week
+        // one tap away.
+        let busy = TransactionSection.shown(mixed, kind: .all, category: nil, showAll: false,
+                                            now: now, calendar: cal)
+        XCTAssertEqual(busy.rows.map(\.amount), [2_000_000])
+        XCTAssertTrue(busy.hasMoreInWeek)
+
+        // Nothing in the whole week: still empty, and search is offered.
+        let quiet = TransactionSection.shown([tx(back(20), -50_000)], kind: .all, category: nil,
+                                             showAll: false, now: now, calendar: cal)
+        XCTAssertTrue(quiet.rows.isEmpty)
+        XCTAssertTrue(quiet.hasOlderOutsideWindow)
+
+        // Home reads the list through it.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let home = try String(contentsOf: root.appendingPathComponent("DiPo/HomeTransactions.swift"),
+                              encoding: .utf8)
+        XCTAssertTrue(home.contains("let w = Self.shown(transactions,"), "Home's list goes through shown")
+    }
+
     /// Out / In / Transfer narrow the window, and what they leave out counts
     /// only rows of the same kind.
     func testKindNarrowsTheWindow() {

@@ -284,12 +284,14 @@ struct AddTransactionSheet: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     // The chosen kind wears the brand: green for Free, gold
                     // for Royal; the other stays neutral (Fahmi, relayed on
-                    // PR #284, 2026-12-13). A selection, so the flat mark,
-                    // not the action buttons' metal (ADR-035).
+                    // PR #284, 2026-12-13). Royal's gold is the tab bar
+                    // +'s metal, not the flat mark, which read muddy beside
+                    // it (Fahmi on build 216, 2026-12-14). No glow: a
+                    // selection, not an action (ADR-035).
                     .background {
                         if on {
                             RoundedRectangle(cornerRadius: 11)
-                                .fill(brand.mark)
+                                .fill(brand.actionFill)
                                 .shadow(color: .black.opacity(0.06), radius: 2, y: 1)
                         }
                     }

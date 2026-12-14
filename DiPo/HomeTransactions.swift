@@ -134,9 +134,25 @@ struct TransactionSection: View {
         return out
     }
 
+    /// What the list shows: the chosen window, except that an empty 3 days
+    /// with something earlier in the week shows the week. Fahmi saw an empty
+    /// Home list on build 216 while search found the rows; the only way to
+    /// them was "Last 7 days", which reads like a label, not a button. Then
+    /// the switch is hidden, since 3 days would show nothing again.
+    static func shown(_ transactions: [TxRecord], kind: Kind, category: TxCategory?, showAll: Bool,
+                      now: Date = Date(), calendar cal: Calendar = .current) -> Window {
+        let w = window(transactions, kind: kind, category: category, showAll: showAll,
+                       now: now, calendar: cal)
+        guard !showAll, w.rows.isEmpty, w.hasMoreInWeek else { return w }
+        var week = window(transactions, kind: kind, category: category, showAll: true,
+                          now: now, calendar: cal)
+        week.hasMoreInWeek = false
+        return week
+    }
+
     private var derived: Derived {
         let cal = Calendar.current
-        let w = Self.window(transactions, kind: kind, category: categoryFilter, showAll: showAll, calendar: cal)
+        let w = Self.shown(transactions, kind: kind, category: categoryFilter, showAll: showAll, calendar: cal)
 
         var out = Derived()
         out.hasMoreInWeek = w.hasMoreInWeek
