@@ -233,6 +233,9 @@ struct BackupRecurring: Codable {
     let lastChargedMonth: Int
     let lastChargedYear: Int
     let autoRecord: Bool
+    /// The holding the plan buys (schema V6). Absent in older backups, which
+    /// read as an ordinary bill.
+    var holdingID: UUID? = nil
 }
 
 struct BackupDebt: Codable {
@@ -748,7 +751,8 @@ enum BackupService {
                     cardID: r.cardID, createdAt: r.createdAt,
                     lastChargedMonth: r.lastChargedMonth,
                     lastChargedYear: r.lastChargedYear,
-                    autoRecord: r.autoRecord
+                    autoRecord: r.autoRecord,
+                    holdingID: r.holdingID
                 )
             },
             cycleIntents: intents.map { i in
@@ -967,6 +971,7 @@ enum BackupService {
             rec.lastChargedMonth = r.lastChargedMonth
             rec.lastChargedYear = r.lastChargedYear
             rec.autoRecord = r.autoRecord
+            rec.holdingID = r.holdingID
             context.insert(rec)
         }
 
@@ -1245,6 +1250,7 @@ enum BackupService {
             rec.lastChargedMonth = r.lastChargedMonth
             rec.lastChargedYear = r.lastChargedYear
             rec.autoRecord = r.autoRecord
+            rec.holdingID = r.holdingID
             context.insert(rec)
         }
         for d in payload.debts {

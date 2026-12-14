@@ -46,6 +46,11 @@ final class RecurringExpense {
     /// toward the monthly total, but records nothing (for bills paid from an
     /// account not tracked in DiPo).
     var autoRecord: Bool = true
+    /// The investment each charge buys, such as a monthly saving into
+    /// Pegadaian gold (Fahmi, 2026-12-14). When set, every charge the engine
+    /// posts also adds a Buy lot to that holding (RecurringInvestment). nil
+    /// for an ordinary bill. Added in schema V6.
+    var holdingID: UUID? = nil
 
     var category: TxCategory {
         get { TxCategory(rawValue: categoryRaw) ?? .commitment }
@@ -144,6 +149,16 @@ struct RecurringExpenseEngine {
                 continue
             }
 
+            // The investment this plan buys, if any. Fetched only for a plan
+            // that names one. Its charges are investing, wherever the plan was
+            // filed, so Smart Budget counts them in Invest & Debt as it does a
+            // purchase entered by hand (InvestmentCash).
+            let holding: InvestmentHolding? = e.holdingID.flatMap { id in
+                (try? context.fetch(FetchDescriptor<InvestmentHolding>(
+                    predicate: #Predicate { $0.id == id })))?.first
+            }
+            let category: TxCategory = holding != nil ? .investment : e.category
+
             // Catch up on months the app wasn't opened — same reasoning as the
             // salary engine. Missing a kos charge makes that cycle look cheap
             // and quietly flatters every ratio built on it. Bounded by the
@@ -208,14 +223,14 @@ struct RecurringExpenseEngine {
                                                                   salaryDates: salaryDates)
                 if let match = RecurringManualMatch.find(
                     amount: abs(txAmount), currency: txCurrency.isEmpty ? cardCurrency : txCurrency,
-                    planLabel: e.label, planCategory: e.category, due: due,
+                    planLabel: e.label, planCategory: category, due: due,
                     from: RecurringManualMatch.windowStart(due: due, periodStart: periodStart,
                                                            previousCharge: previous, cal: cal),
                     to: Date(), in: card.transactions, excluding: claimed) {
                     claimed.insert(match.id)
                     PendingInbox.capture(name: e.label, amount: txAmount,
                                          currency: txCurrency.isEmpty ? cardCurrency : txCurrency,
-                                         date: due, category: e.category, cardID: card.id,
+                                         date: due, category: category, cardID: card.id,
                                          source: .recurring, rawText: match.id.uuidString,
                                          context: context)
                     e.lastChargedMonth = m
@@ -233,8 +248,8 @@ struct RecurringExpenseEngine {
                     amount: txAmount,
                     type: "tx.type.purchase",
                     icon: String(e.label.prefix(2).uppercased()),
-                    iconBgHex: e.category.iconBg,
-                    category: e.category,
+                    iconBgHex: category.iconBg,
+                    category: category,
                     currency: txCurrency,
                     notes: "tx.note.recurring_auto",
                     fxOriginalAmount: fxOriginal,
@@ -246,6 +261,15 @@ struct RecurringExpenseEngine {
                 // added only via the parent's array. Insert-then-append is safe.
                 context.insert(tx)
                 card.transactions.append(tx)
+
+                // A plan that buys an investment adds what the payment bought.
+                if let holding {
+                    let cost = RecurringInvestment.cost(e.amount,
+                                                        currency: e.currency.isEmpty ? cardCurrency : e.currency,
+                                                        for: holding)
+                    RecurringInvestment.recordBuy(cost: cost, holding: holding, date: due,
+                                                  paidBy: tx, note: e.label, context: context)
+                }
 
                 // Stamp the month actually charged, not "now".
                 e.lastChargedMonth = m
@@ -304,6 +328,8 @@ final class RecurringExpenseViewModel {
     var formCurrency: String = CurrencyManager.shared.preferredCurrency
     var formCardID: UUID? = nil
     var formAutoRecord: Bool = true
+    /// The holding each payment buys; nil for an ordinary bill.
+    var formHoldingID: UUID? = nil
     var formError: String? = nil
 
     /// Expense-side categories offered in the picker (income kinds excluded).
@@ -321,6 +347,7 @@ final class RecurringExpenseViewModel {
         formCategory = .commitment
         formCurrency = CurrencyManager.shared.preferredCurrency
         formCardID = nil; formAutoRecord = true; formError = nil
+        formHoldingID = nil
         editing = nil
     }
 
@@ -331,6 +358,7 @@ final class RecurringExpenseViewModel {
         formCategory = e.category
         formCardID = e.cardID
         formAutoRecord = e.autoRecord
+        formHoldingID = e.holdingID
         // Always the expense's OWN currency. This used to overwrite it with the
         // linked card's, so opening a $10 bill for edit showed "IDR 10" and
         // saving wrote that back — silently turning a ten-dollar subscription
@@ -339,6 +367,18 @@ final class RecurringExpenseViewModel {
         formCurrency = e.currency
         editing = e
         showAddSheet = true
+    }
+
+    /// Link the plan to the holding it buys, or unlink it. A plan that buys
+    /// an investment is investing, so its category follows; unlinked, it goes
+    /// back to an ordinary bill's.
+    func buy(_ holdingID: UUID?) {
+        formHoldingID = holdingID
+        if holdingID != nil {
+            formCategory = .investment
+        } else if formCategory == .investment {
+            formCategory = .commitment
+        }
     }
 
     func validate() -> Bool {
@@ -1102,8 +1142,21 @@ struct RecurringFormSheet: View {
     @Query private var salarySchedules: [SalarySchedule]
     @Query private var savingsGoals: [SavingsGoal]
     @Query private var budgetConfigs: [CardBudgetConfig]
+    @Query(sort: \InvestmentHolding.sortOrder) private var holdings: [InvestmentHolding]
+    @State private var pm = PremiumManager.shared
 
     private var isEditing: Bool { vm.editing != nil }
+
+    /// Holdings a monthly payment can buy (RecurringInvestment.canBuy).
+    private var buyableHoldings: [InvestmentHolding] { holdings.filter(RecurringInvestment.canBuy) }
+    private var linkedHolding: InvestmentHolding? {
+        vm.formHoldingID.flatMap { id in holdings.first { $0.id == id } }
+    }
+    /// Offered to a Royal account that tracks investments, and kept on a plan
+    /// already linked (it stays visible after Royal lapses).
+    private var showsInvestmentLink: Bool {
+        linkedHolding != nil || (pm.canAccess(.investments) && !buyableHoldings.isEmpty)
+    }
 
     /// The consequence of saving this, computed live as the form is filled.
     private var impact: CommitmentImpact? {
@@ -1164,11 +1217,16 @@ struct RecurringFormSheet: View {
                                   text: $vm.formLabel)
                             .padding(.horizontal, 22)
 
-                        VStack(alignment: .leading, spacing: 10) {
-                            FormSectionLabel(text: loc("recurring.category"))
-                                .padding(.horizontal, 22)
-                            CategoryTilePicker(categories: RecurringExpenseViewModel.categories,
-                                               selection: $vm.formCategory)
+                        if showsInvestmentLink { investmentSection }
+
+                        // A plan that buys an investment is filed as investing.
+                        if linkedHolding == nil {
+                            VStack(alignment: .leading, spacing: 10) {
+                                FormSectionLabel(text: loc("recurring.category"))
+                                    .padding(.horizontal, 22)
+                                CategoryTilePicker(categories: RecurringExpenseViewModel.categories,
+                                                   selection: $vm.formCategory)
+                            }
                         }
 
                         daySection
@@ -1336,6 +1394,71 @@ struct RecurringFormSheet: View {
         }
     }
 
+    /// Which investment each payment buys: none (an ordinary bill) or one of
+    /// the holdings, such as a monthly saving into Pegadaian gold.
+    private var investmentSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FormSectionLabel(text: loc("recurring.buys_label"))
+            Menu {
+                Button {
+                    HapticManager.shared.select()
+                    vm.buy(nil)
+                } label: {
+                    Label(loc("recurring.buys_none"), systemImage: linkedHolding == nil ? "checkmark" : "")
+                }
+                ForEach(buyableHoldings, id: \.id) { h in
+                    Button {
+                        HapticManager.shared.select()
+                        vm.buy(h.id)
+                    } label: {
+                        Label(h.name, systemImage: vm.formHoldingID == h.id ? "checkmark" : h.type.icon)
+                    }
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: linkedHolding?.type.icon ?? "chart.line.uptrend.xyaxis")
+                        .font(.system(.body))
+                        .foregroundStyle(linkedHolding?.type.color ?? AppTheme.textSecondary)
+                        .frame(width: 28)
+                    Text(linkedHolding?.name ?? loc("recurring.buys_none"))
+                        .font(.system(.subheadline, weight: .medium))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 6)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(.caption2)).imageScale(.small)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                .padding(14)
+                .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+            }
+            if let line = buyPreview {
+                Text(line)
+                    .font(.system(.caption))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 22)
+    }
+
+    /// What one payment adds, worked out the way the engine will.
+    private var buyPreview: String? {
+        guard let h = linkedHolding else { return nil }
+        let amount = NumberInput.amount(vm.formAmount)
+        guard amount > 0 else { return loc("recurring.buys_sub") }
+        let price = RecurringInvestment.unitPrice(for: h)
+        guard price > 0 else { return loc("recurring.buys_no_price") }
+        let cost = RecurringInvestment.cost(amount, currency: vm.formCurrency, for: h)
+        if h.type.isAmountBased {
+            return String(format: loc("recurring.buys_amount"), investMoney(cost, h.currency), h.name)
+        }
+        let units = RecurringInvestment.units(cost: cost, price: price, type: h.type)
+        return String(format: loc("recurring.buys_preview"),
+                      investUnits(units), h.type.unitLabel,
+                      investMoney(price, h.currency), h.type.unitLabel)
+    }
+
     private var autoRecordSection: some View {
         HStack(spacing: 12) {
             Image(systemName: "wand.and.stars")
@@ -1404,10 +1527,12 @@ struct RecurringFormSheet: View {
             e.currency = vm.formCurrency
             e.cardID = vm.formCardID
             e.autoRecord = vm.formAutoRecord
+            e.holdingID = vm.formHoldingID
         } else {
             let e = RecurringExpense(label: newLabel, amount: amount, dayOfMonth: vm.formDay,
                                      category: vm.formCategory, currency: vm.formCurrency, cardID: vm.formCardID)
             e.autoRecord = vm.formAutoRecord
+            e.holdingID = vm.formHoldingID
             context.insert(e)
             // A bill with this name is live again, so its payments are not
             // leftovers of a deleted one any more.

@@ -21,7 +21,9 @@ import SwiftData
 @MainActor
 enum PriceService {
 
-    struct Quote { let price: Double; let prevClose: Double }
+    /// `buy` is what buying costs, when the feed gives it (Pegadaian's
+    /// Tabungan Emas does); 0 otherwise.
+    struct Quote { let price: Double; let prevClose: Double; var buy: Double = 0 }
 
     /// What a refresh actually did. `checked` counts holdings we got a quote for;
     /// `changed` counts the ones whose price genuinely moved. They differ often —
@@ -56,6 +58,7 @@ enum PriceService {
             if let q = quotes[goldKey(sym)] { goldQuotes[sym] = q }
         }
         GoldPricing.rememberLiveBrands(Set(goldQuotes.keys))
+        if let buy = goldQuotes[GoldFeed.symbol]?.buy { GoldPricing.rememberSavingsBuyPrice(buy) }
 
         for h in targets {
             let q: Quote?
@@ -136,7 +139,8 @@ enum PriceService {
                       let price = (node["price"] as? NSNumber)?.doubleValue, price > 0
                 else { continue }
                 let prev = (node["prevClose"] as? NSNumber)?.doubleValue ?? 0
-                out[key] = Quote(price: price, prevClose: prev)
+                let buy = (node["buy"] as? NSNumber)?.doubleValue ?? 0
+                out[key] = Quote(price: price, prevClose: prev, buy: buy)
             }
             return out
         } catch {
