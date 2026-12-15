@@ -137,6 +137,7 @@ RecurringExpense.categoryRaw: String
 RecurringExpense.createdAt: Date
 RecurringExpense.currency: String
 RecurringExpense.dayOfMonth: Int
+RecurringExpense.holdingID: Optional<UUID>?
 RecurringExpense.id: UUID
 RecurringExpense.isActive: Bool
 RecurringExpense.label: String
