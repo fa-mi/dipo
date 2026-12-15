@@ -51,20 +51,46 @@ jobs:
           udid=$(xcrun simctl list devices available -j | python3 ci/pick-simulator.py)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
-      - name: Build and test
+      # Build, boot, then test, one at a time. `xcodebuild test` did all three
+      # in one go, and the simulator's first boot and the app's launch landed
+      # on a runner still busy from the build: now and then the test runner
+      # never connected ("The test runner hung before establishing
+      # connection", in seven of the 60 runs before this change), and the run
+      # failed with no test at fault. The flags match across the two
+      # xcodebuild calls so the second finds what the first built.
+      - name: Build for testing
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild build-for-testing \
             -project DiPo.xcodeproj -scheme DiPo \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath .spm \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build.log \
+            | { grep --line-buffered -E 'error:|\*\* (TEST )?BUILD' || true; }
+
+      - name: Boot the simulator
+        timeout-minutes: 10
+        run: ci/boot-simulator.sh "${{ steps.sim.outputs.udid }}"
+
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project DiPo.xcodeproj -scheme DiPo \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath DerivedData \
             -clonedSourcePackagesDirPath .spm \
             -resultBundlePath DiPo.xcresult \
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee xcodebuild.log \
-            | { grep -E '^(Test Suite|Test Case .*(passed|failed))|error:|\*\* (BUILD|TEST)|PERF\|' || true; }
+            | { grep --line-buffered -E '^(Test Suite|Test Case .*(passed|failed))|error:|\*\* (BUILD|TEST)|PERF\|' || true; }
           # pipefail makes the step fail with xcodebuild's status; the grep
           # group always succeeds, so it can't mask or cause a failure.
+          # --line-buffered keeps each line's time in the step log true.
 
       # release.yml sends each build's dSYMs to Crashlytics with this tool,
       # from the same package checkout. Releases can't run on a PR, so the
@@ -83,17 +109,18 @@ jobs:
           echo "upload-symbols found and takes -gsp and -p:"
           printf '%s\n' "$usage" | head -20
 
-      # The grep above keeps the step log readable; the failures in full.
+      # The greps above keep the step logs readable; the failures in full.
       - name: Summarise failures
         if: failure()
         run: |
-          grep -E 'error:|failed|BEGIN SchemaFingerprint|END SchemaFingerprint' xcodebuild.log | head -200 || true
-          sed -n '/BEGIN SchemaFingerprint.txt/,/END SchemaFingerprint.txt/p' xcodebuild.log | head -400 || true
+          cat build.log xcodebuild.log 2>/dev/null \
+            | grep -E 'error:|failed|BEGIN SchemaFingerprint|END SchemaFingerprint' | head -200 || true
+          sed -n '/BEGIN SchemaFingerprint.txt/,/END SchemaFingerprint.txt/p' xcodebuild.log 2>/dev/null | head -400 || true
           # A run that stops with no failed test (a crash, a lost simulator)
           # gives its reason in the indented lines under "Testing failed:",
           # and xcodebuild says where it restarted after a crash.
-          sed -n '/^Testing failed:/,/^\*\* TEST/p' xcodebuild.log | head -40 || true
-          grep -E 'Restarting after|crashed|Lost connection|timed out' xcodebuild.log | head -20 || true
+          sed -n '/^Testing failed:/,/^\*\* TEST/p' xcodebuild.log 2>/dev/null | head -40 || true
+          grep -E 'Restarting after|crashed|Lost connection|timed out|hung' xcodebuild.log 2>/dev/null | head -20 || true
 
       - name: Upload results
         if: failure()
@@ -102,6 +129,7 @@ jobs:
           name: xcode-results
           path: |
             DiPo.xcresult
+            build.log
             xcodebuild.log
           retention-days: 7
 
@@ -112,6 +140,13 @@ jobs:
   # rules file is loaded, so the emulator allows every read and write; the
   # production rules are tested in dipo-backend. firebase-tools is pinned to
   # the version dipo-backend uses.
+  #
+  # The order matters. The emulators run on Java, and they used to start
+  # before a 20-minute build and a first simulator boot that took the whole
+  # runner: a sign-up the emulator answers in 0.02 s took up to 55 s (measured
+  # from the runner in #290), and the first sign-in in the tests timed out at
+  # 60 s in five of those 60 runs. Now: build, boot and settle, start the
+  # emulators, check they answer quickly, then test.
   sdk-emulator:
     runs-on: xcode-27
     timeout-minutes: 60
@@ -131,6 +166,33 @@ jobs:
         with:
           path: .spm
           key: spm-${{ runner.os }}-${{ hashFiles('DiPo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Pick a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 ci/pick-simulator.py)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      # Signed to run locally ("-", no certificate or profile), not unsigned
+      # as in build-and-test: Firebase Auth keeps the signed-in user in the
+      # keychain, and an unsigned app has no keychain entitlement (SecItemAdd
+      # -34018), so every sign-in failed. Signing happens here, at build time.
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project DiPo.xcodeproj -scheme DiPo \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath .spm \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
+            2>&1 | tee build.log \
+            | { grep --line-buffered -E 'error:|\*\* (TEST )?BUILD' || true; }
+
+      - name: Boot the simulator
+        timeout-minutes: 10
+        run: ci/boot-simulator.sh "${{ steps.sim.outputs.udid }}"
 
       # The emulators are a Node tool that runs Firestore on Java.
       - uses: actions/setup-node@v7
@@ -159,15 +221,27 @@ jobs:
           done
           echo "::error::The Firebase emulators did not start"; cat emulators.log; exit 1
 
-      # Diagnosis, not a fix. On main this job fails now and then with the
-      # first anonymous sign-in timing out after 60 s, while later tests take
-      # about a second; even green runs take 6–13 s for the first one. This
-      # records, from the runner itself, how long the Auth emulator takes to
-      # answer a sign-up (every 15 s) and whether Google answers over HTTPS
-      # (every minute; the app's Analytics fetch failed TLS in the red runs).
-      # The last step prints both, pass or fail, so a red run can be compared
-      # with a green one. The sign-ups land in the demo-dipo emulator only.
-      - name: Time the emulator and the network
+      # Up is not the same as quick: the tests give a sign-in 60 s. Three
+      # sign-ups in a row under a second each, or say how slow it was. The
+      # sign-ups land in the demo-dipo emulator only.
+      - name: Check the emulator answers quickly
+        run: |
+          quick=0
+          for _ in $(seq 1 60); do
+            t=$(curl -s -o /dev/null -w '%{time_total}' --max-time 90 \
+              -H 'Content-Type: application/json' -d '{"returnSecureToken":true}' \
+              'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key') || t=90
+            echo "sign-up ${t}s"
+            if awk -v t="$t" 'BEGIN { exit !(t < 1) }'; then quick=$((quick + 1)); else quick=0; fi
+            [ "$quick" -ge 3 ] && { echo "Quick three times in a row"; exit 0; }
+            sleep 2
+          done
+          echo "::warning::The Auth emulator was still slow after 60 sign-ups; testing anyway"
+
+      # One sign-up every 15 s while the tests run, printed at the end, pass
+      # or fail, so a slow sign-in in the tests can be lined up with the
+      # emulator's own speed at that moment.
+      - name: Time the emulator during the tests
         run: |
           (
             while true; do
@@ -179,26 +253,7 @@ jobs:
               sleep 15
             done
           ) > /dev/null 2>&1 &
-          (
-            while true; do
-              t=$(curl -s -o /dev/null -w '%{http_code} %{time_total}s' --max-time 30 \
-                'https://www.googleapis.com/discovery/v1/apis') || t="$t (curl exit $?)"
-              echo "$(date -u +%H:%M:%S) google-https $t" >> probe.log
-              sleep 60
-            done
-          ) > /dev/null 2>&1 &
-          echo "Timing every 15 s (emulator) and 60 s (Google); printed at the end of the job"
 
-      - name: Pick a simulator
-        id: sim
-        run: |
-          udid=$(xcrun simctl list devices available -j | python3 ci/pick-simulator.py)
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-
-      # Signed to run locally ("-", no certificate or profile), not unsigned
-      # as in build-and-test: Firebase Auth keeps the signed-in user in the
-      # keychain, and an unsigned app has no keychain entitlement (SecItemAdd
-      # -34018), so every sign-in failed.
       - name: Run the emulator tests
         env:
           # xcodebuild hands TEST_RUNNER_-prefixed variables to the tests,
@@ -207,15 +262,15 @@ jobs:
           TEST_RUNNER_DIPO_FIRESTORE_EMULATOR: 127.0.0.1:8080
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project DiPo.xcodeproj -scheme DiPo \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -only-testing:DiPoTests/FirebaseEmulatorTests \
+            -derivedDataPath DerivedData \
             -clonedSourcePackagesDirPath .spm \
             -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
             2>&1 | tee xcodebuild.log \
-            | { grep -E '^(Test Suite|Test Case .*(passed|failed|skipped))|error:|\*\* (BUILD|TEST)' || true; }
+            | { grep --line-buffered -E '^(Test Suite|Test Case .*(passed|failed|skipped))|error:|\*\* (BUILD|TEST)' || true; }
           # A skip here means the tests could not see the emulator: fail.
           if grep -qE "Test Case .*FirebaseEmulatorTests.*skipped" xcodebuild.log; then
             echo "::error::FirebaseEmulatorTests skipped: the emulator variables did not reach the tests"; exit 1
@@ -225,15 +280,15 @@ jobs:
 
       - name: Emulator log
         if: failure()
-        run: tail -100 emulators.log || true
+        run: |
+          grep -E 'error:' build.log 2>/dev/null | head -50 || true
+          tail -100 emulators.log || true
 
-      # The timings from "Time the emulator and the network", with the
-      # moment the emulator tests started, to line them up.
-      - name: Emulator and network timings
+      - name: Emulator timings
         if: always()
         run: |
-          grep -E "Test Suite 'FirebaseEmulatorTests' started|Test Case .*FirebaseEmulatorTests" xcodebuild.log || true
-          cat probe.log || true
+          grep -E "Test Suite 'FirebaseEmulatorTests' started|Test Case .*FirebaseEmulatorTests" xcodebuild.log 2>/dev/null || true
+          cat probe.log 2>/dev/null || true
 
   # Could DiPo run on older iPhones? The app targets iOS 26.2, which needs an
   # iPhone 11 or newer, fully updated. iOS 17 also runs on the XS and XR,
