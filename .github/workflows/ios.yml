@@ -173,6 +173,21 @@ jobs:
           udid=$(xcrun simctl list devices available -j | python3 ci/pick-simulator.py)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
+      # The emulators are a Node tool that runs Firestore on Java. Installed
+      # first, while the runner is idle; they start after the build and boot.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Cache the emulators
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-14.27.0
+
       # Signed to run locally ("-", no certificate or profile), not unsigned
       # as in build-and-test: Firebase Auth keeps the signed-in user in the
       # keychain, and an unsigned app has no keychain entitlement (SecItemAdd
@@ -193,20 +208,6 @@ jobs:
       - name: Boot the simulator
         timeout-minutes: 10
         run: ci/boot-simulator.sh "${{ steps.sim.outputs.udid }}"
-
-      # The emulators are a Node tool that runs Firestore on Java.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Cache the emulators
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/firebase/emulators
-          key: firebase-emulators-14.27.0
 
       - name: Start the Firebase emulators
         run: |

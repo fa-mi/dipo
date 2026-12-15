@@ -17,11 +17,20 @@ udid="$1"
 start=$(date +%s)
 
 # -b boots the device if it isn't booted, and returns once the boot, data
-# migration included, has finished.
-xcrun simctl bootstatus "$udid" -b
+# migration included, has finished. It reports progress every second or so;
+# the whole report is printed only when the boot fails.
+log=$(mktemp)
+if ! xcrun simctl bootstatus "$udid" -b > "$log" 2>&1; then
+  cat "$log"
+  echo "::error::The simulator did not boot"
+  exit 1
+fi
 echo "Simulator booted after $(( $(date +%s) - start ))s"
+# Which data migrations the first boot ran, and how often each was seen.
+grep -oE 'Running plugin [^ ]+' "$log" | sort | uniq -c | sort -rn | sed -n '1,8p' || true
 
 # What the runner is busy with once the boot is done, for a run that still
-# fails at launch: the load average and the processes using the most CPU.
+# fails at launch: the load average and the processes using the most CPU,
+# by executable name (-c).
 echo "Load average: $(sysctl -n vm.loadavg)"
-ps -Ao pcpu=,rss=,comm= -r | head -12 || true
+ps -Aco pcpu=,rss=,comm= -r | sed -n '1,12p'
