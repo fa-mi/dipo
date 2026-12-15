@@ -254,7 +254,7 @@ struct ReceiptPreviewSheet: View {
             FormSectionLabel(text: loc("receipt.field.amount"))
             HStack(spacing: 12) {
                 Menu {
-                    ForEach(CurrencyManager.supportedCurrencies, id: \.code) { c in
+                    ForEach(CurrencyManager.pickerCurrencies(keeping: scan.currency), id: \.code) { c in
                         Button {
                             HapticManager.shared.tap()
                             scan.currency = c.code

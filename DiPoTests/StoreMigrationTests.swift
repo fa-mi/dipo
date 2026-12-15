@@ -83,6 +83,63 @@ final class StoreMigrationTests: XCTestCase {
                        })
     }
 
+    /// Frozen V5 is the live models without what V6 added: the holding a
+    /// monthly expense buys.
+    func testFrozenV5MatchesTheLiveModelsMinusWhatV6Added() {
+        let v5 = SchemaFingerprintTests.fingerprint(Schema(versionedSchema: DiPoSchemaV5.self))
+        let v6 = SchemaFingerprintTests.fingerprint(Schema(versionedSchema: DiPoSchemaV6.self))
+        XCTAssertEqual(v5.split(separator: "\n"),
+                       v6.split(separator: "\n").filter { $0 != "RecurringExpense.holdingID: Optional<UUID>?" })
+    }
+
+    /// A phone on 3.5 (up to 217) holds a V5 store. Its monthly expenses come
+    /// through V6 as they were, buying nothing until one is linked to a holding.
+    func testV5StoreOpensAsCurrentWithItsPlansBuyingNothing() throws {
+        let url = dir.appendingPathComponent("default.store")
+        let schemaV5 = Schema(DiPoSchemaV5.models)
+        let planID: UUID, holdingID: UUID
+        do {
+            let container = try ModelContainer(for: schemaV5,
+                                               configurations: ModelConfiguration(schema: schemaV5, url: url))
+            let context = ModelContext(container)
+            let plan = DiPoSchemaV1.RecurringExpense()
+            plan.label = "Tabungan emas"
+            plan.amount = 150_000
+            plan.dayOfMonth = 5
+            plan.currency = "IDR"
+            plan.categoryRaw = "Commitment"
+            plan.isActive = true
+            plan.lastChargedMonth = 11
+            plan.lastChargedYear = 2026
+            context.insert(plan)
+            let holding = InvestmentHolding(type: .gold, name: "Emas", symbol: GoldFeed.symbol,
+                                            currency: "IDR", lastPrice: 1_000_000)
+            context.insert(holding)
+            try context.save()
+            planID = plan.id
+            holdingID = holding.id
+        }
+
+        let schema = Schema(versionedSchema: DiPoSchemaCurrent.self)
+        let container = try ModelContainer(for: schema, migrationPlan: DiPoMigrationPlan.self,
+                                           configurations: ModelConfiguration(schema: schema, url: url))
+        let context = ModelContext(container)
+        let plans = try context.fetch(FetchDescriptor<RecurringExpense>())
+        XCTAssertEqual(plans.map(\.id), [planID])
+        let plan = try XCTUnwrap(plans.first)
+        XCTAssertEqual(plan.label, "Tabungan emas")
+        XCTAssertEqual(plan.amount, 150_000)
+        XCTAssertEqual(plan.dayOfMonth, 5)
+        XCTAssertEqual(plan.lastChargedMonth, 11)
+        XCTAssertEqual(plan.lastChargedYear, 2026)
+        XCTAssertTrue(plan.autoRecord)
+        XCTAssertNil(plan.holdingID)
+
+        plan.holdingID = holdingID
+        try context.save()
+        XCTAssertEqual(try context.fetch(FetchDescriptor<RecurringExpense>()).first?.holdingID, holdingID)
+    }
+
     /// A phone on 3.3 (137–142) holds a V4 store. Its goals and holdings come
     /// through V5 as they were, each holding kept for no goal until it is
     /// chosen for one.

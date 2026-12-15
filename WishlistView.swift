@@ -1369,9 +1369,9 @@ struct GoalFormSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             FormSectionLabel(text: loc("savings.target_amt"))
             HStack(spacing: 12) {
-                // Every currency the app can price — this was USD and IDR only.
+                // Rupiah and dollar, plus the goal's own if it is older.
                 Menu {
-                    ForEach(CurrencyManager.supportedCurrencies, id: \.code) { c in
+                    ForEach(CurrencyManager.pickerCurrencies(keeping: currency), id: \.code) { c in
                         Button("\(c.flag) \(c.code)") { currency = c.code }
                     }
                 } label: {

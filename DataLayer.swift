@@ -518,6 +518,17 @@ final class CurrencyManager {
         supportedCurrencies.first(where: { $0.code == currency })?.flag ?? ""
     }
 
+    /// What a form offers: rupiah and dollar only (Fahmi, 2026-12-14). The
+    /// table above stays whole, so a record already in euro or yen still
+    /// converts and keeps its symbol, and `keeping` leaves that record's own
+    /// currency in its form's list, so editing it never changes it quietly.
+    static let pickerCodes = ["IDR", "USD"]
+
+    static func pickerCurrencies(keeping current: String? = nil)
+        -> [(code: String, name: String, symbol: String, flag: String)] {
+        supportedCurrencies.filter { pickerCodes.contains($0.code) || $0.code == current }
+    }
+
     // ── State ──────────────────────────────────────────────────────────
 
     var preferredCurrency: String {

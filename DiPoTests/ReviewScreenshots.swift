@@ -65,6 +65,57 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// Pengeluaran Bulanan that buys gold (Fahmi, 2026-12-14: a monthly
+    /// saving into Pegadaian gold that never showed as grams). Royal, signed
+    /// in, light and dark: the plan linked to a made-up gold holding, and a
+    /// plain bill with the field unset.
+    func testPengeluaranBulananBeliEmas() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        let savedLanguage = LanguageManager.shared.current
+        let buyKey = "gold.pegadaianBuyPerGram"
+        let savedBuy = UserDefaults.standard.object(forKey: buyKey)
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+            LanguageManager.shared.current = savedLanguage
+            if let savedBuy { UserDefaults.standard.set(savedBuy, forKey: buyKey) }
+            else { UserDefaults.standard.removeObject(forKey: buyKey) }
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+        PremiumManager.shared.plan = .royal
+        UserSession.shared.userID = "review-screenshots"
+        GoldPricing.rememberSavingsBuyPrice(2_080_000)
+
+        let container = try Self.demoAccount()
+        let context = container.mainContext
+        let gold = InvestmentHolding(type: .gold, name: "Tabungan Emas", symbol: GoldFeed.symbol,
+                                     currency: "IDR", lastPrice: 2_000_000, prevClose: 2_000_000)
+        context.insert(gold)
+        try context.save()
+        let card = try XCTUnwrap(context.fetch(FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)])).first)
+
+        func form(linked: Bool) -> RecurringExpenseViewModel {
+            let vm = RecurringExpenseViewModel()
+            vm.formLabel = linked ? "Nabung emas" : "Kos"
+            vm.formAmount = NumberInput.text(linked ? 250_000 : 900_000)
+            vm.formDay = 5
+            vm.formCardID = card.id
+            vm.formCurrency = "IDR"
+            vm.buy(linked ? gold.id : nil)
+            return vm
+        }
+
+        for scheme in [ColorScheme.light, .dark] {
+            let mode = scheme == .dark ? "dark" : "light"
+            try shoot(RecurringFormSheet(vm: form(linked: true), context: context),
+                      "bulanan-emas-royal-\(mode)", scheme, container)
+        }
+        try shoot(RecurringFormSheet(vm: form(linked: false), context: context),
+                  "bulanan-tagihan-royal-light", .light, container)
+    }
+
     // MARK: Scenes
 
     /// "Pilih Tanggal" presented as the form presents it.

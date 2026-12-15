@@ -163,6 +163,21 @@ enum GoldPricing {
         }
     }
 
+    private static let savingsBuyKey = "gold.pegadaianBuyPerGram"
+
+    /// Pegadaian's Tabungan Emas BUY price per gram, as the last refresh gave
+    /// it: what a purchase costs, a few percent above the buyback price every
+    /// holding is valued at. 0 until the feed has given one. Used only to turn
+    /// a monthly purchase into grams (RecurringInvestment).
+    static var savingsBuyPrice: Double {
+        UserDefaults.standard.double(forKey: savingsBuyKey)
+    }
+
+    static func rememberSavingsBuyPrice(_ perGram: Double) {
+        guard perGram > 0 else { return }   // a failed refresh changes nothing
+        UserDefaults.standard.set(perGram, forKey: savingsBuyKey)
+    }
+
     /// How far the buyback price still has to rise before selling would
     /// return what was paid — the spread a gold buyer starts behind by.
     /// Zero once it has.
