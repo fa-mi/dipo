@@ -145,7 +145,7 @@ jobs:
   # before a 20-minute build and a first simulator boot that took the whole
   # runner: a sign-up the emulator answers in 0.02 s took up to 55 s (measured
   # from the runner in #290), and the first sign-in in the tests timed out at
-  # 60 s in five of those 60 runs. Now: build, boot and settle, start the
+  # 60 s in five of those 60 runs. Now: build, boot, start the
   # emulators, check they answer quickly, then test.
   sdk-emulator:
     runs-on: xcode-27
