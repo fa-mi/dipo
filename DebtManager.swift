@@ -341,7 +341,7 @@ final class DebtViewModel {
     var formNotes        = ""
     var formError: String? = nil
 
-    let currencies = ["USD", "IDR"]
+    var currencies: [String] { CurrencyManager.pickerCurrencies(keeping: formCurrency).map(\.code) }
 
     var isEditing: Bool { editingDebt != nil }
 

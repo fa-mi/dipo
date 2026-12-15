@@ -113,7 +113,7 @@ final class ReceivableViewModel {
     var formRecordOutflow = true
     var formError: String? = nil
 
-    var currencies: [String] { CurrencyManager.supportedCurrencies.map(\.code) }
+    var currencies: [String] { CurrencyManager.pickerCurrencies(keeping: formCurrency).map(\.code) }
 
     func resetForm() {
         formName = ""; formAmount = ""; formNotes = ""
