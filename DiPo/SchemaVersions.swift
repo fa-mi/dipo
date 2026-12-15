@@ -147,9 +147,33 @@ nonisolated enum DiPoSchemaV4: VersionedSchema {
 /// goal at most (`InvestmentHolding.goal`, with `SavingsGoal.holdings` its
 /// inverse), and the goal counts the holding at its market value. A new
 /// optional relationship only, so the step is lightweight: every holding
-/// comes through with no goal.
+/// comes through with no goal. Builds 3.3 (143) to 3.5 (217).
+///
+/// Frozen for V6: RecurringExpense is V1's copy, which is what it still was
+/// (V1 to V5 never changed it). The other models are the live classes; V6
+/// did not change them, so they still describe V5's store. Whoever changes
+/// one of them next freezes it here first.
 nonisolated enum DiPoSchemaV5: VersionedSchema {
     static let versionIdentifier = Schema.Version(5, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            BankCard.self, TxRecord.self, SalarySchedule.self,
+            DebtRecord.self, SavingsGoal.self, DiPoSchemaV1.RecurringExpense.self,
+            Receivable.self, CardInstallment.self, CardBudgetConfig.self,
+            CycleIntent.self, InvestmentHolding.self, InvestmentLot.self,
+            DailyRollup.self, DayCheckIn.self, PendingTransaction.self,
+            PhysicalAsset.self, HeldWant.self,
+        ]
+    }
+}
+
+/// V6 lets a monthly expense buy an investment (`RecurringExpense.holdingID`,
+/// optional): each charge also adds a Buy lot to that holding, so a monthly
+/// saving into Pegadaian gold shows up as grams. A new optional property
+/// only, so the step is lightweight: every plan comes through buying nothing.
+nonisolated enum DiPoSchemaV6: VersionedSchema {
+    static let versionIdentifier = Schema.Version(6, 0, 0)
 
     static var models: [any PersistentModel.Type] {
         [
@@ -164,11 +188,12 @@ nonisolated enum DiPoSchemaV5: VersionedSchema {
 }
 
 /// The version the app runs on. Move it forward with each new version.
-typealias DiPoSchemaCurrent = DiPoSchemaV5
+typealias DiPoSchemaCurrent = DiPoSchemaV6
 
 nonisolated enum DiPoMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [DiPoSchemaV1.self, DiPoSchemaV2.self, DiPoSchemaV3.self, DiPoSchemaV4.self, DiPoSchemaV5.self]
+        [DiPoSchemaV1.self, DiPoSchemaV2.self, DiPoSchemaV3.self, DiPoSchemaV4.self, DiPoSchemaV5.self,
+         DiPoSchemaV6.self]
     }
 
     static var stages: [MigrationStage] {
@@ -181,6 +206,8 @@ nonisolated enum DiPoMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: DiPoSchemaV3.self, toVersion: DiPoSchemaV4.self),
             // A new optional relationship, holding → goal, with its inverse.
             .lightweight(fromVersion: DiPoSchemaV4.self, toVersion: DiPoSchemaV5.self),
+            // A new optional property, the holding a monthly expense buys.
+            .lightweight(fromVersion: DiPoSchemaV5.self, toVersion: DiPoSchemaV6.self),
         ]
     }
 }
