@@ -613,12 +613,14 @@ struct ProfileView: View {
                     title: plan == .free ? loc("free.user") : "DiPo \(plan.label)",
                     subtitle: plan == .free ? loc("free.title") : loc("royal.title")) {
                 if plan == .free {
-                    // The screen's one ask to pay, in Royal's colour.
+                    // Free stays green (ADR-045). Signed out, Log In above is
+                    // the screen's green action, so this one is neutral.
+                    let isGreen = session.isLoggedIn
                     Text(loc("profile.upgrade"))
                         .font(.system(.caption, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(isGreen ? AppTheme.onVividFill : AppTheme.textPrimary)
                         .padding(.horizontal, 14).padding(.vertical, 7)
-                        .background(PremiumPlan.royal.color, in: Capsule())
+                        .background(isGreen ? AppTheme.accentFill : AppTheme.cardMid, in: Capsule())
                         .fixedSize()
                 } else {
                     ListChevron()
