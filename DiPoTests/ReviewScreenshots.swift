@@ -124,12 +124,16 @@ final class ReviewScreenshots: XCTestCase {
         let savedPlan = PremiumManager.shared.plan
         let saved = (session.userID, session.displayName, session.email, session.provider)
         let savedLanguage = LanguageManager.shared.current
+        let savedName = Keychain.load(key: "user_name")
         defer {
             PremiumManager.shared.plan = savedPlan
             (session.userID, session.displayName, session.email, session.provider) = saved
             LanguageManager.shared.current = savedLanguage
+            if let savedName { Keychain.save(savedName, key: "user_name") } else { Keychain.delete(key: "user_name") }
         }
         LanguageManager.shared.current = .indonesian
+        // A made-up name, for the first letter in place of a photo (ADR-046).
+        Keychain.save("Rina", key: "user_name")
         let container = try Self.demoAccount()
 
         func signIn(_ on: Bool) {
@@ -148,9 +152,20 @@ final class ReviewScreenshots: XCTestCase {
             signIn(c.signedIn)
             for scheme in [ColorScheme.light, .dark] {
                 let mode = scheme == .dark ? "dark" : "light"
-                try shoot(NavigationStack { ProfileView(authVM: AuthViewModel()) },
+                // MainTabView sets the plan's tint (BrandTint) for every tab.
+                try shoot(NavigationStack { ProfileView(authVM: AuthViewModel()) }
+                            .environment(\.brandTint, BrandTint(isRoyal: c.plan == .royal)),
                           "\(c.name)-\(mode)", scheme, container)
             }
+        }
+        // Settings, behind the gear (ADR-046).
+        for (plan, scheme) in [(PremiumPlan.free, ColorScheme.dark), (.free, .light),
+                               (.royal, .dark), (.royal, .light)] {
+            PremiumManager.shared.plan = plan
+            signIn(true)
+            try shoot(NavigationStack { SettingsView(authVM: AuthViewModel(), signIn: ProfileSignInFlow()) }
+                        .environment(\.brandTint, BrandTint(isRoyal: plan == .royal)),
+                      "pengaturan-\(plan.rawValue)-\(scheme == .dark ? "dark" : "light")", scheme, container)
         }
         for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.royal, .dark)] {
             PremiumManager.shared.plan = plan

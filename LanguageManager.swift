@@ -289,6 +289,21 @@ final class LanguageManager {
         "profile.account":       "Account",
         "profile.section_features": "Features",
         "profile.section_settings": "Settings",
+        // Profile and Settings as ChatGPT drew them (ADR-046)
+        "profile.your_dipo":       "Your DiPo",
+        "profile.account_apple":   "Apple Account",
+        "profile.account_google":  "Google Account",
+        "profile.connected":       "Connected",
+        "profile.upgrade_title":   "Upgrade to Royal",
+        "profile.upgrade_sub":     "Unlock all premium features for a smarter finance journey.",
+        "profile.royal_sub":       "All premium features are unlocked. Enjoy the full experience! ✨",
+        "profile.edit_name_hint":  "Tap to change your name",
+        "settings.preferences":    "Preferences",
+        "settings.security":       "Security",
+        "settings.appearance_sub": "Light, Dark, or System",
+        "settings.biometric_sub":  "Open DiPo with %@",
+        "backup.export_sub":       "Save a copy of your data",
+        "backup.import_sub":       "Restore from a backup",
         "profile.subcs":       "Report bugs, feature requests & billing",
         
         // Appearance
@@ -3760,6 +3775,21 @@ final class LanguageManager {
         "profile.account":       "Akun",
         "profile.section_features": "Fitur",
         "profile.section_settings": "Pengaturan",
+        // Profil dan Pengaturan seperti gambar ChatGPT (ADR-046)
+        "profile.your_dipo":       "DiPo Kamu",
+        "profile.account_apple":   "Akun Apple",
+        "profile.account_google":  "Akun Google",
+        "profile.connected":       "Terhubung",
+        "profile.upgrade_title":   "Tingkatkan ke Royal",
+        "profile.upgrade_sub":     "Buka semua fitur premium supaya uangmu lebih teratur.",
+        "profile.royal_sub":       "Semua fitur premium sudah terbuka. Selamat menikmati! ✨",
+        "profile.edit_name_hint":  "Ketuk untuk mengganti nama",
+        "settings.preferences":    "Preferensi",
+        "settings.security":       "Keamanan",
+        "settings.appearance_sub": "Terang, Gelap, atau Sistem",
+        "settings.biometric_sub":  "Buka DiPo dengan %@",
+        "backup.export_sub":       "Simpan salinan datamu",
+        "backup.import_sub":       "Pulihkan dari file cadangan",
         "profile.subcs":       "Laporkan adanya kesalahan, request fitur & tangguhan",
 
         // Appearance
