@@ -30,10 +30,14 @@ enum PremiumPlan: String, CaseIterable {
         }
     }
 
+    /// The plan's own colour: its crown, its name and its padlocks. Royal is
+    /// gold, as on Home and in Catat Transaksi; it was purple. Free has no
+    /// colour of its own: its green is the brand's, on what to press (ADR-045:
+    /// "emas untuk member royal untuk free tetap hijau").
     var color: Color {
         switch self {
         case .free:  return AppTheme.textSecondary
-        case .royal: return AppTheme.purple
+        case .royal: return AppTheme.royalGoldText
         }
     }
 

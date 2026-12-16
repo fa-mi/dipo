@@ -116,6 +116,50 @@ final class ReviewScreenshots: XCTestCase {
                   "bulanan-tagihan-royal-light", .light, container)
     }
 
+    /// Profil and the plans page after Royal turned gold and Free stayed green
+    /// (ADR-045): Free signed out and signed in, and Royal, light and dark. A
+    /// made-up account; nothing here is anyone's real data.
+    func testProfilRoyalEmas() throws {
+        let session = UserSession.shared
+        let savedPlan = PremiumManager.shared.plan
+        let saved = (session.userID, session.displayName, session.email, session.provider)
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            (session.userID, session.displayName, session.email, session.provider) = saved
+            LanguageManager.shared.current = savedLanguage
+        }
+        LanguageManager.shared.current = .indonesian
+        let container = try Self.demoAccount()
+
+        func signIn(_ on: Bool) {
+            session.userID = on ? "review-screenshots" : nil
+            session.displayName = on ? "Rina Demo" : nil
+            session.email = on ? "rina@example.com" : nil
+            session.provider = on ? .apple : nil
+        }
+        let cases: [(name: String, plan: PremiumPlan, signedIn: Bool)] = [
+            ("profil-free-keluar", .free, false),
+            ("profil-free-masuk", .free, true),
+            ("profil-royal", .royal, true),
+        ]
+        for c in cases {
+            PremiumManager.shared.plan = c.plan
+            signIn(c.signedIn)
+            for scheme in [ColorScheme.light, .dark] {
+                let mode = scheme == .dark ? "dark" : "light"
+                try shoot(NavigationStack { ProfileView(authVM: AuthViewModel()) },
+                          "\(c.name)-\(mode)", scheme, container)
+            }
+        }
+        for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.royal, .dark)] {
+            PremiumManager.shared.plan = plan
+            signIn(true)
+            try shoot(PaywallView(), "paket-\(plan.rawValue)-\(scheme == .dark ? "dark" : "light")",
+                      scheme, container)
+        }
+    }
+
     // MARK: Scenes
 
     /// "Pilih Tanggal" presented as the form presents it.

@@ -254,7 +254,10 @@ private enum WidgetTheme {
     static let red         = adaptive(dark: 0xFF6166, light: 0xE5484D)
     static let orangeText  = adaptive(dark: 0xFB923C, light: 0xCF5F04)
     static let onVividFill = adaptive(dark: 0x0D1514, light: 0xFFFFFF)
-    static let purple      = adaptive(dark: 0xA78BFA, light: 0x8B66F8)
+    /// AppTheme.royalGoldText: Royal's crown (ADR-045; it was purple).
+    static let royalGoldText = adaptive(dark: 0xE2C277, light: 0x8E6A1F)
+    /// AppTheme.accentText: green that reads as text in both modes.
+    static let accentText  = adaptive(dark: 0x1DB87A, light: 0x087D52)
     static let secondary   = adaptive(dark: 0x8A9693, light: 0x4D6B62)
     static let track       = adaptive(dark: 0x2A3330, light: 0xE4EAE8)
     /// AppTheme.blue: debt paid and money put away, on the period line.
@@ -394,7 +397,7 @@ struct DiPoWidgetEntryView: View {
             if entry.isRoyal {
                 Image(systemName: "crown.fill")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(fullColor ? WidgetTheme.purple : Color.primary.opacity(0.8))
+                    .foregroundStyle(fullColor ? WidgetTheme.royalGoldText : Color.primary.opacity(0.8))
                     .widgetAccentable()
             }
         }
@@ -713,7 +716,8 @@ struct DiPoWidgetEntryView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
-                .foregroundStyle(fullColor ? WidgetTheme.purple : Color.primary.opacity(0.8))
+                // Free's way to Royal: Free stays green (ADR-045).
+                .foregroundStyle(fullColor ? WidgetTheme.accentText : Color.primary.opacity(0.8))
             }
         }
     }
