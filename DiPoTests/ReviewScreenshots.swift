@@ -178,7 +178,47 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// The flame's sheet while today is still open: its flame grey like the
+    /// header's, and the line saying why (Fahmi chose that after build 221).
+    /// One lit, to compare. A made-up week: Monday and Tuesday logged, today
+    /// Wednesday.
+    func testApiAbuAbu() throws {
+        let savedLanguage = LanguageManager.shared.current
+        defer { LanguageManager.shared.current = savedLanguage }
+        LanguageManager.shared.current = .indonesian
+        let container = try Self.demoAccount()
+
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jakarta")!
+        let wednesday = try XCTUnwrap(cal.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 9)))
+        let before = [1, 2].compactMap { cal.date(byAdding: .day, value: -$0, to: wednesday) }
+        var logged = Set(before.map { DailyCheckIn.key($0, calendar: cal) })
+        let open = HomeDays(streak: 2, today: .unknown,
+                            week: StreakWeek.days(now: wednesday, logged: logged, answered: [], calendar: cal))
+        logged.insert(DailyCheckIn.key(wednesday, calendar: cal))
+        let lit = HomeDays(streak: 3, today: .logged,
+                           week: StreakWeek.days(now: wednesday, logged: logged, answered: [], calendar: cal))
+
+        for (name, days, royal, scheme) in [("api-abu-free-dark", open, false, ColorScheme.dark),
+                                            ("api-abu-royal-light", open, true, .light),
+                                            ("api-menyala-free-light", lit, false, .light)] {
+            try shoot(Self.todaySheet(days, BrandTint(isRoyal: royal)), name, scheme, container)
+        }
+    }
+
     // MARK: Scenes
+
+    /// The flame's sheet presented as Home presents it, without missions.
+    private static func todaySheet(_ days: HomeDays, _ tint: BrandTint) -> some View {
+        AppTheme.bg.ignoresSafeArea()
+            .sheet(isPresented: .constant(true)) {
+                TodaySheet(days: days, missions: [], onOpen: { _ in })
+                    .environment(\.brandTint, tint)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(AppTheme.bg)
+            }
+    }
 
     /// "Pilih Tanggal" presented as the form presents it.
     private static func dateSheet(_ tint: BrandTint) -> some View {

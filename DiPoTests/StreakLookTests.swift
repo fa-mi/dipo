@@ -58,6 +58,29 @@ final class StreakLookTests: XCTestCase {
         XCTAssertEqual(StreakWeek.todayLineKey(streak: 1, today: .confirmedEmpty), "streak.today_done")
     }
 
+    /// The flame stays grey until today is accounted for (Fahmi chose that
+    /// after build 221), and the sheet it opens says why: its own flame is
+    /// grey too, and the line names the grey.
+    func testTheGreyFlameIsExplained() throws {
+        XCTAssertFalse(StreakWeek.isLit(streak: 2, today: .unknown))
+        XCTAssertTrue(StreakWeek.isLit(streak: 2, today: .logged))
+        XCTAssertTrue(StreakWeek.isLit(streak: 2, today: .confirmedEmpty))
+        XCTAssertTrue(StreakWeek.isLit(streak: 0, today: .unknown), "a sprout has nothing to light")
+
+        let streak = try code("DiPo/HomeStreak.swift")
+        XCTAssertTrue(streak.contains(".grayscale(lit ? 0 : 1)"))
+        let header = try code("DiPo/HomeCards.swift")
+        XCTAssertTrue(header.contains(".grayscale(todayDone ? 0 : 1)"))
+        XCTAssertTrue(header.contains("loc(\"streak.a11y_not_yet\")"))
+
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertTrue(loc("streak.today_open").hasPrefix("Apinya abu-abu karena hari ini belum dicatat."))
+        }
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertTrue(loc("streak.today_open").hasPrefix("The flame is grey because today isn't logged yet."))
+        }
+    }
+
     // MARK: The chain
 
     /// A link joins two days next to each other that are both accounted for;
@@ -124,7 +147,7 @@ final class StreakLookTests: XCTestCase {
 
     func testTheWordsInBothLanguages() {
         let keys = ["streak.in_a_row", "streak.in_a_row_one", "streak.today_done", "streak.today_open",
-                    "streak.start", "streak.next", "streak.next_one", "streak.title"]
+                    "streak.start", "streak.next", "streak.next_one", "streak.title", "streak.a11y_not_yet"]
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
                 for key in keys {

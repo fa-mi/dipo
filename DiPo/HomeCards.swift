@@ -88,7 +88,8 @@ struct HomeHeader: View {
 
     /// The flame and the days in a row, on a pill of the card surface so
     /// it reads as something to press; opens today's sheet. Grey until today
-    /// is accounted for.
+    /// is accounted for, and the sheet says why (Fahmi chose that over a
+    /// flame always in colour, after build 221).
     private var streakButton: some View {
         Button { HapticManager.shared.tap(); onStreak() } label: {
             HStack(spacing: 5) {
@@ -113,6 +114,8 @@ struct HomeHeader: View {
         .buttonStyle(ScaleButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(format: loc("streak.a11y"), StreakWeek.length(streak)))
+        // What the grey says, for VoiceOver.
+        .accessibilityValue(todayDone ? "" : loc("streak.a11y_not_yet"))
         .accessibilityHint(loc("streak.a11y_open"))
         .accessibilityAddTraits(.isButton)
     }

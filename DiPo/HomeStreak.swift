@@ -97,8 +97,16 @@ enum StreakWeek {
         milestones.first { $0 > n }
     }
 
+    /// The flame is lit once today is accounted for, and grey until then,
+    /// in the header and in its sheet alike. A sprout (no streak yet) has
+    /// nothing to light, so it keeps its colour.
+    static func isLit(streak: Int, today: DayKnowledge) -> Bool {
+        streak == 0 || today != .unknown
+    }
+
     /// The sentence under the figure: what today still needs, or that it is
-    /// done.
+    /// done. While the flame is grey it says why (Fahmi, after build 220:
+    /// "kenapa apinya hitam putih?").
     static func todayLineKey(streak: Int, today: DayKnowledge) -> String {
         if today != .unknown { return "streak.today_done" }
         return streak == 0 ? "streak.start" : "streak.today_open"
@@ -174,11 +182,17 @@ struct StreakCard: View {
         .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
     }
 
+    private var lit: Bool { StreakWeek.isLit(streak: days.streak, today: days.today) }
+
     /// The badge and the figure, big: the streak is the point of the sheet.
     private var hero: some View {
         HStack(alignment: .center, spacing: 14) {
             Text(verbatim: StreakWeek.badge(days.streak))
                 .font(.system(size: 52))
+                // Grey like the header's flame until today is accounted
+                // for; the line below says why.
+                .grayscale(lit ? 0 : 1)
+                .opacity(lit ? 1 : 0.6)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "\(days.streak)")
