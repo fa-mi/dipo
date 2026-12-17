@@ -277,12 +277,14 @@ struct TxDateSheet: View {
         TxPickerSheet(title: loc("tx.pick_date"), tint: tint) {
             // Green for Free, gold for Royal (ADR-037).
             DatePicker("", selection: $date, displayedComponents: .date)
+                .environment(\.locale, LanguageManager.shared.currentLocale)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
                 .tint(tint.calendar(dark: scheme == .dark))
             ListDivider(flush: true)
             TxFieldRow(loc("tx.time_label")) {
                 DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
+                    .environment(\.locale, LanguageManager.shared.currentLocale)
                     .labelsHidden()
                     .tint(tint.calendar(dark: scheme == .dark))
             }

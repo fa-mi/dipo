@@ -1212,7 +1212,7 @@ struct SharedGoalDetailView: View {
                                         Image(systemName: "arrow.down.circle.fill").font(.system(.subheadline)).foregroundStyle(AppTheme.accent)
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(c.displayName).font(.system(.caption, weight: .medium)).foregroundStyle(AppTheme.textPrimary)
-                                            Text(c.date.formatted(date: .abbreviated, time: .shortened)).font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
+                                            Text(c.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(LanguageManager.shared.currentLocale))).font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
                                         }
                                         Spacer()
                                         Text("+\(money(c.amount))").font(.system(.footnote, weight: .bold)).foregroundStyle(AppTheme.accent)
@@ -1652,6 +1652,7 @@ struct SharedGoalFormSheet: View {
 
                             if hasDeadline {
                                 DatePicker("", selection: $deadline, in: Date()..., displayedComponents: .date)
+                                    .environment(\.locale, LanguageManager.shared.currentLocale)
                                     .datePickerStyle(.graphical)
                                     .tint(AppTheme.accent)
                                     .padding(8)

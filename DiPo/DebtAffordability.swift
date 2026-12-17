@@ -215,7 +215,7 @@ struct DebtFirstAdvice: Equatable {
                 if !closeTheGapFirst, let p = faster() {
                     let date = { (months: Int) in
                         (cal.date(byAdding: .month, value: months, to: now) ?? now)
-                            .formatted(.dateTime.month(.abbreviated).year())
+                            .formatted(.dateTime.month(.abbreviated).year().locale(LanguageManager.shared.currentLocale))
                     }
                     if let slow = p.slow {
                         parts.append(String(format: loc("debt.first.faster"), date(p.fast.months),

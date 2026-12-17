@@ -546,7 +546,7 @@ struct DebtAnalysisCard: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "doc.text").font(.system(.caption, weight: .semibold))
-                        Text(String(format: loc("analysis.last"), date.formatted(.dateTime.day().month(.abbreviated))))
+                        Text(String(format: loc("analysis.last"), date.formatted(.dateTime.day().month(.abbreviated).locale(LanguageManager.shared.currentLocale))))
                             .font(.system(.caption, weight: .semibold))
                         Spacer(minLength: 4)
                         Text(loc("analysis.view")).font(.system(.caption, weight: .bold))
@@ -804,7 +804,7 @@ struct DebtAnalysisSheet: View {
                         }
 
                         Text(String(format: loc("analysis.footer"),
-                                    (analysis.createdAt ?? .now).formatted(.dateTime.day().month(.wide).year())))
+                                    (analysis.createdAt ?? .now).formatted(.dateTime.day().month(.wide).year().locale(LanguageManager.shared.currentLocale))))
                             .font(.system(.caption2))
                             .foregroundStyle(AppTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)

@@ -160,7 +160,7 @@ struct DebtSummaryCard: View {
                 fact("calendar", loc("debt.monthly_payments_label"), money(engine.totalEffectiveMinimums))
                 if let date = debtFreeDate {
                     fact("flag.checkered", loc("debt.free_label"),
-                         date.formatted(.dateTime.month(.abbreviated).year()))
+                         date.formatted(.dateTime.month(.abbreviated).year().locale(LanguageManager.shared.currentLocale)))
                 }
             }
 
@@ -557,7 +557,7 @@ struct DebtCard: View {
                             money(debt.effectiveMinimumPayment))]
         if let date = debt.payoffDate {
             parts.append(String(format: loc("debt.free_around"),
-                                date.formatted(.dateTime.month(.abbreviated).year())))
+                                date.formatted(.dateTime.month(.abbreviated).year().locale(LanguageManager.shared.currentLocale))))
         }
         if debt.monthlyInterestCost > 0.5 {
             parts.append(String(format: loc("debt.interest_line"), money(debt.monthlyInterestCost)))

@@ -234,7 +234,7 @@ struct SmartBudgetSettingsSheet: View {
             let lastDay = Calendar.current.safeDate(byAdding: .day, value: -1, to: c.end)
             return "\(f.string(from: c.start)) – \(f.string(from: lastDay))"
         }
-        return Date().formatted(.dateTime.month(.wide).year())
+        return Date().formatted(.dateTime.month(.wide).year().locale(LanguageManager.shared.currentLocale))
     }
 
     /// "Day 12 of 28" while the window runs.
@@ -1825,7 +1825,7 @@ struct BudgetGroupDetailView: View {
                                                     VStack(alignment: .leading, spacing: 3) {
                                                         Text(tx.name).font(.system(.subheadline, weight: .medium)).foregroundStyle(AppTheme.textPrimary)
                                                         HStack(spacing: 6) {
-                                                            Text(tx.date.formatted(date: .omitted, time: .shortened)).font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
+                                                            Text(tx.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(LanguageManager.shared.currentLocale))).font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
                                                             Text(tx.category.displayLabel).font(.system(.caption2, weight: .semibold)).foregroundStyle(tx.category.color)
                                                                 .padding(.horizontal, 7).padding(.vertical, 2).background(tx.category.color.opacity(0.12), in: Capsule())
                                                         }

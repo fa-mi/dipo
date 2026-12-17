@@ -299,7 +299,7 @@ struct HoldingDetailView: View {
             if let t = holding.priceUpdatedAt {
                 rowDivider
                 detailRow(loc("invest.last_updated"),
-                          t.formatted(date: .abbreviated, time: .shortened))
+                          t.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(LanguageManager.shared.currentLocale)))
             }
         }
         .padding(.vertical, 4)
@@ -347,7 +347,7 @@ struct HoldingDetailView: View {
             if let t = holding.priceUpdatedAt {
                 rowDivider
                 detailRow(loc("invest.last_updated"),
-                          t.formatted(date: .abbreviated, time: .shortened))
+                          t.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(LanguageManager.shared.currentLocale)))
             }
         }
         .padding(.vertical, 4)
@@ -651,7 +651,7 @@ private struct LotRow: View {
     }
     private var kindLabel: String { loc("invest.kind.\(lot.kindRaw)") }
     private var subtitle: String {
-        let d = lot.date.formatted(.dateTime.day().month(.abbreviated).year())
+        let d = lot.date.formatted(.dateTime.day().month(.abbreviated).year().locale(LanguageManager.shared.currentLocale))
         if lot.kind.isCash { return d }
         return "\(investUnits(lot.units)) \(holding.type.unitLabel) · \(investMoney(lot.pricePerUnit, holding.currency))"
     }

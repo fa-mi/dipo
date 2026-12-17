@@ -115,6 +115,7 @@ struct AIConfirmTxSheet: View {
                             row(loc("ai.confirm.date")) {
                                 DatePicker("", selection: $date, in: ...Date.now.addingTimeInterval(86_400 * 365),
                                            displayedComponents: [.date, .hourAndMinute])
+                                    .environment(\.locale, LanguageManager.shared.currentLocale)
                                     .labelsHidden()
                             }
                         }

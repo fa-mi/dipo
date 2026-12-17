@@ -255,7 +255,7 @@ struct SpendingAuditSheet: View {
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(1)
                 HStack(spacing: 5) {
-                    Text(r.tx.date, format: .dateTime.day().month(.abbreviated))
+                    Text(r.tx.date.formatted(.dateTime.day().month(.abbreviated).locale(LanguageManager.shared.currentLocale)))
                     if showingExcluded {
                         Text("·")
                         Text(loc(reasonKey(r.verdict)))

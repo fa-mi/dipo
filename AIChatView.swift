@@ -949,7 +949,7 @@ struct AIChatView: View {
             return "\(sign)\(cm.formatted(abs(tx.amount), currency: tx.currency)) \(tx.name) [\(tx.category.rawValue)]"
         }.joined(separator: "; ")
 
-        let monthName = Date().formatted(.dateTime.month(.wide).year())
+        let monthName = Date().formatted(.dateTime.month(.wide).year().locale(LanguageManager.shared.currentLocale))
         var lines: [String] = [
             "Currency: \(pref). Month: \(monthName).",
             "Income this month: \(cm.formatted(income, currency: pref)).",

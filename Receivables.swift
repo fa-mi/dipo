@@ -457,6 +457,7 @@ struct ReceivableFormSheet: View {
                             .tint(AppTheme.accent)
                             if vm.formHasDueDate {
                                 DatePicker("", selection: $vm.formDueDate, displayedComponents: .date)
+                                    .environment(\.locale, LanguageManager.shared.currentLocale)
                                     .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
