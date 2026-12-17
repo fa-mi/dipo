@@ -12,8 +12,10 @@ final class MinimalListTests: XCTestCase {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
-    /// The files these two screens are drawn from.
-    private let screens = ["PlanView.swift", "ProfileView.swift",
+    /// The files these screens' rows are drawn from. Profile's header
+    /// (DiPo/ProfileHeader.swift) is ChatGPT's picture, with its glow, its
+    /// metal and its outlined capsule and card (ADR-046), and is not rows.
+    private let screens = ["PlanView.swift", "ProfileView.swift", "DiPo/SettingsView.swift",
                            "DiPo/ProfileLinks.swift", "DiPo/ListRows.swift"]
 
     private func lines(of path: String) throws -> [String] {
@@ -66,22 +68,25 @@ final class MinimalListTests: XCTestCase {
     func testSectionTitlesInBothLanguages() {
         for language in [LanguageManager.Language.english, .indonesian] {
             LanguageManager.shared.withLanguage(language) {
-                for key in ["profile.account", "profile.section_features", "profile.section_settings",
+                for key in ["profile.account", "profile.your_dipo", "profile.section_settings",
+                            "settings.preferences", "settings.security", "notifpref.title",
                             "backup.section_title", "plan.section_help"] {
                     XCTAssertNotEqual(loc(key), key, "\(key) in \(language)")
                 }
             }
         }
         LanguageManager.shared.withLanguage(.indonesian) {
-            XCTAssertEqual(loc("profile.section_features"), "Fitur")
+            XCTAssertEqual(loc("profile.your_dipo"), "DiPo Kamu")
             XCTAssertEqual(loc("profile.section_settings"), "Pengaturan")
         }
     }
 
-    /// Log Out is offered once, at the bottom. The account row used to carry
-    /// a second one.
+    /// Log Out is offered once, at the bottom of Settings (ADR-046). The
+    /// account row used to carry a second one.
     func testSignOutIsOfferedOnce() throws {
-        let source = try lines(of: "ProfileView.swift").joined(separator: "\n")
-        XCTAssertEqual(source.components(separatedBy: "loc(\"profile.logout\")").count - 1, 1)
+        let settings = try lines(of: "DiPo/SettingsView.swift").joined(separator: "\n")
+        let profile = try lines(of: "ProfileView.swift").joined(separator: "\n")
+        XCTAssertEqual(settings.components(separatedBy: "loc(\"profile.logout\")").count - 1, 1)
+        XCTAssertFalse(profile.contains("loc(\"profile.logout\")"))
     }
 }

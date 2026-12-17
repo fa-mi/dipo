@@ -116,9 +116,11 @@ final class ReviewScreenshots: XCTestCase {
                   "bulanan-tagihan-royal-light", .light, container)
     }
 
-    /// Profil and the plans page after Royal turned gold and Free stayed green
-    /// (ADR-045): Free signed out and signed in, and Royal, light and dark. A
-    /// made-up account; nothing here is anyone's real data.
+    /// Profil and Pengaturan as ChatGPT drew them (ADR-046), and the plans
+    /// page, with Royal gold and Free green (ADR-045): Free signed out and
+    /// signed in, and Royal, light and dark. A made-up account; nothing here
+    /// is anyone's real data. The test host has no saved name, so the page
+    /// says "User".
     func testProfilRoyalEmas() throws {
         let session = UserSession.shared
         let savedPlan = PremiumManager.shared.plan
@@ -148,9 +150,25 @@ final class ReviewScreenshots: XCTestCase {
             signIn(c.signedIn)
             for scheme in [ColorScheme.light, .dark] {
                 let mode = scheme == .dark ? "dark" : "light"
-                try shoot(NavigationStack { ProfileView(authVM: AuthViewModel()) },
+                // MainTabView sets the plan's tint (BrandTint) for every tab.
+                try shoot(NavigationStack { ProfileView(authVM: AuthViewModel()) }
+                            .environment(\.brandTint, BrandTint(isRoyal: c.plan == .royal)),
                           "\(c.name)-\(mode)", scheme, container)
             }
+        }
+        // Settings, behind the gear (ADR-046).
+        for (plan, scheme) in [(PremiumPlan.free, ColorScheme.dark), (.free, .light),
+                               (.royal, .dark), (.royal, .light)] {
+            PremiumManager.shared.plan = plan
+            signIn(true)
+            // Pushed, as the gear opens it, so the bar has its back chevron.
+            try shoot(NavigationStack {
+                          AppTheme.bg.navigationDestination(isPresented: .constant(true)) {
+                              SettingsView(authVM: AuthViewModel(), signIn: ProfileSignInFlow())
+                          }
+                      }
+                      .environment(\.brandTint, BrandTint(isRoyal: plan == .royal)),
+                      "pengaturan-\(plan.rawValue)-\(scheme == .dark ? "dark" : "light")", scheme, container)
         }
         for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.royal, .dark)] {
             PremiumManager.shared.plan = plan
