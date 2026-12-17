@@ -51,6 +51,15 @@ final class ProfileSettingsTests: XCTestCase {
         XCTAssertTrue(profile.contains(".toolbar(.hidden, for: .navigationBar)"))
     }
 
+    /// Settings' title sits in the middle of the bar, as drawn: the editor
+    /// role put it on the left on iOS 26.
+    func testTheSettingsTitleIsCentred() throws {
+        let settings = try code("DiPo/SettingsView.swift")
+        let lines = settings.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+        XCTAssertFalse(lines.contains { $0.contains(".toolbarRole(.editor)") })
+        XCTAssertTrue(settings.contains(".navigationBarTitleDisplayMode(.inline)"))
+    }
+
     /// Settings in the picture's order.
     func testSettingsInThePicturesOrder() throws {
         let settings = try code("DiPo/SettingsView.swift")

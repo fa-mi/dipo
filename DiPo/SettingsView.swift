@@ -77,8 +77,8 @@ struct SettingsView: View {
         .navigationTitle(loc("profile.section_settings"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(AppTheme.bg, for: .navigationBar)
-        // The back button is the chevron alone, as drawn.
-        .toolbarRole(.editor)
+        // The title sits in the middle of the bar, as drawn. No
+        // `.toolbarRole(.editor)`: on iOS 26 it moved the title to the left.
         .phoneColumn()
         .overlay { backupBusyOverlay }
         // Sign-out confirmation — warning tone (orange) since it's reversible:
@@ -749,7 +749,6 @@ private struct SettingsPage<Content: View>: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(AppTheme.bg, for: .navigationBar)
-        .toolbarRole(.editor)
         .phoneColumn()
     }
 }
