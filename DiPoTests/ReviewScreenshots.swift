@@ -116,24 +116,22 @@ final class ReviewScreenshots: XCTestCase {
                   "bulanan-tagihan-royal-light", .light, container)
     }
 
-    /// Profil and the plans page after Royal turned gold and Free stayed green
-    /// (ADR-045): Free signed out and signed in, and Royal, light and dark. A
-    /// made-up account; nothing here is anyone's real data.
+    /// Profil and Pengaturan as ChatGPT drew them (ADR-046), and the plans
+    /// page, with Royal gold and Free green (ADR-045): Free signed out and
+    /// signed in, and Royal, light and dark. A made-up account; nothing here
+    /// is anyone's real data. The test host has no saved name, so the page
+    /// says "User".
     func testProfilRoyalEmas() throws {
         let session = UserSession.shared
         let savedPlan = PremiumManager.shared.plan
         let saved = (session.userID, session.displayName, session.email, session.provider)
         let savedLanguage = LanguageManager.shared.current
-        let savedName = Keychain.load(key: "user_name")
         defer {
             PremiumManager.shared.plan = savedPlan
             (session.userID, session.displayName, session.email, session.provider) = saved
             LanguageManager.shared.current = savedLanguage
-            if let savedName { Keychain.save(savedName, key: "user_name") } else { Keychain.delete(key: "user_name") }
         }
         LanguageManager.shared.current = .indonesian
-        // A made-up name, for the first letter in place of a photo (ADR-046).
-        Keychain.save("Rina", key: "user_name")
         let container = try Self.demoAccount()
 
         func signIn(_ on: Bool) {
@@ -163,8 +161,13 @@ final class ReviewScreenshots: XCTestCase {
                                (.royal, .dark), (.royal, .light)] {
             PremiumManager.shared.plan = plan
             signIn(true)
-            try shoot(NavigationStack { SettingsView(authVM: AuthViewModel(), signIn: ProfileSignInFlow()) }
-                        .environment(\.brandTint, BrandTint(isRoyal: plan == .royal)),
+            // Pushed, as the gear opens it, so the bar has its back chevron.
+            try shoot(NavigationStack {
+                          AppTheme.bg.navigationDestination(isPresented: .constant(true)) {
+                              SettingsView(authVM: AuthViewModel(), signIn: ProfileSignInFlow())
+                          }
+                      }
+                      .environment(\.brandTint, BrandTint(isRoyal: plan == .royal)),
                       "pengaturan-\(plan.rawValue)-\(scheme == .dark ? "dark" : "light")", scheme, container)
         }
         for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.royal, .dark)] {

@@ -253,10 +253,15 @@ struct ProfileView: View {
                 editNameText = authVM.savedName
                 withAnimation(.spring(response: 0.35)) { isEditingName = true }
             } label: {
+                // The whole row, and a little smaller rather than cut short:
+                // the Royal review shots drew a four-letter name as "Us...".
                 Text(authVM.savedName)
                     .font(.system(.title2, weight: .bold))
                     .foregroundStyle(AppTheme.textPrimary)
                     .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(ScaleButtonStyle())
             .accessibilityHint(loc("profile.edit_name_hint"))
