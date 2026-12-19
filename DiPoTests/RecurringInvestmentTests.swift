@@ -218,6 +218,39 @@ final class RecurringInvestmentTests: XCTestCase {
         XCTAssertNil(vm.formHoldingID)
     }
 
+    /// The line under the row (ChatGPT, dipo-mcp PR #41): the grams or the
+    /// sum is the figure set in bold, a figure never breaks across a line, and
+    /// a holding with no price says so apart from an estimate.
+    func testTheLineUnderTheRowNamesItsFigure() throws {
+        let saved = LanguageManager.shared.current
+        defer { LanguageManager.shared.current = saved }
+        LanguageManager.shared.current = .indonesian
+        let gold = makeGold(buyback: 2_000_000)
+
+        guard case let .estimate(text, figure?) = RecurringInvestment.buyLine(
+            for: gold, amount: 250_000, currency: "IDR", savingsBuyPrice: 2_080_000) else {
+            return XCTFail("gold with a price gives an estimate")
+        }
+        XCTAssertEqual(figure, "0,1201\u{00A0}gr")
+        XCTAssertTrue(text.contains(figure), text)
+        XCTAssertTrue(text.contains("Rp\u{00A0}2.080.000/\u{2060}gr"), text)
+        XCTAssertFalse(text.contains("Rp 2"), "never \"Rp\" at a line's end and the number on the next")
+
+        let deposit = InvestmentHolding(type: .deposit, name: "Deposito Contoh", currency: "IDR")
+        guard case let .estimate(sumText, sum?) = RecurringInvestment.buyLine(
+            for: deposit, amount: 250_000, currency: "IDR") else {
+            return XCTFail("a deposit gives the sum")
+        }
+        XCTAssertEqual(sum, "Rp\u{00A0}250.000")
+        XCTAssertEqual(sumText, "Tiap pembayaran menambah Rp\u{00A0}250.000 ke Deposito Contoh.")
+
+        let fund = InvestmentHolding(type: .mutualFund, name: "Reksa Dana Contoh", currency: "IDR", lastPrice: 0)
+        XCTAssertEqual(RecurringInvestment.buyLine(for: fund, amount: 250_000, currency: "IDR"),
+                       .noPrice(loc("recurring.buys_no_price")))
+        XCTAssertEqual(RecurringInvestment.buyLine(for: gold, amount: 0, currency: "IDR"),
+                       .estimate("Tiap pembayaran juga ditambahkan ke investasi ini.", figure: nil))
+    }
+
     // MARK: Backup
 
     func testABackupCarriesTheLink() throws {
