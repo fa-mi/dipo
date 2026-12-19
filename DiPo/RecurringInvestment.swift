@@ -80,3 +80,46 @@ enum RecurringInvestment {
         return lot
     }
 }
+
+// MARK: - The line under the form's row
+
+extension RecurringInvestment {
+
+    /// What the Pengeluaran Bulanan form says under the chosen holding
+    /// (ChatGPT, dipo-mcp PR #41: 15 pt, the figure in semibold ink, and no
+    /// red or panel when there is no price).
+    enum BuyLine: Equatable {
+        /// A sentence, and the figure in it to set in bold: the grams or the
+        /// sum. nil before an amount is typed.
+        case estimate(String, figure: String?)
+        /// No price yet: said beside an info icon, not as an error.
+        case noPrice(String)
+    }
+
+    /// A figure that never breaks across lines: "Rp 2.080.000" and
+    /// "0,1201 gr" stay whole (build 223 put "Rp" at the end of one line and
+    /// the number on the next).
+    static func unbroken(_ s: String) -> String {
+        s.replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+
+    /// The line for a plan paying `amount` in `currency` into `holding`,
+    /// worked out the way the engine will.
+    static func buyLine(for holding: InvestmentHolding, amount: Double, currency: String,
+                        savingsBuyPrice: Double = GoldPricing.savingsBuyPrice) -> BuyLine {
+        guard amount > 0 else { return .estimate(loc("recurring.buys_sub"), figure: nil) }
+        let price = unitPrice(for: holding, savingsBuyPrice: savingsBuyPrice)
+        guard price > 0 else { return .noPrice(loc("recurring.buys_no_price")) }
+        let paid = cost(amount, currency: currency, for: holding)
+        if holding.type.isAmountBased {
+            let sum = unbroken(investMoney(paid, holding.currency))
+            return .estimate(String(format: loc("recurring.buys_amount"), sum, holding.name), figure: sum)
+        }
+        let unit = holding.type.unitLabel
+        let bought = unbroken(investUnits(units(cost: paid, price: price, type: holding.type)) + " " + unit)
+        // The word joiner keeps "/gr" on the price's line.
+        return .estimate(String(format: loc("recurring.buys_preview"),
+                                bought, unbroken(investMoney(price, holding.currency)), "\u{2060}" + unit),
+                         figure: bought)
+    }
+}
