@@ -684,7 +684,7 @@ struct GoalCard: View {
             return ("checkmark.seal.fill", loc("savings.reached"), AppTheme.accent)
         }
         if let date = goal.estimatedDate {
-            let when = date.formatted(.dateTime.month(.abbreviated).year())
+            let when = date.formatted(.dateTime.month(.abbreviated).year().locale(LanguageManager.shared.currentLocale))
             return ("calendar", String(format: loc("savings.goal_reached_around"), when)
                     + " · " + String(format: loc("savings.save_per_mo"),
                                      cm.formatted(goal.monthlyContribution, currency: goal.currency)),
@@ -1450,7 +1450,7 @@ struct GoalFormSheet: View {
                     .font(.system(.subheadline, weight: .semibold)).foregroundStyle(AppTheme.textPrimary)
                 if let when {
                     Text(String(format: loc("savings.around_date"),
-                                when.formatted(.dateTime.month(.wide).year())))
+                                when.formatted(.dateTime.month(.wide).year().locale(LanguageManager.shared.currentLocale))))
                         .font(.system(.caption)).foregroundStyle(AppTheme.textSecondary)
                 }
             }
@@ -1690,7 +1690,7 @@ struct GoalDetailView: View {
                     divider
                     row(loc("savings.reached_label"),
                         String(format: loc("savings.months_left_fmt"), months) + "  ·  "
-                        + date.formatted(.dateTime.month(.abbreviated).year()))
+                        + date.formatted(.dateTime.month(.abbreviated).year().locale(LanguageManager.shared.currentLocale)))
                 }
             } else if goal.remaining > 0 {
                 divider
@@ -1878,6 +1878,7 @@ struct RecordPastDepositSheet: View {
                             HStack(spacing: 10) {
                                 Image(systemName: "calendar").foregroundStyle(AppTheme.textSecondary)
                                 DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
+                                    .environment(\.locale, LanguageManager.shared.currentLocale)
                                     .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
                                 Spacer(minLength: 0)
                             }

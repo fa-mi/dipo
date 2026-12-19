@@ -735,14 +735,12 @@ struct PayoffSimulatorSheet: View {
     private var payoffDateBase: String {
         guard let m = baseMonths else { return "N/A" }
         let date = Calendar.current.safeDate(byAdding: .month, value: m, to: .now)
-        let fmt = DateFormatter(); fmt.dateFormat = "MMM yyyy"
-        return fmt.string(from: date)
+        return DateFormatterCache.template("MMMyyyy").string(from: date)
     }
     private var payoffDateBoosted: String {
         guard let m = boostedMonths else { return "N/A" }
         let date = Calendar.current.safeDate(byAdding: .month, value: m, to: .now)
-        let fmt = DateFormatter(); fmt.dateFormat = "MMM yyyy"
-        return fmt.string(from: date)
+        return DateFormatterCache.template("MMMyyyy").string(from: date)
     }
 
     var body: some View {

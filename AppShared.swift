@@ -522,10 +522,12 @@ struct DateTimeFields: View {
         HStack(spacing: 12) {
             box(icon: "calendar") {
                 DatePicker("", selection: $date, displayedComponents: .date)
+                    .environment(\.locale, LanguageManager.shared.currentLocale)
                     .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
             }
             box(icon: "clock") {
                 DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
+                    .environment(\.locale, LanguageManager.shared.currentLocale)
                     .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
             }
         }

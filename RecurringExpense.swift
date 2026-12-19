@@ -1040,7 +1040,7 @@ struct RecurringDeleteSheet: View {
                      expense.isActive && expense.autoRecord
                         ? String(format: loc("recurring.del_next"),
                                  RecurringDateEngine.nextDueDate(dayOfMonth: expense.dayOfMonth)
-                                    .formatted(.dateTime.day().month(.abbreviated)))
+                                    .formatted(.dateTime.day().month(.abbreviated).locale(LanguageManager.shared.currentLocale)))
                         : loc("recurring.del_next_manual"))
                 if expense.isActive {
                     note("chart.bar.fill", AppTheme.blue,
@@ -1356,7 +1356,7 @@ struct RecurringFormSheet: View {
                         .frame(width: 32, height: 32)
                         .background(AppTheme.accentFill, in: Circle())
                     Text(String(format: loc("recurring.this_month_on"),
-                                dueThisMonth.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))))
+                                dueThisMonth.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(LanguageManager.shared.currentLocale))))
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                     Spacer(minLength: 0)
@@ -1644,7 +1644,7 @@ struct OrphanedAutoChargesView: View {
                     .font(.system(.title3)).foregroundStyle(isOn ? AppTheme.red : AppTheme.textSecondary)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tx.name).font(.system(.subheadline, weight: .medium)).foregroundStyle(AppTheme.textPrimary).lineLimit(1)
-                    Text(tx.date.formatted(date: .abbreviated, time: .omitted))
+                    Text(tx.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(LanguageManager.shared.currentLocale)))
                         .font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
                 }
                 Spacer()

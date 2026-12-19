@@ -133,7 +133,7 @@ struct GoalInvestmentsCard: View {
                 figures
                 if let note = goal.fallNote() {
                     Label(String(format: loc("savings.invest_fall"),
-                                 note.date.formatted(.dateTime.month(.abbreviated).year()), money(note.loss)),
+                                 note.date.formatted(.dateTime.month(.abbreviated).year().locale(LanguageManager.shared.currentLocale)), money(note.loss)),
                           systemImage: "exclamationmark.triangle")
                         .font(.system(.caption))
                         .foregroundStyle(AppTheme.orange)
@@ -200,7 +200,7 @@ struct GoalInvestmentsCard: View {
             figure(loc("savings.invest_worth"), money(goal.investedValue))
             figure(loc("savings.invest_cost"), money(goal.investedCost))
             if let t = pricedAt {
-                figure(loc("invest.last_updated"), t.formatted(date: .abbreviated, time: .shortened))
+                figure(loc("invest.last_updated"), t.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(LanguageManager.shared.currentLocale)))
             }
             HStack(spacing: 4) {
                 Text(loc("invest.pl_short")).font(.system(.subheadline)).foregroundStyle(AppTheme.textSecondary)

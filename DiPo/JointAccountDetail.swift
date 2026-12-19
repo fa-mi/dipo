@@ -539,6 +539,7 @@ struct JointEntrySheet: View {
                         }
 
                         DatePicker(loc("joint.entry.date"), selection: $date, in: ...Date(), displayedComponents: .date)
+                            .environment(\.locale, LanguageManager.shared.currentLocale)
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(AppTheme.textPrimary)
                             .tint(AppTheme.accent)

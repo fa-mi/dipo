@@ -356,6 +356,7 @@ struct AssetFormSheet: View {
                                    hint: loc("asset.field.price_hint"), bg: AppTheme.bg, text: $price)
                         DatePicker(loc("asset.field.bought_on"), selection: $purchaseDate,
                                    in: ...Date(), displayedComponents: .date)
+                            .environment(\.locale, LanguageManager.shared.currentLocale)
                             .font(.system(.subheadline, weight: .medium))
                             .foregroundStyle(AppTheme.textPrimary)
                             .tint(AppTheme.accent)
@@ -381,6 +382,7 @@ struct AssetFormSheet: View {
                             if hasTax {
                                 DatePicker(String(format: loc("asset.field.tax_date"), tax), selection: $taxDate,
                                            displayedComponents: .date)
+                                    .environment(\.locale, LanguageManager.shared.currentLocale)
                                     .font(.system(.subheadline, weight: .medium))
                                     .foregroundStyle(AppTheme.textPrimary)
                                     .tint(AppTheme.accent)

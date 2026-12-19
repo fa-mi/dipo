@@ -689,6 +689,7 @@ struct AddHoldingSheet: View {
                 .foregroundStyle(AppTheme.textPrimary)
             Spacer()
             DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
+                .environment(\.locale, LanguageManager.shared.currentLocale)
                 .labelsHidden().tint(AppTheme.accent)
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -840,6 +841,7 @@ struct AddLotSheet: View {
                         CardFundPicker(cards: cards, selectedID: $fundCardID)
                     }
                     DatePicker(loc("invest.field.date"), selection: $date, in: ...Date(), displayedComponents: .date)
+                        .environment(\.locale, LanguageManager.shared.currentLocale)
                         .font(.system(.subheadline, weight: .medium)).tint(AppTheme.accent)
                     PlainField(label: loc("invest.field.note"), text: $note)
                     Spacer(minLength: 20)
@@ -992,6 +994,7 @@ struct EditLotSheet: View {
                         CardFundPicker(cards: cards, selectedID: $fundCardID)
                     }
                     DatePicker(loc("invest.field.date"), selection: $date, in: ...Date(), displayedComponents: .date)
+                        .environment(\.locale, LanguageManager.shared.currentLocale)
                         .font(.system(.subheadline, weight: .medium)).tint(AppTheme.accent)
                     PlainField(label: loc("invest.field.note"), text: $note)
                     Spacer(minLength: 20)
