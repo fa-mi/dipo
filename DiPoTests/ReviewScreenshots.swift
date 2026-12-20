@@ -65,10 +65,12 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
-    /// Pengeluaran Bulanan that buys gold (Fahmi, 2026-12-14: a monthly
-    /// saving into Pegadaian gold that never showed as grams). Royal, signed
-    /// in, light and dark: the plan linked to a made-up gold holding, and a
-    /// plain bill with the field unset.
+    /// Pengeluaran Bulanan that buys an investment (Fahmi, 2026-12-14: a
+    /// monthly saving into Pegadaian gold that never showed as grams), as
+    /// ChatGPT designed it and the final mockup drew it (dipo-mcp PR #41).
+    /// Royal, signed in, light and dark, the five states the mockup has: not
+    /// linked, gold, a deposit, a holding with no price, and no amount yet;
+    /// then the sheet that picks the holding, over the form. Made-up holdings.
     func testPengeluaranBulananBeliEmas() throws {
         let savedPlan = PremiumManager.shared.plan
         let savedUser = UserSession.shared.userID
@@ -91,29 +93,50 @@ final class ReviewScreenshots: XCTestCase {
         let container = try Self.demoAccount()
         let context = container.mainContext
         let gold = InvestmentHolding(type: .gold, name: "Tabungan Emas", symbol: GoldFeed.symbol,
-                                     currency: "IDR", lastPrice: 2_000_000, prevClose: 2_000_000)
-        context.insert(gold)
+                                     currency: "IDR", lastPrice: 2_000_000, prevClose: 2_000_000, sortOrder: 0)
+        let deposit = InvestmentHolding(type: .deposit, name: "Deposito BRI", currency: "IDR", sortOrder: 1)
+        let fund = InvestmentHolding(type: .mutualFund, name: "Reksa Dana Pasar Uang", currency: "IDR",
+                                     lastPrice: 0, sortOrder: 2)
+        for h in [gold, deposit, fund] { context.insert(h) }
         try context.save()
         let card = try XCTUnwrap(context.fetch(FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)])).first)
 
-        func form(linked: Bool) -> RecurringExpenseViewModel {
+        func form(_ label: String, _ amount: Double, buying holding: InvestmentHolding?) -> RecurringExpenseViewModel {
             let vm = RecurringExpenseViewModel()
-            vm.formLabel = linked ? "Nabung emas" : "Kos"
-            vm.formAmount = NumberInput.text(linked ? 250_000 : 900_000)
+            vm.formLabel = label
+            vm.formAmount = amount > 0 ? NumberInput.text(amount) : ""
             vm.formDay = 5
             vm.formCardID = card.id
             vm.formCurrency = "IDR"
-            vm.buy(linked ? gold.id : nil)
+            vm.buy(holding?.id)
             return vm
         }
+        let states: [(String, RecurringExpenseViewModel)] = [
+            ("tidak-ditautkan", form("Kos", 900_000, buying: nil)),
+            ("emas", form("Nabung emas", 250_000, buying: gold)),
+            ("deposito", form("Setoran deposito", 250_000, buying: deposit)),
+            ("belum-ada-harga", form("Reksa dana bulanan", 250_000, buying: fund)),
+            ("jumlah-kosong", form("Nabung emas", 0, buying: gold)),
+        ]
 
         for scheme in [ColorScheme.light, .dark] {
             let mode = scheme == .dark ? "dark" : "light"
-            try shoot(RecurringFormSheet(vm: form(linked: true), context: context),
-                      "bulanan-emas-royal-\(mode)", scheme, container)
+            for (name, vm) in states {
+                try shoot(RecurringFormSheet(vm: vm, context: context),
+                          "bulanan-\(name)-royal-\(mode)", scheme, container)
+            }
+            let picking = form("Nabung emas", 250_000, buying: gold)
+            try shoot(RecurringFormSheet(vm: picking, context: context)
+                        .sheet(isPresented: .constant(true)) {
+                            RecurringBuySheet(holdings: [gold, deposit, fund],
+                                              selection: .constant(gold.id),
+                                              tint: BrandTint(isRoyal: true))
+                                .presentationDragIndicator(.visible)
+                                .presentationCornerRadius(24)
+                                .presentationBackground(AppTheme.cardDark)
+                        },
+                      "bulanan-pilih-aset-royal-\(mode)", scheme, container)
         }
-        try shoot(RecurringFormSheet(vm: form(linked: false), context: context),
-                  "bulanan-tagihan-royal-light", .light, container)
     }
 
     /// Profil and Pengaturan as ChatGPT drew them (ADR-046), and the plans

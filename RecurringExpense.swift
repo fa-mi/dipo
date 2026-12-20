@@ -1142,8 +1142,13 @@ struct RecurringFormSheet: View {
     @Query private var budgetConfigs: [CardBudgetConfig]
     @Query(sort: \InvestmentHolding.sortOrder) private var holdings: [InvestmentHolding]
     @State private var pm = PremiumManager.shared
+    @State private var showBuySheet = false
 
     private var isEditing: Bool { vm.editing != nil }
+
+    /// Green for Free, gold for Royal (ADR-034, ADR-035), as in Catat
+    /// Transaksi: the Save button and the buy sheet's Selesai and mark.
+    private var brand: BrandTint { BrandTint(isRoyal: pm.plan == .royal) }
 
     /// Holdings a monthly payment can buy (RecurringInvestment.canBuy).
     private var buyableHoldings: [InvestmentHolding] { holdings.filter(RecurringInvestment.canBuy) }
@@ -1393,68 +1398,76 @@ struct RecurringFormSheet: View {
     }
 
     /// Which investment each payment buys: none (an ordinary bill) or one of
-    /// the holdings, such as a monthly saving into Pegadaian gold.
+    /// the holdings, such as a monthly saving into Pegadaian gold. ChatGPT's
+    /// design (dipo-mcp PR #41): a row that opens a sheet, with "Tidak
+    /// ditautkan" apart from the holdings, and the estimate under it in 15 pt.
     private var investmentSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             FormSectionLabel(text: loc("recurring.buys_label"))
-            Menu {
-                Button {
-                    HapticManager.shared.select()
-                    vm.buy(nil)
-                } label: {
-                    Label(loc("recurring.buys_none"), systemImage: linkedHolding == nil ? "checkmark" : "")
-                }
-                ForEach(buyableHoldings, id: \.id) { h in
-                    Button {
-                        HapticManager.shared.select()
-                        vm.buy(h.id)
-                    } label: {
-                        Label(h.name, systemImage: vm.formHoldingID == h.id ? "checkmark" : h.type.icon)
-                    }
-                }
+            Button {
+                HapticManager.shared.tap()
+                showBuySheet = true
             } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: linkedHolding?.type.icon ?? "chart.line.uptrend.xyaxis")
+                    Image(systemName: linkedHolding?.type.icon ?? "minus.circle")
                         .font(.system(.body))
                         .foregroundStyle(linkedHolding?.type.color ?? AppTheme.textSecondary)
                         .frame(width: 28)
-                    Text(linkedHolding?.name ?? loc("recurring.buys_none"))
+                    Text(linkedHolding?.name ?? loc("recurring.not_linked"))
                         .font(.system(.subheadline, weight: .medium))
                         .foregroundStyle(AppTheme.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 6)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(.caption2)).imageScale(.small)
+                    Image(systemName: "chevron.right")
+                        .font(.system(.footnote, weight: .semibold))
                         .foregroundStyle(AppTheme.textSecondary)
                 }
                 .padding(14)
                 .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .contentShape(Rectangle())
             }
-            if let line = buyPreview {
-                Text(line)
-                    .font(.system(.caption))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            .buttonStyle(.plain)
+            if let h = linkedHolding {
+                buyLineView(RecurringInvestment.buyLine(for: h, amount: NumberInput.amount(vm.formAmount),
+                                                        currency: vm.formCurrency))
             }
         }
         .padding(.horizontal, 22)
+        .sheet(isPresented: $showBuySheet) {
+            RecurringBuySheet(holdings: buyableHoldings,
+                              selection: Binding(get: { vm.formHoldingID }, set: { vm.buy($0) }),
+                              tint: brand)
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(24)
+                .presentationBackground(AppTheme.cardDark)
+                .preferredColorScheme(appColorScheme())
+        }
     }
 
-    /// What one payment adds, worked out the way the engine will.
-    private var buyPreview: String? {
-        guard let h = linkedHolding else { return nil }
-        let amount = NumberInput.amount(vm.formAmount)
-        guard amount > 0 else { return loc("recurring.buys_sub") }
-        let price = RecurringInvestment.unitPrice(for: h)
-        guard price > 0 else { return loc("recurring.buys_no_price") }
-        let cost = RecurringInvestment.cost(amount, currency: vm.formCurrency, for: h)
-        if h.type.isAmountBased {
-            return String(format: loc("recurring.buys_amount"), investMoney(cost, h.currency), h.name)
+    /// The estimate in secondary ink with its figure in semibold primary ink,
+    /// or, with no price yet, an info icon and the reason. No colour or panel.
+    @ViewBuilder private func buyLineView(_ line: RecurringInvestment.BuyLine) -> some View {
+        switch line {
+        case .estimate(let text, let figure):
+            Text(Self.emphasised(text, figure: figure))
+                .font(.system(.subheadline))
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        case .noPrice(let text):
+            Label(text, systemImage: "info.circle")
+                .font(.system(.subheadline))
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        let units = RecurringInvestment.units(cost: cost, price: price, type: h.type)
-        return String(format: loc("recurring.buys_preview"),
-                      investUnits(units), h.type.unitLabel,
-                      investMoney(price, h.currency), h.type.unitLabel)
+    }
+
+    static func emphasised(_ text: String, figure: String?) -> AttributedString {
+        var line = AttributedString(text)
+        if let figure, let range = line.range(of: figure) {
+            line[range].font = .system(.subheadline, weight: .semibold)
+            line[range].foregroundColor = AppTheme.textPrimary
+        }
+        return line
     }
 
     private var autoRecordSection: some View {
@@ -1496,9 +1509,9 @@ struct RecurringFormSheet: View {
                 Image(systemName: "checkmark.circle.fill").font(.system(.body))
                 Text(loc("recurring.save")).font(.system(.callout, weight: .bold))
             }
-            .foregroundStyle(AppTheme.onVividFill)
+            .foregroundStyle(brand.onMark)
             .frame(maxWidth: .infinity).padding(.vertical, 17)
-            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+            .brandAction(brand, in: RoundedRectangle(cornerRadius: AppRadius.lg))
         }
         .buttonStyle(ScaleButtonStyle())
         .padding(.horizontal, 22)
