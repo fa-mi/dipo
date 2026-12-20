@@ -762,9 +762,56 @@ struct AddLotSheet: View {
     private var cur: String { holding.currency }
     private var curSymbol: String { CurrencyManager.symbol(for: cur) }
     private var unitPrice: Double {
-        lotUnitPrice(parseNumber(price), units: parseNumber(units), fee: parseNumber(fee),
+        lotUnitPrice(parseNumber(price), units: unitsValue, fee: parseNumber(fee),
                      mode: priceMode, isSell: kind == .sell)
     }
+
+    /// What one unit costs or fetches today, as DiPo knows it: the holding's
+    /// own price for a sale (Pegadaian's buyback for gold savings), and for a
+    /// buy what a monthly plan would pay (`RecurringInvestment.unitPrice`).
+    private var referencePrice: Double {
+        kind == .sell ? holding.effectivePrice : RecurringInvestment.unitPrice(for: holding)
+    }
+
+    /// The units a total is worth, when only the total was typed. Not for
+    /// stocks, which trade in whole lots.
+    private var estimatedUnits: Double {
+        guard !kind.isCash, !holding.type.isAmountBased, holding.type != .stock,
+              priceMode == .total, parseNumber(units) <= 0 else { return 0 }
+        return InvestmentInput.units(fromTotal: parseNumber(price), fee: parseNumber(fee),
+                                     price: referencePrice, isSell: kind == .sell)
+    }
+
+    /// The units saved: the ones typed, or else the estimate.
+    private var unitsValue: Double {
+        let typed = parseNumber(units)
+        return typed > 0 ? typed : estimatedUnits
+    }
+
+    private var held: Double { holding.stats().unitsHeld }
+
+    /// A sale of more than the holding has.
+    private var sellsTooMuch: Bool {
+        guard kind == .sell else { return false }
+        let sold = holding.type.isAmountBased ? parseNumber(amount) : unitsValue
+        return InvestmentInput.sellsMoreThanHeld(sold, held: held)
+    }
+
+    /// "≈ 0,0477 gr at the sell price of Rp2.100.000 /gr (updated 3 Okt)…"
+    private var estimateLine: String? {
+        let u = estimatedUnits
+        guard u > 0 else { return nil }
+        let side = kind == .sell ? "sell" : "buy"
+        let args: [CVarArg] = [investUnits(u), holding.type.unitLabel,
+                               investMoney(referencePrice, cur), holding.type.unitLabel]
+        guard let at = holding.priceUpdatedAt else {
+            return String(format: loc("invest.units_from_total_\(side)"), arguments: args)
+        }
+        let day = at.formatted(.dateTime.day().month(.abbreviated)
+            .locale(LanguageManager.shared.currentLocale))
+        return String(format: loc("invest.units_from_total_\(side)_dated"), arguments: args + [day])
+    }
+
     private var availableKinds: [InvestmentLotKind] {
         var ks: [InvestmentLotKind] = [.buy]
         if holding.stats().unitsHeld > 0 { ks.append(.sell) }
@@ -779,8 +826,9 @@ struct AddLotSheet: View {
 
     private var canSave: Bool {
         if kind.isCash { return parseNumber(amount) > 0 }
+        if sellsTooMuch { return false }
         if holding.type.isAmountBased { return parseNumber(amount) > 0 }
-        return parseNumber(units) > 0 && unitPrice > 0
+        return unitsValue > 0 && unitPrice > 0
     }
 
     /// A sale is not a purchase: the field has to say which price it is asking
@@ -796,6 +844,7 @@ struct AddLotSheet: View {
     }
 
     private var derivedLine: String? {
+        if let estimateLine { return estimateLine }
         let u = parseNumber(units), entered = parseNumber(price)
         guard u > 0, entered > 0, unitPrice > 0 else { return nil }
         if priceMode == .total {
@@ -816,7 +865,10 @@ struct AddLotSheet: View {
                     } else {
                         PriceModeChips(unitLabel: holding.type.unitLabel, mode: $priceMode, idle: AppTheme.cardDark)
                         HStack(alignment: .top, spacing: 12) {
-                            MoneyField(label: loc("invest.field.units"), suffix: holding.type.unitLabel, text: $units)
+                            // Left empty, it shows the units the total works out to.
+                            MoneyField(label: loc("invest.field.units"),
+                                       placeholder: estimatedUnits > 0 ? investUnits(estimatedUnits) : "0",
+                                       suffix: holding.type.unitLabel, text: $units)
                                 .frame(maxWidth: .infinity)
                             MoneyField(label: priceLabel, prefix: curSymbol, text: $price)
                                 .frame(maxWidth: .infinity)
@@ -836,6 +888,11 @@ struct AddLotSheet: View {
                                              currency: cur,
                                              fix: { price = InvestmentInput.text(meant) })
                         }
+                    }
+                    if sellsTooMuch {
+                        InlineBanner(tone: .error,
+                                     message: String(format: loc("invest.sell_over_held"),
+                                                     investUnits(held), holding.type.unitLabel))
                     }
                     if kind == .buy && !cards.isEmpty {
                         CardFundPicker(cards: cards, selectedID: $fundCardID)
@@ -900,14 +957,14 @@ struct AddLotSheet: View {
             lot = InvestmentLot(kind: kind, date: date, units: parseNumber(amount),
                                 pricePerUnit: 1, note: note)
         } else {
-            lot = InvestmentLot(kind: kind, date: date, units: parseNumber(units),
+            lot = InvestmentLot(kind: kind, date: date, units: unitsValue,
                                 pricePerUnit: unitPrice, fee: parseNumber(fee), note: note)
         }
         // A buy can be funded from a card (transfer out).
         if kind == .buy, let id = fundCardID, let card = cards.first(where: { $0.id.uuidString == id }) {
             let cost = holding.type.isAmountBased
                 ? parseNumber(amount)
-                : parseNumber(units) * unitPrice + parseNumber(fee)
+                : unitsValue * unitPrice + parseNumber(fee)
             lot.linkedCardTxID = InvestmentCash.recordOutflow(holding: holding, cost: cost, card: card, date: date)
         }
         holding.lots.append(lot)
@@ -942,8 +999,21 @@ struct EditLotSheet: View {
 
     private var canSave: Bool {
         if kind.isCash { return parseNumber(amount) > 0 }
+        if sellsTooMuch { return false }
         if holding.type.isAmountBased { return parseNumber(amount) > 0 }
         return parseNumber(units) > 0 && parseNumber(price) > 0
+    }
+
+    /// What the holding has without this lot: the most a sale here can be.
+    private var heldWithoutThis: Double {
+        PortfolioEngine.stats(lots: holding.lots.filter { $0.id != lot.id }.map(\.fact),
+                              lastPrice: holding.effectivePrice).unitsHeld
+    }
+
+    private var sellsTooMuch: Bool {
+        guard kind == .sell else { return false }
+        let sold = holding.type.isAmountBased ? parseNumber(amount) : parseNumber(units)
+        return InvestmentInput.sellsMoreThanHeld(sold, held: heldWithoutThis)
     }
 
     /// A sale is not a purchase: the field has to say which price it is asking
@@ -989,6 +1059,11 @@ struct EditLotSheet: View {
                                              currency: cur,
                                              fix: { price = num(meant) })
                         }
+                    }
+                    if sellsTooMuch {
+                        InlineBanner(tone: .error,
+                                     message: String(format: loc("invest.sell_over_held"),
+                                                     investUnits(heldWithoutThis), holding.type.unitLabel))
                     }
                     if kind == .buy && !cards.isEmpty {
                         CardFundPicker(cards: cards, selectedID: $fundCardID)

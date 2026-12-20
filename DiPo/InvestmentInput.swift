@@ -51,6 +51,28 @@ nonisolated enum InvestmentInput {
         }
     }
 
+    /// The units a rupiah total is worth at `price`, for a buy or sale whose
+    /// units were left empty. Fahmi, 2026-12-19: he sold part of his gold
+    /// savings knowing the rupiah, not the grams, and the form had no way to
+    /// work them out. Kept to 0,0001, as a Pegadaian balance is, and
+    /// rounded the way that never overstates what is left: a buy down, a sale
+    /// up. A total paid includes the fee and a total received is net of it,
+    /// as in `lotUnitPrice`. 0 without a total or a price.
+    static func units(fromTotal total: Double, fee: Double, price: Double, isSell: Bool) -> Double {
+        guard total > 0, price > 0 else { return 0 }
+        let gross = isSell ? total + fee : max(total - fee, 0)
+        let tenThousandths = gross / price * 10_000
+        let kept = isSell ? (tenThousandths - 1e-6).rounded(.up) : (tenThousandths + 1e-6).rounded(.down)
+        return kept / 10_000
+    }
+
+    /// A sale of more than is held. That sale went in as 1 g against a
+    /// fraction of a gram held and was saved; the holding then read 0 g, Rp 0
+    /// invested and a loss of nearly a whole gram's price (2026-12-19).
+    static func sellsMoreThanHeld(_ units: Double, held: Double) -> Bool {
+        units > held + 1e-9
+    }
+
     /// A plausible rupiah price for one gram of gold. Antam and Tring have
     /// traded between roughly Rp1 and 2,5 juta a gram in recent years; the
     /// band is wide on purpose, so only a figure off by a whole order of
