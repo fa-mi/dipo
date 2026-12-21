@@ -43,6 +43,9 @@ struct HoldingDetailView: View {
     @State private var pendingDelete: DeleteTarget? = nil
     /// The gold picker's "Other" row, open while the user is choosing it.
     @State private var goldIsOther = false
+    /// "Keep it by hand", answered on the feed nudge just now; an earlier
+    /// answer is kept in GoldPricing.
+    @State private var feedNudgeDismissed = false
 
     private var s: HoldingStats { holding.stats() }
     private var cur: String { holding.currency }
@@ -56,6 +59,7 @@ struct HoldingDetailView: View {
                         header.padding(.top, 20)
                         heroCard
                         if goldFiguresLookWrong { goldCheckBanner }
+                        if showsGoldFeedNudge { goldFeedNudge }
                         if let meant = slippedAvgCost { priceSlipBanner(meant) }
                         if holding.priceHistory.count >= 2 { priceChartCard }
                         detailRows
@@ -246,6 +250,85 @@ struct HoldingDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(AppTheme.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.lg))
+    }
+
+    /// Gold still priced by hand, with a price a week or more old: ask once
+    /// whether it should follow Pegadaian's daily price, as new gold does.
+    private var showsGoldFeedNudge: Bool {
+        guard !feedNudgeDismissed, holding.goldPriceIsStaleByHand(), s.unitsHeld > 0 else { return false }
+        return !GoldPricing.feedNudgeDismissed(holding.id)
+    }
+
+    private var goldFeedNudgeText: String {
+        guard let t = holding.priceUpdatedAt else { return loc("invest.gold_feed_nudge") }
+        return String(format: loc("invest.gold_feed_nudge_dated"),
+                      t.formatted(.dateTime.day().month(.abbreviated).locale(LanguageManager.shared.currentLocale)))
+    }
+
+    private var goldFeedNudge: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "clock.arrow.circlepath").font(.system(.caption))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(goldFeedNudgeText)
+                    .font(.system(.caption, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 4) {
+                    Button(action: followPegadaian) {
+                        Text(loc("invest.gold_feed_nudge_follow"))
+                            .font(.system(.caption, weight: .bold))
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(AppTheme.amber.opacity(0.18), in: Capsule())
+                            // The capsule stays caption-sized; the tap area
+                            // is a full 44 points tall.
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Button(action: keepGoldByHand) {
+                        Text(loc("invest.gold_feed_nudge_keep"))
+                            .font(.system(.caption, weight: .semibold))
+                            .padding(.horizontal, 10).padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .foregroundStyle(AppTheme.amber)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
+        .background(AppTheme.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.lg))
+    }
+
+    /// Follow Tabungan Emas Pegadaian, the source new gold starts on, and
+    /// fetch its price now. Offline, the choice still stands: the next
+    /// refresh brings the price.
+    private func followPegadaian() {
+        HapticManager.shared.tap()
+        withAnimation(.spring(response: 0.35)) { holding.setGoldSource(.savings) }
+        try? context.save()
+        Task {
+            let r = await PriceService.refresh([holding], context: context)
+            if r.checked > 0 {
+                HapticManager.shared.success()
+                ActionFeedbackCenter.shared.show(
+                    icon: "checkmark.circle.fill", tint: AppTheme.accent,
+                    title: loc("invest.gold_feed_followed"),
+                    detail: String(format: loc("invest.gold_feed_followed_price"),
+                                   investMoney(holding.lastPrice, cur) + " /" + holding.type.unitLabel))
+            } else {
+                ActionFeedbackCenter.shared.show(
+                    icon: "clock.arrow.circlepath", tint: AppTheme.textSecondary,
+                    title: loc("invest.gold_feed_followed"),
+                    detail: loc("invest.gold_feed_followed_later"))
+            }
+        }
+    }
+
+    private func keepGoldByHand() {
+        HapticManager.shared.tap()
+        GoldPricing.dismissFeedNudge(holding.id)
+        withAnimation(.spring(response: 0.35)) { feedNudgeDismissed = true }
     }
 
     private func plChip(_ text: String, _ tint: Color, trend: Int) -> some View {

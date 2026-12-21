@@ -259,6 +259,17 @@ extension InvestmentHolding {
         manualPrice = source == .manual
     }
 
+    /// Rupiah gold kept by hand whose price hasn't moved in `maxAge`. Gold
+    /// added before the Pegadaian feed (3 Oct 2026) never chose a source, so
+    /// it stayed by hand and its price stopped where it was last typed; only
+    /// gold added since starts on the feed. A paused feed is a choice, not
+    /// this: its source stays set.
+    func goldPriceIsStaleByHand(now: Date = .now, maxAge: TimeInterval = 7 * 86_400) -> Bool {
+        guard type == .gold, currency.uppercased() == "IDR", goldSource == .manual else { return false }
+        guard let updated = priceUpdatedAt else { return true }
+        return now.timeIntervalSince(updated) > maxAge
+    }
+
     /// Turn the feed on (savings unless a source is already chosen) or pause it.
     func setGoldFeed(_ on: Bool) {
         guard type == .gold, currency.uppercased() == "IDR" else { return }
