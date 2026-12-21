@@ -121,6 +121,7 @@ final class ReviewScreenshots: XCTestCase {
 
         for scheme in [ColorScheme.light, .dark] {
             let mode = scheme == .dark ? "dark" : "light"
+            PremiumManager.shared.plan = .royal
             for (name, vm) in states {
                 try shoot(RecurringFormSheet(vm: vm, context: context),
                           "bulanan-\(name)-royal-\(mode)", scheme, container)
@@ -136,6 +137,13 @@ final class ReviewScreenshots: XCTestCase {
                                 .presentationBackground(AppTheme.cardDark)
                         },
                       "bulanan-pilih-aset-royal-\(mode)", scheme, container)
+
+            // Royal has ended (still signed in, now Free): the plan keeps
+            // buying gold, but its link shows Royal's padlock and can't be
+            // changed (Fahmi, 2026-12-21).
+            PremiumManager.shared.plan = .free
+            try shoot(RecurringFormSheet(vm: form("Nabung emas", 250_000, buying: gold), context: context),
+                      "bulanan-emas-free-terkunci-\(mode)", scheme, container)
         }
     }
 
