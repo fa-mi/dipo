@@ -1352,14 +1352,18 @@ struct RecurringFormSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             FormSectionLabel(text: loc("recurring.due_day"))
             VStack(spacing: 12) {
-                PaydayGrid(day: $vm.formDay)
+                // The chosen day wears the plan's calendar colour, gold for
+                // Royal as in Pilih Tanggal; the calendar icon beside the date
+                // marks no tier, so it stays neutral (ChatGPT, dipo-mcp PR #41,
+                // 2026-12-21).
+                PaydayGrid(day: $vm.formDay, tint: brand)
                 Rectangle().fill(AppTheme.cardMid.opacity(0.7)).frame(height: 1)
                 HStack(spacing: 12) {
                     Image(systemName: "calendar")
                         .font(.system(.subheadline, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
+                        .foregroundStyle(AppTheme.textSecondary)
                         .frame(width: 32, height: 32)
-                        .background(AppTheme.accentFill, in: Circle())
+                        .background(AppTheme.cardMid, in: Circle())
                     Text(String(format: loc("recurring.this_month_on"),
                                 dueThisMonth.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(LanguageManager.shared.currentLocale))))
                         .font(.system(.subheadline, weight: .semibold))
@@ -1388,7 +1392,8 @@ struct RecurringFormSheet: View {
                 InlineBanner(tone: .warning, message: loc("recurring.none_needs_card"))
                     .padding(.horizontal, 22)
             } else {
-                CardSwipePicker(cards: cards, selectedIndex: cardIndex) { card in
+                CardSwipePicker(cards: cards, selectedIndex: cardIndex,
+                                currentDot: AppTheme.textPrimary) { card in
                     card.isCreditCard
                         ? (loc("cc.available"), card.formattedAvailable)
                         : (loc("home.balance_total"), card.formattedBalance)
@@ -1507,7 +1512,8 @@ struct RecurringFormSheet: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "checkmark.circle.fill").font(.system(.body))
-                Text(loc("recurring.save")).font(.system(.callout, weight: .bold))
+                Text(loc(isEditing ? "recurring.save_changes" : "recurring.save"))
+                    .font(.system(.callout, weight: .bold))
             }
             .foregroundStyle(brand.onMark)
             .frame(maxWidth: .infinity).padding(.vertical, 17)

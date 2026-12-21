@@ -1104,6 +1104,10 @@ struct SalaryDeleteSheet: View {
 /// stepper was 24 taps of "+"; this is one.
 struct PaydayGrid: View {
     @Binding var day: Int
+    /// The chosen day's disc: green for Free, and for Royal the gold of Pilih
+    /// Tanggal (ADR-037), where a form passes its plan's tint.
+    var tint = BrandTint()
+    @Environment(\.colorScheme) private var scheme
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
 
     var body: some View {
@@ -1119,7 +1123,7 @@ struct PaydayGrid: View {
                         .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textPrimary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 38)
-                        .background(on ? AppTheme.accentFill : Color.clear, in: Circle())
+                        .background(on ? tint.calendar(dark: scheme == .dark) : Color.clear, in: Circle())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
