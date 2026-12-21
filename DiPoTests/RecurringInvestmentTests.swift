@@ -100,6 +100,54 @@ final class RecurringInvestmentTests: XCTestCase {
     }
 
     /// Months the app wasn't opened are caught up, a purchase for each.
+    /// Royal has ended (2026-12-21, Fahmi): a link made on Royal keeps buying
+    /// every month; only changing it is locked, in the form.
+    func testALinkKeepsBuyingAfterRoyalEnds() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+        }
+        PremiumManager.shared.plan = .free
+        UserSession.shared.userID = "royal-ended"
+        XCTAssertFalse(PremiumManager.shared.canAccess(.investments))
+
+        let card = makeCard()
+        let gold = makeGold()
+        GoldPricing.rememberSavingsBuyPrice(2_080_000)
+        _ = makePlan(on: card, buying: gold, lastChargedMonthsAgo: 1)
+        try context.save()
+
+        RecurringExpenseEngine.processIfNeeded(context: context)
+
+        XCTAssertEqual(charges(card).count, 1)
+        XCTAssertEqual(gold.lots.count, 1, "The monthly buy goes on without Royal")
+    }
+
+    /// Without Royal the linked row shows Royal's padlock and opens the plans
+    /// page; the sheet that changes or removes the link never opens.
+    func testWithoutRoyalTheLinkCantBeChanged() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let src = try String(contentsOf: root.appendingPathComponent("RecurringExpense.swift"), encoding: .utf8)
+        XCTAssertTrue(src.contains("private var investmentLinkLocked: Bool { !pm.canAccess(.investments) }"))
+        let section = try XCTUnwrap(src.range(of: "private var investmentSection: some View"))
+        let body = String(src[section.upperBound...].prefix(2400))
+        XCTAssertTrue(body.contains("if investmentLinkLocked { showPaywall = true } else { showBuySheet = true }"))
+        XCTAssertTrue(body.contains("investmentLinkLocked ? \"lock.fill\" : \"chevron.right\""))
+        XCTAssertTrue(body.contains("investmentLinkLocked ? PremiumPlan.royal.color : AppTheme.textSecondary"),
+                      "the padlock is Royal's gold")
+        XCTAssertTrue(body.contains("PaywallView()"))
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertEqual(loc("recurring.link_locked"),
+                           "Mengubah tautan ini perlu Royal. Pembelian bulanannya tetap berjalan.")
+        }
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertEqual(loc("recurring.link_locked"),
+                           "Changing this link needs Royal. It keeps buying every month.")
+        }
+    }
+
     func testEveryMissedMonthIsBought() throws {
         let card = makeCard()
         let gold = makeGold()

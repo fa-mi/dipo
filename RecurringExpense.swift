@@ -1143,6 +1143,7 @@ struct RecurringFormSheet: View {
     @Query(sort: \InvestmentHolding.sortOrder) private var holdings: [InvestmentHolding]
     @State private var pm = PremiumManager.shared
     @State private var showBuySheet = false
+    @State private var showPaywall = false
 
     private var isEditing: Bool { vm.editing != nil }
 
@@ -1156,10 +1157,16 @@ struct RecurringFormSheet: View {
         vm.formHoldingID.flatMap { id in holdings.first { $0.id == id } }
     }
     /// Offered to a Royal account that tracks investments, and kept on a plan
-    /// already linked (it stays visible after Royal lapses).
+    /// already linked (it stays visible, locked, after Royal lapses).
     private var showsInvestmentLink: Bool {
         linkedHolding != nil || (pm.canAccess(.investments) && !buyableHoldings.isEmpty)
     }
+
+    /// Linking a plan to an investment is Royal. Once Royal has ended, a link
+    /// made before keeps buying every month, but it can't be changed or
+    /// removed (Fahmi, 2026-12-21: "kalau royal sudah berakhir tidak bisa edit
+    /// kembali"). The row shows Royal's padlock and opens the plans page.
+    private var investmentLinkLocked: Bool { !pm.canAccess(.investments) }
 
     /// The consequence of saving this, computed live as the form is filled.
     private var impact: CommitmentImpact? {
@@ -1406,7 +1413,7 @@ struct RecurringFormSheet: View {
             FormSectionLabel(text: loc("recurring.buys_label"))
             Button {
                 HapticManager.shared.tap()
-                showBuySheet = true
+                if investmentLinkLocked { showPaywall = true } else { showBuySheet = true }
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: linkedHolding?.type.icon ?? "minus.circle")
@@ -1418,15 +1425,23 @@ struct RecurringFormSheet: View {
                         .foregroundStyle(AppTheme.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 6)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: investmentLinkLocked ? "lock.fill" : "chevron.right")
                         .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(investmentLinkLocked ? PremiumPlan.royal.color : AppTheme.textSecondary)
                 }
                 .padding(14)
                 .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(investmentLinkLocked ? loc("recurring.link_locked") : "")
+            .sheet(isPresented: $showPaywall) {
+                PaywallView()
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(AppTheme.bg)
+                    .preferredColorScheme(appColorScheme())
+            }
             if let h = linkedHolding {
                 buyLineView(RecurringInvestment.buyLine(for: h, amount: NumberInput.amount(vm.formAmount),
                                                         currency: vm.formCurrency))
