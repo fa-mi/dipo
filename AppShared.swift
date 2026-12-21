@@ -568,6 +568,10 @@ struct CardSwipePicker: View {
     var locked: Bool = false
     /// The faces' margin, so they line up with the form around them.
     var inset: CGFloat = 22
+    /// The dot of the card on show. Green by default; Pengeluaran Bulanan
+    /// keeps it neutral, since it marks no tier (ChatGPT, dipo-mcp PR #41,
+    /// 2026-12-21).
+    var currentDot: Color = AppTheme.accent
     let figure: (BankCard) -> (label: String, value: String)
 
     /// The card to show when there's nothing to swipe: the selected one when
@@ -593,7 +597,7 @@ struct CardSwipePicker: View {
                 HStack(spacing: 5) {
                     ForEach(cards.indices, id: \.self) { i in
                         Capsule()
-                            .fill(i == selectedIndex ? AppTheme.accent : AppTheme.textSecondary.opacity(0.35))
+                            .fill(i == selectedIndex ? currentDot : AppTheme.textSecondary.opacity(0.35))
                             .frame(width: i == selectedIndex ? 18 : 6, height: 6)
                     }
                 }

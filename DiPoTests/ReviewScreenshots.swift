@@ -147,6 +147,61 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// The whole Pengeluaran Bulanan form, top to Simpan, with ChatGPT's words
+    /// and colours (dipo-mcp PR #41, 2026-12-21): Royal changing a plan that
+    /// buys gold (gold day and Simpan, neutral calendar and dots), and Free
+    /// adding a bill (green). Made-up figures.
+    func testPengeluaranBulananFormPenuh() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        let savedLanguage = LanguageManager.shared.current
+        let buyKey = "gold.pegadaianBuyPerGram"
+        let savedBuy = UserDefaults.standard.object(forKey: buyKey)
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+            LanguageManager.shared.current = savedLanguage
+            if let savedBuy { UserDefaults.standard.set(savedBuy, forKey: buyKey) }
+            else { UserDefaults.standard.removeObject(forKey: buyKey) }
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+        UserSession.shared.userID = "review-screenshots"
+        GoldPricing.rememberSavingsBuyPrice(2_080_000)
+
+        let container = try Self.demoAccount()
+        let context = container.mainContext
+        let gold = InvestmentHolding(type: .gold, name: "Tabungan Emas", symbol: GoldFeed.symbol,
+                                     currency: "IDR", lastPrice: 2_000_000, prevClose: 2_000_000, sortOrder: 0)
+        context.insert(gold)
+        let cards = try context.fetch(FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)]))
+        let card = try XCTUnwrap(cards.first)
+        let plan = RecurringExpense(label: "Nabung emas", amount: 250_000, dayOfMonth: 5,
+                                    category: .investment, currency: "IDR", cardID: card.id)
+        plan.holdingID = gold.id
+        context.insert(plan)
+        try context.save()
+
+        for scheme in [ColorScheme.light, .dark] {
+            let mode = scheme == .dark ? "dark" : "light"
+            PremiumManager.shared.plan = .royal
+            let editing = RecurringExpenseViewModel()
+            editing.loadForEdit(plan, cards: cards)
+            try shoot(RecurringFormSheet(vm: editing, context: context),
+                      "bulanan-ubah-penuh-royal-\(mode)", scheme, container, height: 1900)
+
+            PremiumManager.shared.plan = .free
+            let adding = RecurringExpenseViewModel()
+            adding.formLabel = "Kos"
+            adding.formAmount = NumberInput.text(900_000)
+            adding.formDay = 25
+            adding.formCardID = card.id
+            adding.formCurrency = "IDR"
+            try shoot(RecurringFormSheet(vm: adding, context: context),
+                      "bulanan-baru-penuh-free-\(mode)", scheme, container, height: 1900)
+        }
+    }
+
     /// Gold added before the Pegadaian feed (3 Oct 2026), still priced by
     /// hand, its price weeks old: the detail asks once whether to follow
     /// Pegadaian's price (2026-12-21). Free, light and dark, made-up figures.
@@ -311,10 +366,13 @@ final class ReviewScreenshots: XCTestCase {
     /// are a real iPhone's), after its appear work and any sheet have settled.
     /// The window is drawn, not the view, so a presented sheet is in the
     /// picture.
+    /// `height` makes the window taller than the screen, to show a whole form
+    /// at once.
     private func shoot<V: View>(_ view: V, _ name: String, _ scheme: ColorScheme,
-                                _ container: ModelContainer) throws {
+                                _ container: ModelContainer, height: CGFloat? = nil) throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let size = scene.screen.bounds.size
+        var size = scene.screen.bounds.size
+        if let height { size.height = height }
         let host = UIHostingController(rootView: view
             .modelContainer(container)
             .preferredColorScheme(scheme)
