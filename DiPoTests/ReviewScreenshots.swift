@@ -139,6 +139,37 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// Gold added before the Pegadaian feed (3 Oct 2026), still priced by
+    /// hand, its price weeks old: the detail asks once whether to follow
+    /// Pegadaian's price (2026-12-21). Free, light and dark, made-up figures.
+    func testEmasLamaManual() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            LanguageManager.shared.current = savedLanguage
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+        PremiumManager.shared.plan = .free
+
+        let container = try Self.demoAccount()
+        let context = container.mainContext
+        let gold = InvestmentHolding(type: .gold, name: "Tabungan Emas", currency: "IDR",
+                                     lastPrice: 1_600_000, prevClose: 1_600_000)
+        gold.priceUpdatedAt = Calendar.current.date(byAdding: .day, value: -40, to: .now)
+        context.insert(gold)
+        gold.lots.append(InvestmentLot(kind: .buy, date: .now.addingTimeInterval(-60 * 86_400),
+                                       units: 0.15, pricePerUnit: 1_500_000, fee: 0))
+        try context.save()
+        XCTAssertTrue(gold.goldPriceIsStaleByHand())
+
+        for scheme in [ColorScheme.light, .dark] {
+            try shoot(HoldingDetailView(holding: gold), "emas-lama-manual-free-\(scheme == .dark ? "dark" : "light")",
+                      scheme, container)
+        }
+    }
+
     /// Profil and Pengaturan as ChatGPT drew them (ADR-046), and the plans
     /// page, with Royal gold and Free green (ADR-045): Free signed out and
     /// signed in, and Royal, light and dark. A made-up account; nothing here

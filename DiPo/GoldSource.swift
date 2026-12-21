@@ -163,6 +163,19 @@ enum GoldPricing {
         }
     }
 
+    private static func feedNudgeKey(_ id: UUID) -> String { "gold.feedNudgeDismissed.\(id.uuidString)" }
+
+    /// Whether the user answered "keep it by hand" to following Pegadaian's
+    /// price on this holding. Kept on the phone, not in the model: it changes
+    /// no figure, and asking once more after a reinstall costs nothing.
+    static func feedNudgeDismissed(_ id: UUID) -> Bool {
+        UserDefaults.standard.bool(forKey: feedNudgeKey(id))
+    }
+
+    static func dismissFeedNudge(_ id: UUID) {
+        UserDefaults.standard.set(true, forKey: feedNudgeKey(id))
+    }
+
     private static let savingsBuyKey = "gold.pegadaianBuyPerGram"
 
     /// Pegadaian's Tabungan Emas BUY price per gram, as the last refresh gave
