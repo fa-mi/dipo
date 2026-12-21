@@ -150,8 +150,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-ios",
       "state" : {
-        "revision" : "639ab9c903adc02b4f3bb223d346718507891254",
-        "version" : "5.108.1"
+        "revision" : "3ef0482cb59d80085505019262f9bd2543618977",
+        "version" : "5.113.0"
       }
     }
   ],
