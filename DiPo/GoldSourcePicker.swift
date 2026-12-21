@@ -17,8 +17,18 @@ struct GoldSourcePicker: View {
 
     private enum Choice: Hashable { case savings, bar(GoldBrand), jewelry, other }
 
+    /// Whether "Other" is the choice shown. Priced by hand is one of Other's
+    /// rows, so gold kept by hand shows there, with Manual marked. It used to
+    /// show as Tabungan Emas, whose note says it follows Pegadaian's daily
+    /// price, on gold whose price had not moved since it was typed.
+    static func opensOther(_ source: GoldSource, isOther: Bool) -> Bool {
+        isOther || source == .manual
+    }
+
+    private var otherOpen: Bool { Self.opensOther(source, isOther: isOther) }
+
     private var choice: Choice {
-        if isOther { return .other }
+        if otherOpen { return .other }
         switch source {
         case .savings, .manual: return .savings
         case .bar(let b):       return .bar(b)
@@ -41,6 +51,8 @@ struct GoldSourcePicker: View {
 
     private func select(_ c: Choice) {
         HapticManager.shared.tap()
+        // Other is already open: keep the price it follows, by hand included.
+        if c == .other, otherOpen { isOther = true; return }
         withAnimation(.spring(response: 0.3)) {
             isOther = c == .other
             switch c {
@@ -59,7 +71,7 @@ struct GoldSourcePicker: View {
                 .foregroundStyle(AppTheme.textSecondary)
             chipGrid(choices, selected: choice, title: title, action: select)
 
-            if case .jewelry(let purity) = source, !isOther {
+            if case .jewelry(let purity) = source, !otherOpen {
                 Text(loc("gold.src.purity")).font(.system(.caption, weight: .medium))
                     .foregroundStyle(AppTheme.textSecondary)
                 chipGrid(GoldSource.purities, selected: purity, title: GoldSource.purityLabel) { p in
@@ -68,7 +80,7 @@ struct GoldSourcePicker: View {
                 }
             }
 
-            if isOther {
+            if otherOpen {
                 Text(loc("gold.src.follow")).font(.system(.caption, weight: .medium))
                     .foregroundStyle(AppTheme.textSecondary)
                 let follows: [GoldSource] = [.bar(.antam), .savings, .manual]
@@ -92,7 +104,7 @@ struct GoldSourcePicker: View {
     }
 
     private var note: String {
-        if isOther {
+        if otherOpen {
             return source == .manual ? loc("gold.note.manual") : loc("gold.note.other")
         }
         switch source {

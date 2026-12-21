@@ -70,6 +70,15 @@ final class GoldFeedNudgeTests: XCTestCase {
         XCTAssertFalse(GoldPricing.feedNudgeDismissed(other.id))
     }
 
+    /// The picker showed gold kept by hand as Tabungan Emas, over a note that
+    /// it follows Pegadaian's daily price. It shows under Other, Manual.
+    func testThePickerShowsGoldKeptByHandAsManual() {
+        XCTAssertTrue(GoldSourcePicker.opensOther(.manual, isOther: false))
+        XCTAssertFalse(GoldSourcePicker.opensOther(.savings, isOther: false))
+        XCTAssertFalse(GoldSourcePicker.opensOther(.bar(.antam), isOther: false))
+        XCTAssertTrue(GoldSourcePicker.opensOther(.bar(.antam), isOther: true))
+    }
+
     func testStringsInBothLanguages() {
         for key in ["invest.gold_feed_nudge_dated", "invest.gold_feed_nudge", "invest.gold_feed_nudge_follow",
                     "invest.gold_feed_nudge_keep", "invest.gold_feed_followed",
