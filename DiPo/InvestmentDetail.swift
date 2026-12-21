@@ -265,28 +265,39 @@ struct HoldingDetailView: View {
                       t.formatted(.dateTime.day().month(.abbreviated).locale(LanguageManager.shared.currentLocale)))
     }
 
+    /// Colour by role (60/30/10): amber marks "needs attention" on the icon
+    /// only; the words are ink on the card; the one action is green, its
+    /// label `accentText` on a 12% green capsule (4.62:1 light, 4.81:1
+    /// dark). Amber words on an amber panel came to 3.13:1 in light mode.
     private var goldFeedNudge: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "clock.arrow.circlepath").font(.system(.caption))
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(AppTheme.amber)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(goldFeedNudgeText)
-                    .font(.system(.caption, weight: .medium))
+                    .font(.system(.footnote))
+                    .foregroundStyle(AppTheme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 4)
                 HStack(spacing: 4) {
                     Button(action: followPegadaian) {
                         Text(loc("invest.gold_feed_nudge_follow"))
-                            .font(.system(.caption, weight: .bold))
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(AppTheme.amber.opacity(0.18), in: Capsule())
-                            // The capsule stays caption-sized; the tap area
-                            // is a full 44 points tall.
-                            .padding(.vertical, 8)
+                            .font(.system(.footnote, weight: .semibold))
+                            .foregroundStyle(AppTheme.accentText)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(AppTheme.accent.opacity(0.12), in: Capsule())
+                            // The capsule stays small; the tap area is 44
+                            // points tall.
+                            .padding(.vertical, 6)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     Button(action: keepGoldByHand) {
                         Text(loc("invest.gold_feed_nudge_keep"))
-                            .font(.system(.caption, weight: .semibold))
+                            .font(.system(.footnote, weight: .medium))
+                            .foregroundStyle(AppTheme.textSecondary)
                             .padding(.horizontal, 10).padding(.vertical, 14)
                             .contentShape(Rectangle())
                     }
@@ -294,10 +305,9 @@ struct HoldingDetailView: View {
                 }
             }
         }
-        .foregroundStyle(AppTheme.amber)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
-        .background(AppTheme.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.lg))
+        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 6)
+        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
     }
 
     /// Follow Tabungan Emas Pegadaian, the source new gold starts on, and
