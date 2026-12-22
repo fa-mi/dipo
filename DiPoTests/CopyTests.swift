@@ -109,4 +109,22 @@ final class CopyTests: XCTestCase {
             XCTAssertFalse(id[key, default: ""].lowercased().contains("maaf"), key)
         }
     }
+
+    /// Fahmi (2026-12-22): "jangan ada embel2 emas pegadaian di redaksinya",
+    /// then "iya remove pegadaian". No sentence in either language names the
+    /// pawn house: gold follows "the daily price" or "the daily buyback
+    /// price". Where a reader checks the price, the line names BRImo (Tring).
+    func testNoSentenceNamesPegadaian() throws {
+        let t = try tables()
+        XCTAssertFalse(t.en.isEmpty)
+        XCTAssertFalse(t.id.isEmpty)
+        for (lang, table) in [("en", t.en), ("id", t.id)] {
+            for (key, value) in table {
+                XCTAssertFalse(value.localizedCaseInsensitiveContains("pegadaian"), "\(lang) \(key): \(value)")
+            }
+        }
+        XCTAssertEqual(t.id["gold.src.savings"], "Tabungan Emas (Tring)")
+        XCTAssertEqual(t.en["gold.src.savings"], "Gold savings (Tring)")
+        XCTAssertEqual(t.id["gold.estimate_bar"], "Perkiraan: harga merek ini belum tersedia, jadi mengikuti harga buyback harian.")
+    }
 }

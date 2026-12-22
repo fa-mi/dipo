@@ -228,8 +228,9 @@ final class ReviewScreenshots: XCTestCase {
         XCTAssertTrue(gold.goldPriceIsStaleByHand())
 
         for scheme in [ColorScheme.light, .dark] {
+            // Tall enough to show the gold picker's note under the nudge.
             try shoot(HoldingDetailView(holding: gold), "emas-lama-manual-free-\(scheme == .dark ? "dark" : "light")",
-                      scheme, container)
+                      scheme, container, height: 2600)
         }
     }
 
