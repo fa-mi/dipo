@@ -94,6 +94,30 @@ final class GoldFeedNudgeTests: XCTestCase {
             XCTAssertFalse(loc("invest.gold_feed_nudge_dated").contains("Anda"))
         }
     }
+
+    /// Fahmi (2026-12-22): "jangan ada embel2 emas pegadaian di redaksinya".
+    /// The nudge, its button and its toast name no brand: the price is
+    /// simply the daily one.
+    func testTheNudgeNamesNoBrand() {
+        let keys = ["invest.gold_feed_nudge_dated", "invest.gold_feed_nudge", "invest.gold_feed_nudge_follow",
+                    "invest.gold_feed_nudge_keep", "invest.gold_feed_followed",
+                    "invest.gold_feed_followed_price", "invest.gold_feed_followed_later"]
+        for lang in LanguageManager.Language.allCases {
+            LanguageManager.shared.withLanguage(lang) {
+                for key in keys {
+                    XCTAssertFalse(loc(key).localizedCaseInsensitiveContains("pegadaian"), "\(lang) \(key)")
+                    XCTAssertFalse(loc(key).localizedCaseInsensitiveContains("tabungan emas"), "\(lang) \(key)")
+                }
+            }
+        }
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertEqual(loc("invest.gold_feed_nudge_follow"), "Ikuti harga harian")
+            XCTAssertEqual(loc("invest.gold_feed_followed"), "Sekarang mengikuti harga harian")
+        }
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertEqual(loc("invest.gold_feed_nudge_follow"), "Follow the daily price")
+        }
+    }
 }
 
 /// The detail's header said "Update harian" (or "Harga live") on a holding
