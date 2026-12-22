@@ -241,6 +241,15 @@ extension InvestmentHolding {
         return followsGoldFeed
     }
 
+    /// A stock, a coin or gold whose price the app could follow but doesn't:
+    /// kept by hand, or its feed paused. Its header says the price is the
+    /// user's own instead of "Harga live" or "Update harian", which only a
+    /// feed earns. Funds, bonds, pensions and deposits have no feed, so they
+    /// keep their cadence.
+    var pricedByHandNotFeed: Bool {
+        (type.supportsAutoPrice || type == .gold) && !isAutoPriced
+    }
+
     /// Which gold this is, for rupiah gold; `.manual` for anything else.
     var goldSource: GoldSource {
         guard type == .gold, currency.uppercased() == "IDR" else { return .manual }

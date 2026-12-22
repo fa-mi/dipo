@@ -95,3 +95,53 @@ final class GoldFeedNudgeTests: XCTestCase {
         }
     }
 }
+
+/// The detail's header said "Update harian" (or "Harga live") on a holding
+/// the app never prices, such as gold kept by hand (2026-12-22). Only a feed
+/// earns those words; a hand price says so.
+@MainActor
+final class PricedByHandLabelTests: XCTestCase {
+
+    func testGoldByHandOrPausedSaysSo() {
+        let old = InvestmentHolding(type: .gold, name: "Emas", currency: "IDR", lastPrice: 1_600_000)
+        XCTAssertTrue(old.pricedByHandNotFeed, "gold from before the feed")
+
+        let following = InvestmentHolding(type: .gold, name: "Emas", currency: "IDR", lastPrice: 1_600_000)
+        following.setGoldSource(.savings)
+        XCTAssertFalse(following.pricedByHandNotFeed)
+
+        let paused = InvestmentHolding(type: .gold, name: "Emas", currency: "IDR", lastPrice: 1_600_000)
+        paused.setGoldSource(.bar(.antam))
+        paused.setGoldFeed(false)
+        XCTAssertTrue(paused.pricedByHandNotFeed, "a paused feed doesn't update it")
+
+        let usd = InvestmentHolding(type: .gold, name: "XAU", currency: "USD", lastPrice: 100)
+        XCTAssertTrue(usd.pricedByHandNotFeed, "dollar gold has no feed")
+    }
+
+    func testStocksAndCoinsFollowTheirSymbol() {
+        let quoted = InvestmentHolding(type: .stock, name: "Contoh", symbol: "TLKM.JK", currency: "IDR", lastPrice: 4_000)
+        XCTAssertFalse(quoted.pricedByHandNotFeed)
+        let byHand = InvestmentHolding(type: .stock, name: "Contoh", currency: "IDR", lastPrice: 4_000, manualPrice: true)
+        XCTAssertTrue(byHand.pricedByHandNotFeed)
+        let coin = InvestmentHolding(type: .crypto, name: "Contoh", symbol: "BTC", currency: "USD", lastPrice: 1)
+        XCTAssertFalse(coin.pricedByHandNotFeed)
+    }
+
+    /// No feed exists for these, so their cadence stays.
+    func testFundsBondsPensionsAndDepositsKeepTheirCadence() {
+        for type in [InvestmentType.mutualFund, .bond, .pension, .deposit] {
+            let h = InvestmentHolding(type: type, name: "Contoh", currency: "IDR", lastPrice: 1_000)
+            XCTAssertFalse(h.pricedByHandNotFeed, "\(type)")
+        }
+    }
+
+    func testTheWords() {
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertEqual(loc("invest.cadence.by_hand"), "Harga diisi sendiri")
+        }
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertEqual(loc("invest.cadence.by_hand"), "Price you enter")
+        }
+    }
+}
