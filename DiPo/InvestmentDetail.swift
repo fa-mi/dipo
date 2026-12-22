@@ -150,6 +150,7 @@ struct HoldingDetailView: View {
     }
 
     private var cadenceLabel: String {
+        if holding.pricedByHandNotFeed { return loc("invest.cadence.by_hand") }
         switch holding.type.cadence {
         case .live:  return loc("invest.cadence.live")
         case .daily: return loc("invest.cadence.daily")
