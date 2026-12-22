@@ -1503,6 +1503,7 @@ struct GoalDetailView: View {
     @State private var showDelete = false
     @State private var animatedProgress: Double = 0
     @State private var choosingHoldings = false
+    @State private var showPaywall = false
     /// After the first investments are chosen for a goal that already holds
     /// cash: is that cash the money now in them?
     @State private var askingAboutCash = false
@@ -1518,6 +1519,10 @@ struct GoalDetailView: View {
     private var showsInvestments: Bool {
         goal.isInvested || (pm.canAccess(.investments) && !holdings.isEmpty)
     }
+    /// Choosing a goal's investments is Royal. Once Royal has ended, the ones
+    /// chosen keep counting but can't be changed, the same rule as a
+    /// Pengeluaran Bulanan's link (Fahmi, 2026-12-21, ADR-052).
+    private var investmentsLocked: Bool { !pm.canAccess(.investments) }
     private var allTx: [TxRecord] { cards.flatMap(\.transactions) }
     private func money(_ v: Double) -> String { CurrencyManager.shared.formatted(v, currency: currency) }
 
@@ -1529,7 +1534,9 @@ struct GoalDetailView: View {
                     hero
                     numbers
                     if showsInvestments {
-                        GoalInvestmentsCard(goal: goal) { choosingHoldings = true }
+                        GoalInvestmentsCard(goal: goal, locked: investmentsLocked) {
+                            if investmentsLocked { showPaywall = true } else { choosingHoldings = true }
+                        }
                     }
                     sourceCard
                     actions
@@ -1576,6 +1583,13 @@ struct GoalDetailView: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
             .presentationBackground(AppTheme.bg)
+        }
+        .sheet(isPresented: $showPaywall) {
+            PaywallView()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(AppTheme.bg)
+                .preferredColorScheme(appColorScheme())
         }
         .sheet(isPresented: $choosingHoldings) {
             GoalHoldingsPicker(goal: goal, holdings: holdings) { firstTime in
