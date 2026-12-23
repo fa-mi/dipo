@@ -228,9 +228,38 @@ final class ReviewScreenshots: XCTestCase {
         XCTAssertTrue(gold.goldPriceIsStaleByHand())
 
         for scheme in [ColorScheme.light, .dark] {
-            // Tall enough to show the gold picker's note under the nudge.
             try shoot(HoldingDetailView(holding: gold), "emas-lama-manual-free-\(scheme == .dark ? "dark" : "light")",
-                      scheme, container, height: 2600)
+                      scheme, container)
+        }
+    }
+
+    /// Gold's words with no brand in them (Fahmi, 2026-12-22: "iya remove
+    /// pegadaian"): Tabungan Emas with its note, and jewellery with its note
+    /// and its estimate line. Made-up gold; the feed may fill today's price.
+    func testEmasTanpaMerek() throws {
+        let savedLanguage = LanguageManager.shared.current
+        defer { LanguageManager.shared.current = savedLanguage }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+
+        let container = try Self.demoAccount()
+        let context = container.mainContext
+        func gold(_ name: String, _ source: GoldSource) -> InvestmentHolding {
+            let h = InvestmentHolding(type: .gold, name: name, currency: "IDR",
+                                      lastPrice: 1_600_000, prevClose: 1_600_000)
+            context.insert(h)
+            h.setGoldSource(source)
+            h.priceUpdatedAt = .now
+            h.lots.append(InvestmentLot(kind: .buy, date: .now.addingTimeInterval(-30 * 86_400),
+                                        units: 2, pricePerUnit: 1_500_000, fee: 0))
+            return h
+        }
+        let savings = gold("Tabungan Emas", .savings)
+        let ring = gold("Cincin", .jewelry(purity: 75))
+        try context.save()
+
+        for (h, name) in [(savings, "emas-tabungan"), (ring, "emas-perhiasan")] {
+            try shoot(HoldingDetailView(holding: h), "\(name)-light", .light, container, height: 2400)
         }
     }
 
