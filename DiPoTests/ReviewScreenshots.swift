@@ -233,6 +233,43 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// A savings goal kept in shares, once Royal has ended: the investments
+    /// still count, and "Ubah investasi" wears Royal's gold padlock (the
+    /// rule Fahmi set for a Pengeluaran Bulanan's link, ADR-052). Royal for
+    /// comparison. A made-up goal and made-up shares.
+    func testTujuanInvestasiTerkunci() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+            LanguageManager.shared.current = savedLanguage
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+        UserSession.shared.userID = "review-screenshots"
+
+        let container = try Self.demoAccount()
+        let context = container.mainContext
+        let goal = SavingsGoal(name: "Liburan", emoji: "✈️", targetAmount: 30_000_000, savedAmount: 0,
+                               targetDate: nil, monthlyContribution: 1_000_000)
+        context.insert(goal)
+        let shares = InvestmentHolding(type: .stock, name: "Saham Contoh", symbol: "TLKM", currency: "IDR",
+                                       lastPrice: 3_000, prevClose: 3_000)
+        context.insert(shares)
+        shares.lots.append(InvestmentLot(kind: .buy, units: 2_000, pricePerUnit: 2_800))
+        goal.holdings.append(shares)
+        try context.save()
+
+        for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.free, .dark), (.royal, .dark)] {
+            PremiumManager.shared.plan = plan
+            try shoot(NavigationStack { GoalDetailView(goal: goal, monthlyIncome: 8_000_000) },
+                      "tujuan-investasi-\(plan == .royal ? "royal" : "free-terkunci")-\(scheme == .dark ? "dark" : "light")",
+                      scheme, container, height: 2000)
+        }
+    }
+
     /// Profil and Pengaturan as ChatGPT drew them (ADR-046), and the plans
     /// page, with Royal gold and Free green (ADR-045): Free signed out and
     /// signed in, and Royal, light and dark. A made-up account; nothing here

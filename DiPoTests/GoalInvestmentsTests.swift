@@ -255,4 +255,50 @@ final class GoalInvestmentsTests: XCTestCase {
             }
         }
     }
+
+    /// Royal has ended (the rule Fahmi set for a Pengeluaran Bulanan's link,
+    /// 2026-12-21, ADR-052): the goal's investments keep counting, but the
+    /// button wears Royal's gold padlock and opens the plans page instead of
+    /// the picker.
+    func testWithoutRoyalTheInvestmentsCantBeChanged() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let wishlist = try String(contentsOf: root.appendingPathComponent("WishlistView.swift"), encoding: .utf8)
+        XCTAssertTrue(wishlist.contains("private var investmentsLocked: Bool { !pm.canAccess(.investments) }"))
+        XCTAssertTrue(wishlist.contains("GoalInvestmentsCard(goal: goal, locked: investmentsLocked)"))
+        XCTAssertTrue(wishlist.contains("if investmentsLocked { showPaywall = true } else { choosingHoldings = true }"))
+
+        let card = try String(contentsOf: root.appendingPathComponent("DiPo/GoalInvestments.swift"), encoding: .utf8)
+        let start = try XCTUnwrap(card.range(of: "struct GoalInvestmentsCard: View"))
+        let body = String(card[start.upperBound...].prefix(3200))
+        XCTAssertTrue(body.contains("Image(systemName: \"lock.fill\")"))
+        XCTAssertTrue(body.contains(".foregroundStyle(PremiumPlan.royal.color)"), "the padlock is Royal's gold")
+
+        LanguageManager.shared.withLanguage(.indonesian) {
+            XCTAssertEqual(loc("savings.invest_locked"),
+                           "Mengubah investasi tujuan ini perlu Royal. Nilainya tetap dihitung untuk tujuanmu.")
+        }
+        LanguageManager.shared.withLanguage(.english) {
+            XCTAssertEqual(loc("savings.invest_locked"),
+                           "Changing these investments needs Royal. Their value still counts toward the goal.")
+        }
+    }
+
+    /// The investments are still counted at today's price without Royal.
+    func testAnInvestedGoalStillCountsWithoutRoyal() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+        }
+        PremiumManager.shared.plan = .free
+        UserSession.shared.userID = "royal-ended"
+        XCTAssertFalse(PremiumManager.shared.canAccess(.investments))
+
+        let g = holiday()
+        let h = holding("Broker A", units: 100, boughtAt: 2_500, price: 2_750)
+        g.holdings.append(h)
+        XCTAssertTrue(g.isInvested)
+        XCTAssertEqual(g.investedValue, 275_000, accuracy: 0.01)
+    }
 }

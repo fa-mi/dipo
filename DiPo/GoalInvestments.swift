@@ -114,8 +114,13 @@ enum GoalPrices {
 /// The goal's investments, what they are worth today against what they cost,
 /// and the way to choose them. Shown to a Royal account that tracks
 /// investments, or on a goal already kept in some.
+///
+/// `locked` once Royal has ended: the investments keep counting, but the
+/// button wears Royal's gold padlock and the screen opens the plans page
+/// instead of the picker, as a Pengeluaran Bulanan's link does (ADR-052).
 struct GoalInvestmentsCard: View {
     let goal: SavingsGoal
+    var locked = false
     let onChoose: () -> Void
 
     private func money(_ v: Double) -> String { CurrencyManager.shared.formatted(v, currency: goal.currency) }
@@ -154,12 +159,18 @@ struct GoalInvestmentsCard: View {
                     Image(systemName: "chart.line.uptrend.xyaxis").font(.system(.footnote, weight: .semibold))
                     Text(loc(goal.isInvested ? "savings.invest_change" : "savings.invest_choose"))
                         .font(.system(.subheadline, weight: .semibold))
+                    if locked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(.footnote, weight: .semibold))
+                            .foregroundStyle(PremiumPlan.royal.color)
+                    }
                 }
                 .foregroundStyle(AppTheme.textPrimary)
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(AppTheme.cardMid.opacity(0.7), in: RoundedRectangle(cornerRadius: AppRadius.md))
             }
             .buttonStyle(ScaleButtonStyle())
+            .accessibilityHint(locked ? loc("savings.invest_locked") : "")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
