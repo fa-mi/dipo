@@ -368,10 +368,9 @@ private struct LandingView: View {
                                  : loc("receipt.landing.upload_now"))
                                 .font(.system(.callout, weight: .bold))
                         }
-                        .foregroundStyle(AppTheme.onVividFill)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 17)
-                        .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                     }
                     .buttonStyle(ScaleButtonStyle())
                     .padding(.horizontal, 22)
@@ -1012,9 +1011,8 @@ private struct ScanErrorView: View {
                     } label: {
                         Text(loc("receipt.error.retry"))
                             .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(AppTheme.onVividFill)
                             .padding(.horizontal, 22).padding(.vertical, 11)
-                            .background(AppTheme.accentFill, in: Capsule())
+                            .brandFilled(in: Capsule())
                     }
                     .buttonStyle(ScaleButtonStyle())
                 }

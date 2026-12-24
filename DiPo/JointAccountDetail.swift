@@ -735,7 +735,7 @@ struct JointDepositSheet: View {
             .background(LinearGradient(colors: [Color(hex: start), Color(hex: end)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing),
                         in: RoundedRectangle(cornerRadius: AppRadius.md))
-            .overlay(RoundedRectangle(cornerRadius: AppRadius.md).stroke(on ? AppTheme.accent : .clear, lineWidth: 3))
+            .overlay(RoundedRectangle(cornerRadius: AppRadius.md).stroke(on ? BrandTint.current.mark : .clear, lineWidth: 3))
         }
         .buttonStyle(ScaleButtonStyle())
         .accessibilityAddTraits(on ? .isSelected : [])

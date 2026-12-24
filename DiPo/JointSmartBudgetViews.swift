@@ -324,10 +324,10 @@ struct JointSmartBudgetSheet: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(on ? AppTheme.accent.opacity(0.10) : AppTheme.cardDark,
+            .background(on ? BrandTint.current.mark.opacity(0.10) : AppTheme.cardDark,
                         in: RoundedRectangle(cornerRadius: AppRadius.md))
             .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                .strokeBorder(on ? AppTheme.accent : .clear, lineWidth: 2))
+                .strokeBorder(on ? BrandTint.current.mark : .clear, lineWidth: 2))
         }
         .buttonStyle(ScaleButtonStyle())
         .accessibilityAddTraits(on ? .isSelected : [])

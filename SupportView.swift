@@ -195,10 +195,9 @@ struct ContactAdminSheet: View {
                          : (google ? "analysis.confirm_google" : "analysis.confirm_apple")))
                     .font(.system(.subheadline, weight: .bold))
             }
-            .foregroundStyle(AppTheme.onVividFill)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
-            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(confirming)
@@ -696,9 +695,9 @@ struct NewTicketForm: View {
                     .multilineTextAlignment(.center).padding(.horizontal, 32)
             }
             Button { onDone() } label: {
-                Text(loc("common.done")).font(.system(.callout, weight: .semibold)).foregroundStyle(AppTheme.onVividFill)
+                Text(loc("common.done")).font(.system(.callout, weight: .semibold))
                     .frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
             }
             .buttonStyle(ScaleButtonStyle()).padding(.horizontal, 32)
             Spacer()

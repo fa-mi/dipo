@@ -359,9 +359,9 @@ struct CategoryTilePicker: View {
                     if on {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(AppTheme.onVividFill)
+                            .foregroundStyle(BrandTint.current.onMark)
                             .frame(width: 17, height: 17)
-                            .background(AppTheme.accentFill, in: Circle())
+                            .background(BrandTint.current.mark, in: Circle())
                             .overlay(Circle().stroke(AppTheme.cardDark, lineWidth: 2))
                             .offset(x: 4, y: -3)
                             .transition(.scale.combined(with: .opacity))
@@ -501,9 +501,8 @@ struct NameFixHint: View {
                 apply()
             } label: {
                 Text(loc("tx.name_fix_use")).font(.system(.caption2, weight: .semibold))
-                    .foregroundStyle(AppTheme.onVividFill)
                     .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(AppTheme.accentFill, in: Capsule())
+                    .brandFilled(in: Capsule())
             }
         }
         .transition(.opacity)

@@ -325,7 +325,7 @@ struct WebSyncView: View {
         } label: {
             HStack(spacing: 9) {
                 if isUploading {
-                    ProgressView().tint(AppTheme.bg).scaleEffect(0.85)
+                    ProgressView().tint(BrandTint.current.onMark).scaleEffect(0.85)
                 } else {
                     Image(systemName: "arrow.up.to.line").font(.system(.subheadline, weight: .bold))
                 }
@@ -334,9 +334,8 @@ struct WebSyncView: View {
                                                                 : loc("websync.action_again")))
                     .font(.system(.callout, weight: .bold))
             }
-            .foregroundStyle(AppTheme.bg)
             .frame(maxWidth: .infinity).padding(.vertical, 16)
-            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(isUploading)

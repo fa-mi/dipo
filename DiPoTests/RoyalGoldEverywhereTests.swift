@@ -18,13 +18,16 @@ final class RoyalGoldEverywhereTests: XCTestCase {
             .map { $0.components(separatedBy: "//").first ?? $0 }
     }
 
-    /// Dark ink on a fixed green fill within four lines of it: a green button,
-    /// chip or disc that does not follow the plan.
+    /// Dark ink (`onVividFill`, or `bg` used as ink) on a fixed green fill
+    /// within four lines of it: a green button, chip or disc that does not
+    /// follow the plan.
     private func fixedGreen(_ path: String) throws -> [String] {
         let all = try lines(path)
         let greenFill = ["AppTheme.accentFill", "AppTheme.accent,", "AppTheme.accent)", "AppTheme.accent :"]
         return all.indices.compactMap { i in
-            guard all[i].contains("AppTheme.onVividFill") else { return nil }
+            guard all[i].contains("AppTheme.onVividFill") || all[i].contains("foregroundStyle(AppTheme.bg)") else {
+                return nil
+            }
             let window = all[max(0, i - 4)...min(all.count - 1, i + 4)]
             let near = window.contains { w in
                 (w.contains(".background(") || w.contains(".fill(")) && greenFill.contains { w.contains($0) }
@@ -76,34 +79,80 @@ final class RoyalGoldEverywhereTests: XCTestCase {
 
     // MARK: The screens
 
-    /// Tujuan Tabungan, Gaji, Kartu & Utang, Piutang and Investasi: no fixed
-    /// green button, chip or "on" control. What is left is money, payday,
-    /// "done" or a picture, and stays green on both plans.
-    func testNoFixedGreenOnTheseScreens() throws {
+    /// The app's own Swift files: those at the root and under DiPo/. The
+    /// watch and the widgets have no plan.
+    private func appFiles() throws -> [String] {
+        let fm = FileManager.default
+        let top = try fm.contentsOfDirectory(atPath: root.path).filter { $0.hasSuffix(".swift") }
+        let inner = (fm.enumerator(atPath: root.appendingPathComponent("DiPo").path)?.allObjects as? [String] ?? [])
+            .filter { $0.hasSuffix(".swift") }
+            .map { "DiPo/" + $0 }
+        return (top + inner).sorted()
+    }
+
+    /// Anywhere in the app, no fixed green button, chip or "on" control.
+    /// What is left is listed with why: money, payday, progress, "done", a
+    /// picture or an icon, which stay green on both plans.
+    func testNoFixedGreenAnywhere() throws {
         let allowed: [String: Int] = [
-            // The empty state's target and a past date's calendar disc: pictures.
-            "WishlistView.swift": 2,
+            // The empty state's target and a past date's calendar disc
+            // (pictures), and "Luar biasa" on the goal reached: done.
+            "WishlistView.swift": 3,
             // Payday (today's tile, the day it comes), the banknote of an
             // active salary, the preview's tick and the auto-record wand.
             "SalaryView.swift": 8,
-            // Step 1 of the payoff order and the debt-free seal.
-            "DiPo/DebtCards.swift": 2,
+            // Step 1 of the payoff order, the debt-free seal and the button
+            // on the debt-paid celebration: done.
+            "DiPo/DebtCards.swift": 3,
             // Step 1 of the plan.
             "DiPo/DebtAnalysis.swift": 1,
+            // The empty state's emblem and the auto-record wand.
+            "RecurringExpense.swift": 2,
+            // The recommendation card's sparkle icon.
+            "SmartBudgetSettingsView.swift": 1,
+            // The ticket's progress steps and the user's own reply bubble.
+            "SupportView.swift": 2,
+            // The user's own message bubble.
+            "AIChatView.swift": 1,
+            // Money in or out: red for an expense, green for income.
+            "DiPo/PendingInboxSheet.swift": 1,
+            // The scan's progress.
+            "ReceiptScanFlow.swift": 1,
+            // Back online: good news, not an action.
+            "NetworkMonitor.swift": 1,
+            // A rung or a mission done.
+            "DiPo/FinancialLadderView.swift": 1,
+            "DiPo/HomeMissions.swift": 1,
+            // The guide's pictures of the app.
+            "DiPo/GuidePictures.swift": 2,
+            // Getting started on Home: a step done and the next step's arrow.
+            "DiPo/HomeBanners.swift": 2,
         ]
-        let screens = [
-            "WishlistView.swift", "SalaryView.swift",
-            "DiPo/DebtCards.swift", "DiPo/DebtSheets.swift", "DiPo/DebtAnalysis.swift",
-            "CreditCard.swift", "CardManagementView.swift", "CardPicker.swift", "CardInstallment.swift",
-            "Receivables.swift", "DiPo/ReceivableConvertSheet.swift",
-            "DiPo/InvestmentForms.swift", "DiPo/InvestmentDetail.swift", "DiPo/InvestmentView.swift",
-            "DiPo/AssetsView.swift",
-        ]
-        for path in screens {
+        let files = try appFiles()
+        XCTAssertTrue(files.contains("WishlistView.swift") && files.contains("DiPo/DiPoControls.swift"),
+                      "the scan sees the app's files")
+        for path in files {
             let found = try fixedGreen(path)
             XCTAssertEqual(found.count, allowed[path] ?? 0,
                            "a filled button or a chosen state takes the plan's colour (ADR-058):\n"
                            + found.joined(separator: "\n"))
+        }
+    }
+
+    /// Toggles and date pickers take the plan's colour. A loading spinner may
+    /// stay green, so files with one are left out.
+    func testTogglesAndDatePickersFollowThePlan() throws {
+        let paths = [
+            "WishlistView.swift", "SalaryView.swift", "Receivables.swift",
+            "AppShared.swift", "PlannerView.swift",
+            "DiPo/AssetsView.swift", "DiPo/InvestmentForms.swift", "DiPo/InvestmentDetail.swift",
+            "DiPo/CustomDateRangeSheet.swift", "DiPo/StatsExport.swift",
+            "DiPo/TransactionDetailSheet.swift", "DiPo/InvestmentView.swift",
+            "DiPo/DebtCards.swift", "DiPo/DebtSheets.swift", "DiPo/DebtAnalysis.swift",
+            "CreditCard.swift", "CardManagementView.swift", "CardPicker.swift", "CardInstallment.swift",
+            "DiPo/ReceivableConvertSheet.swift",
+        ]
+        for path in paths {
             XCTAssertFalse(try lines(path).joined().contains(".tint(AppTheme.accent)"),
                            "\(path): a toggle or date picker takes .brandControlTint() or .brandCalendarTint()")
         }

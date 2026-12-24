@@ -716,9 +716,8 @@ struct SmartRecommendationView: View {
                         Image(systemName: "checkmark.circle.fill").font(.system(.body))
                         Text(loc("reco.apply")).font(.system(.callout, weight: .bold))
                     }
-                    .foregroundStyle(AppTheme.onVividFill)
                     .frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
                 }
                 .buttonStyle(ScaleButtonStyle())
 

@@ -290,9 +290,8 @@ struct SmartBudgetSettingsSheet: View {
                         } label: {
                             Text(String(format: loc("budget.bill_outside_add"), gap.card.pickerLabel))
                                 .font(.system(.caption, weight: .bold))
-                                .foregroundStyle(AppTheme.onVividFill)
                                 .padding(.horizontal, 12).padding(.vertical, 7)
-                                .background(AppTheme.accentFill, in: Capsule())
+                                .brandFilled(in: Capsule())
                         }
                         .buttonStyle(ScaleButtonStyle())
                     }
@@ -551,14 +550,14 @@ struct SmartBudgetSettingsSheet: View {
     /// The switch, as a plain row: what Smart Budget is, and on or off.
     private var masterToggle: some View {
         HStack(spacing: 12) {
-            // The app's green, like every other on/off feature. A purple brain
+            // The plan's colour, like every other on/off feature. A purple brain
             // made this read as a separate AI product bolted on, not DiPo's
             // own budget.
             Image(systemName: "chart.pie.fill")
                 .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(isEnabled ? AppTheme.onVividFill : AppTheme.textSecondary)
+                .foregroundStyle(isEnabled ? BrandTint.current.onMark : AppTheme.textSecondary)
                 .frame(width: 34, height: 34)
-                .background(isEnabled ? AppTheme.accentFill : AppTheme.cardMid,
+                .background(isEnabled ? BrandTint.current.mark : AppTheme.cardMid,
                             in: RoundedRectangle(cornerRadius: AppRadius.sm))
             VStack(alignment: .leading, spacing: 2) {
                 Text(loc("profile.budget")).font(.system(.subheadline, weight: .semibold)).foregroundStyle(AppTheme.textPrimary)
@@ -686,9 +685,8 @@ struct SmartBudgetSettingsSheet: View {
                         Image(systemName: "slider.horizontal.3").font(.system(.subheadline))
                         Text(loc("budget.go_settings")).font(.system(.subheadline, weight: .semibold))
                     }
-                    .foregroundStyle(AppTheme.onVividFill)
                     .padding(.horizontal, 28).padding(.vertical, 14)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }
@@ -1455,9 +1453,8 @@ struct BudgetGroupDetailView: View {
                 Button { moveToInvestment(plan) } label: {
                     Text(String(format: loc("budget.misfiled_move"), TxCategory.investment.displayLabel))
                         .font(.system(.caption, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(AppTheme.accentFill, in: Capsule())
+                        .brandFilled(in: Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle())
             }

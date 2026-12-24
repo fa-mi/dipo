@@ -1023,8 +1023,7 @@ struct InviteInboxRow: View {
                             }
                         } label: {
                             Image(systemName: "checkmark").font(.system(.footnote, weight: .bold))
-                                .foregroundStyle(AppTheme.onVividFill)
-                                .frame(width: 34, height: 34).background(AppTheme.accentFill, in: Circle())
+                                .frame(width: 34, height: 34).brandFilled(in: Circle())
                         }
                         .accessibilityLabel(loc("a11y.accept_invite")).buttonStyle(ScaleButtonStyle())
                     }
@@ -1179,8 +1178,8 @@ struct SharedGoalDetailView: View {
                                 Image(systemName: "plus.circle.fill").font(.system(.callout))
                                 Text(loc("unity.add_savings")).font(.system(.subheadline, weight: .bold))
                             }
-                            .foregroundStyle(AppTheme.onVividFill).frame(maxWidth: .infinity).padding(.vertical, 14)
-                            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                            .frame(maxWidth: .infinity).padding(.vertical, 14)
+                            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                         }.buttonStyle(ScaleButtonStyle()).padding(.horizontal, 22)
 
                         // Members breakdown
@@ -1461,9 +1460,10 @@ struct AddContributionSheet: View {
                             } else { HapticManager.shared.error() }
                         }
                     } label: {
-                        Text(loc("unity.add_savings")).font(.system(.callout, weight: .bold)).foregroundStyle(AppTheme.onVividFill)
+                        Text(loc("unity.add_savings")).font(.system(.callout, weight: .bold))
                             .frame(maxWidth: .infinity).padding(.vertical, 15)
-                            .background(canSave ? AppTheme.accentFill : AppTheme.textSecondary.opacity(0.3), in: RoundedRectangle(cornerRadius: AppRadius.md))
+                            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: canSave,
+                                         disabledFill: AppTheme.textSecondary.opacity(0.3), disabledLabel: AppTheme.onVividFill)
                     }.buttonStyle(ScaleButtonStyle()).disabled(!canSave).padding(.horizontal, 22)
                     Spacer()
                 }
@@ -1515,11 +1515,12 @@ struct InviteSheet: View {
 
                     Button { send() } label: {
                         HStack(spacing: 8) {
-                            if sending { ProgressView().tint(AppTheme.onVividFill) }
+                            if sending { ProgressView().tint(BrandTint.current.onMark) }
                             Text(loc("unity.invite_send")).font(.system(.callout, weight: .bold))
                         }
-                        .foregroundStyle(AppTheme.onVividFill).frame(maxWidth: .infinity).padding(.vertical, 15)
-                        .background(canSend ? AppTheme.accentFill : AppTheme.textSecondary.opacity(0.3), in: RoundedRectangle(cornerRadius: AppRadius.md))
+                        .frame(maxWidth: .infinity).padding(.vertical, 15)
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: canSend,
+                                     disabledFill: AppTheme.textSecondary.opacity(0.3), disabledLabel: AppTheme.onVividFill)
                     }
                     .buttonStyle(ScaleButtonStyle())
                     .disabled(!canSend)

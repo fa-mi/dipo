@@ -502,10 +502,9 @@ struct BiometricGateView: View {
                                     Text(loc("auth.try_again"))
                                         .font(.system(.subheadline, weight: .semibold))
                                 }
-                                .foregroundStyle(AppTheme.bg)
                                 .padding(.horizontal, 28)
                                 .padding(.vertical, 14)
-                                .background(AppTheme.accentFill, in: Capsule())
+                                .brandFilled(in: Capsule())
                             }
                             .buttonStyle(ScaleButtonStyle())
                         }

@@ -258,7 +258,7 @@ struct BuyCreditsSheet: View {
             Group {
                 switch store.phase {
                 case .buying:
-                    ProgressView().tint(AppTheme.onVividFill)
+                    ProgressView().tint(BrandTint.current.onMark)
                 case .bought(let n):
                     Label(String(format: loc("packs.bought"), n), systemImage: "checkmark")
                 default:
@@ -266,11 +266,10 @@ struct BuyCreditsSheet: View {
                 }
             }
             .font(.system(.body, weight: .bold))
-            .foregroundStyle(AppTheme.onVividFill)
             .lineLimit(1).minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(chosenPack == nil || store.phase == .buying)

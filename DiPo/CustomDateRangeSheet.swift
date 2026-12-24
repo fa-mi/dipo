@@ -85,9 +85,9 @@ struct CustomDateRangeSheet: View {
                 dismiss()
             } label: {
                 Text(loc("tx.apply_range"))
-                    .font(.system(.callout, weight: .bold)).foregroundStyle(AppTheme.bg)
+                    .font(.system(.callout, weight: .bold))
                     .frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
             }
             .buttonStyle(ScaleButtonStyle())
             .padding(.horizontal, 22).padding(.bottom, 32)

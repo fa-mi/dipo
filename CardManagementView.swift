@@ -464,10 +464,9 @@ struct CardListView: View {
                     } label: {
                         Text(loc("cards.add_card"))
                             .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(AppTheme.bg)
                             .padding(.horizontal, 32)
                             .padding(.vertical, 14)
-                            .background(AppTheme.accentFill, in: Capsule())
+                            .brandFilled(in: Capsule())
                     }
                     .buttonStyle(ScaleButtonStyle())
                     if EMoneyScanner.isAvailable {

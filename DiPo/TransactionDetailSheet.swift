@@ -74,9 +74,9 @@ struct TransactionDetailSheet: View {
         } label: {
             Text(title)
                 .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                 .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(on ? AppTheme.accentFill : AppTheme.cardMid, in: Capsule())
+                .background(on ? BrandTint.current.mark : AppTheme.cardMid, in: Capsule())
         }
         .buttonStyle(ScaleButtonStyle())
     }
@@ -686,10 +686,9 @@ struct TransactionDetailSheet: View {
                     Image(systemName: "checkmark.circle.fill").font(.system(.body))
                     Text(loc("common.save")).font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(canSave ? AppTheme.onVividFill : AppTheme.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 17)
-                .background(canSave ? AppTheme.accentFill : AppTheme.textSecondary.opacity(0.25),
-                            in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canSave,
+                             disabledFill: AppTheme.textSecondary.opacity(0.25))
             }
             .buttonStyle(ScaleButtonStyle())
             .disabled(NumberInput.amount(editAmount) <= 0)

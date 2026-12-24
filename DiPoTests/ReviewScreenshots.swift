@@ -428,6 +428,11 @@ final class ReviewScreenshots: XCTestCase {
             ("utang-kosong", AnyView(ZStack { AppTheme.bg.ignoresSafeArea(); DebtEmptyState(vm: DebtViewModel()) }), nil),
             ("investasi-beli", AnyView(AddLotSheet(holding: shares, initialKind: .buy)), 1700),
             ("bahasa", AnyView(NavigationStack { LanguageSettingsPage() }), nil),
+            ("tahan", AnyView(HoldFormSheet(editing: nil)), 1700),
+            ("tahan-kosong", AnyView(ZStack { AppTheme.bg.ignoresSafeArea(); HoldIntroCard(onAdd: {}).padding(20) }), nil),
+            ("smart-budget", AnyView(NavigationStack { SmartBudgetSettingsSheet() }), 1900),
+            ("cocokkan-saldo", AnyView(MatchBalanceSheet(card: cards[0])), nil),
+            ("minat", AnyView(NavigationStack { DiPoInterestsView() }), 1700),
         ]
         for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.royal, .light), (.royal, .dark)] {
             PremiumManager.shared.plan = plan
