@@ -79,6 +79,17 @@ final class RoyalGoldEverywhereTests: XCTestCase {
 
     // MARK: The screens
 
+    /// Every payday grid is told the plan: its chosen day is a chosen state.
+    func testEveryPaydayGridKnowsThePlan() throws {
+        for path in ["SalaryView.swift", "RecurringExpense.swift"] {
+            let calls = try lines(path).filter { $0.contains("PaydayGrid(day:") }
+            XCTAssertFalse(calls.isEmpty, path)
+            for call in calls {
+                XCTAssertTrue(call.contains("tint:"), "\(path): \(call.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+    }
+
     /// The app's own Swift files: those at the root and under DiPo/. The
     /// watch and the widgets have no plan.
     private func appFiles() throws -> [String] {
@@ -155,6 +166,33 @@ final class RoyalGoldEverywhereTests: XCTestCase {
         for path in paths {
             XCTAssertFalse(try lines(path).joined().contains(".tint(AppTheme.accent)"),
                            "\(path): a toggle or date picker takes .brandControlTint() or .brandCalendarTint()")
+        }
+    }
+
+    /// A toolbar's own action ("Selesai", edit, a new ticket, settings) is
+    /// something to press, so its label takes the plan's ink.
+    func testToolbarActionsFollowThePlan() throws {
+        for path in try appFiles() {
+            let all = try lines(path)
+            for (i, line) in all.enumerated() where line.contains("ToolbarItem") {
+                for j in i..<min(i + 12, all.count) where all[j].contains("foregroundStyle(AppTheme.accent)") {
+                    XCTFail("\(path):\(j + 1): a toolbar action takes BrandTint.current.chosenInk")
+                }
+            }
+        }
+    }
+
+    /// "Utama" marks the account chosen as main: a chosen state.
+    func testTheMainAccountMarkFollowsThePlan() throws {
+        for path in ["CardPicker.swift", "SmartBudgetSettingsView.swift", "DiPo/WalletDeck.swift"] {
+            let all = try lines(path)
+            let marks = all.indices.filter { all[$0].contains("loc(\"main.badge\")") }
+            XCTAssertFalse(marks.isEmpty, path)
+            for i in marks {
+                let near = all[i..<min(i + 5, all.count)].joined()
+                XCTAssertTrue(near.contains("BrandTint.current.chosenInk"), "\(path):\(i + 1)")
+                XCTAssertFalse(near.contains("AppTheme.accent"), "\(path):\(i + 1)")
+            }
         }
     }
 

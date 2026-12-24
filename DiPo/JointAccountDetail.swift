@@ -58,7 +58,7 @@ struct JointAccountDetailView: View {
                         HapticManager.shared.tap()
                         showSettings = true
                     } label: {
-                        Image(systemName: "gearshape.fill").foregroundStyle(AppTheme.accent)
+                        Image(systemName: "gearshape.fill").foregroundStyle(BrandTint.current.chosenInk)
                     }
                     .accessibilityLabel(loc("joint.settings.title"))
                 }

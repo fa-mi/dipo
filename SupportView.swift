@@ -107,9 +107,9 @@ struct ContactAdminSheet: View {
                         } label: {
                             Text(loc("support.new"))
                                 .font(.system(.subheadline, weight: .semibold))
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(BrandTint.current.chosenInk)
                                 .padding(.horizontal, 10).padding(.vertical, 5)
-                                .background(AppTheme.accent.opacity(0.12), in: Capsule())
+                                .background(BrandTint.current.mark.opacity(0.12), in: Capsule())
                         }
                     }
                 }

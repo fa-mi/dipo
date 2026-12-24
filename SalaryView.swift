@@ -1252,7 +1252,7 @@ struct SalaryFormSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             FormSectionLabel(text: loc("salary.payday"))
             VStack(spacing: 12) {
-                PaydayGrid(day: $vm.formDay)
+                PaydayGrid(day: $vm.formDay, tint: BrandTint.current)
 
                 Rectangle().fill(AppTheme.cardMid.opacity(0.7)).frame(height: 1)
 

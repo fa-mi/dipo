@@ -180,7 +180,7 @@ struct TransactionDetailSheet: View {
                             withAnimation { isEditing = true }
                         } label: {
                             Image(systemName: "pencil")
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(BrandTint.current.chosenInk)
                         }
 .accessibilityLabel(loc("common.edit"))
                     }

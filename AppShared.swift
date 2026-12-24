@@ -909,7 +909,7 @@ struct DoneToolbar: ViewModifier {
                 } label: {
                     Text(loc("common.done"))
                         .font(.system(.callout, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                 }
             }
         }

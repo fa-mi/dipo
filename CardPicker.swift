@@ -78,7 +78,7 @@ struct CardChip: View {
                     if MainCard.isMain(card) {
                         Text(loc("main.badge"))
                             .font(.system(.caption2, weight: .bold))
-                            .foregroundStyle(selected ? (BrandTint.current.isRoyal ? AppTheme.onRoyalFill : AppTheme.bg).opacity(0.8) : AppTheme.accent)
+                            .foregroundStyle(selected ? (BrandTint.current.isRoyal ? AppTheme.onRoyalFill : AppTheme.bg).opacity(0.8) : BrandTint.current.chosenInk)
                             .lineLimit(1).fixedSize()
                     }
                 }
@@ -172,9 +172,9 @@ struct CardListRow: View {
                     if MainCard.isMain(card) {
                         Text(loc("main.badge"))
                             .font(.system(.caption2, weight: .bold))
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(BrandTint.current.chosenInk)
                             .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(AppTheme.accent.opacity(0.15), in: Capsule())
+                            .background(BrandTint.current.mark.opacity(0.15), in: Capsule())
                             .lineLimit(1).fixedSize()
                     }
                 }

@@ -850,9 +850,9 @@ struct SmartBudgetSettingsSheet: View {
                 Spacer(minLength: 0)
                 Text(loc("main.badge"))
                     .font(.system(.caption2, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(AppTheme.accent.opacity(0.15), in: Capsule())
+                    .background(BrandTint.current.mark.opacity(0.15), in: Capsule())
                     .lineLimit(1).fixedSize()
             }
             .padding(.horizontal, 14).padding(.vertical, 11)
