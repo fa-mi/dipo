@@ -128,9 +128,8 @@ struct JointAccountsSection: View {
                 } label: {
                     Text(loc("joint.invite.accept"))
                         .font(.system(.subheadline, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .padding(.horizontal, 16).padding(.vertical, 9)
-                        .background(AppTheme.accentFill, in: Capsule())
+                        .brandFilled(in: Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle())
             }
@@ -506,14 +505,14 @@ struct JointEmojiRow: View {
                 Text(icon.emoji)
                     .font(.system(size: 26))
                     .frame(width: 52, height: 52)
-                    .background(on ? AppTheme.accent.opacity(0.14) : AppTheme.cardDark,
+                    .background(on ? BrandTint.current.mark.opacity(0.14) : AppTheme.cardDark,
                                 in: RoundedRectangle(cornerRadius: AppRadius.md))
                     // Drawn inside the tile, so no part of it falls outside.
                     .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                        .strokeBorder(on ? AppTheme.accent : .clear, lineWidth: 2))
+                        .strokeBorder(on ? BrandTint.current.mark : .clear, lineWidth: 2))
                 Text(icon.label)
                     .font(.system(.caption2, weight: on ? .bold : .medium))
-                    .foregroundStyle(on ? AppTheme.accent : AppTheme.textSecondary)
+                    .foregroundStyle(on ? BrandTint.current.chosenInk : AppTheme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -586,13 +585,13 @@ struct JointPrimaryButton: View {
             action()
         } label: {
             ZStack {
-                if busy { ProgressView().tint(AppTheme.onVividFill) } else { Text(title) }
+                if busy { ProgressView().tint(BrandTint.current.onMark) } else { Text(title) }
             }
             .font(.system(.body, weight: .bold))
-            .foregroundStyle(AppTheme.onVividFill)
+            .foregroundStyle(BrandTint.current.onMark)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
-            .background(AppTheme.accentFill.opacity(enabled ? 1 : 0.4), in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .brandAction(BrandTint.current, in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: enabled)
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(!enabled || busy)

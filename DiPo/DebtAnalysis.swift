@@ -648,10 +648,9 @@ struct DebtAnalysisCard: View {
                          : (client.last == nil ? "analysis.run" : "analysis.run_again")))
                     .font(.system(.subheadline, weight: .bold))
             }
-            .foregroundStyle(capped ? AppTheme.textSecondary : AppTheme.onVividFill)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
-            .background(capped ? AppTheme.cardMid : AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: !capped)
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(client.isRunning || capped)
@@ -673,10 +672,9 @@ struct DebtAnalysisCard: View {
                          : (google ? "analysis.confirm_google" : "analysis.confirm_apple")))
                     .font(.system(.subheadline, weight: .bold))
             }
-            .foregroundStyle(AppTheme.onVividFill)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
-            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(client.isConfirming)

@@ -407,7 +407,7 @@ struct ObligationsView: View {
                         Button { HapticManager.shared.tap(); dismiss() } label: {
                             Text(loc("common.done"))
                                 .font(.system(.callout, weight: .semibold))
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(BrandTint.current.chosenInk)
                         }
                     }
                 }

@@ -114,10 +114,8 @@ struct MatchBalanceSheet: View {
                 } label: {
                     Text(loc("match.apply"))
                         .font(.system(.callout, weight: .bold))
-                        .foregroundStyle(canApply ? AppTheme.onVividFill : AppTheme.textSecondary)
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(canApply ? AppTheme.accentFill : AppTheme.cardMid,
-                                    in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canApply)
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .disabled(!canApply)

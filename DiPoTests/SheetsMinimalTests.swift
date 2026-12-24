@@ -115,13 +115,14 @@ final class SheetsMinimalTests: XCTestCase {
     /// Saving is the form's one action, so its colour never depends on the
     /// kind of transaction; red stays for deleting. Adding one takes the brand
     /// colour — green for Free, gold metal for Royal (ADR-034, ADR-035) — read
-    /// from the plan, not the kind. Editing one stays green.
+    /// from the plan, not the kind. Editing one takes it too (ADR-058).
     func testSavingIsTheBrandColourForEitherKind() throws {
         let add = try text("DiPo/AddTransactionSheet.swift")
         XCTAssertTrue(add.contains(".brandAction(brand, in: RoundedRectangle(cornerRadius: 15), enabled: canSubmit)"))
         XCTAssertTrue(add.contains("private var brand: BrandTint { BrandTint(isRoyal: pm.plan == .royal) }"),
                       "the brand follows the plan, not the transaction's kind")
         XCTAssertFalse(add.contains("redFill"), "no red on the add form")
-        XCTAssertTrue(try text("DiPo/TransactionDetailSheet.swift").contains("canSave ? AppTheme.accentFill"))
+        XCTAssertTrue(try text("DiPo/TransactionDetailSheet.swift")
+            .contains(".brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canSave,"))
     }
 }

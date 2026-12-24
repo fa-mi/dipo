@@ -134,10 +134,9 @@ struct StatsExportSheet: View {
                         Text(loc(format == .image ? "stats.export_image" : "report.make"))
                             .font(.system(.callout, weight: .bold))
                     }
-                    .foregroundStyle(AppTheme.onVividFill)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 17)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .disabled(isGenerating)
@@ -212,7 +211,7 @@ struct StatsExportSheet: View {
                 }
             }
         }
-        .tint(AppTheme.accent)
+        .brandControlTint()
         .padding(.vertical, 11)
     }
 

@@ -167,9 +167,9 @@ struct TidyCategoriesView: View {
             dismiss()
         } label: {
             Text(String(format: loc("tidy.apply"), suggestions.count))
-                .font(.system(.callout, weight: .bold)).foregroundStyle(AppTheme.bg)
+                .font(.system(.callout, weight: .bold))
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
         }
         .buttonStyle(ScaleButtonStyle())
         .padding(.horizontal, 22).padding(.bottom, 20)

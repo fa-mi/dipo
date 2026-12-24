@@ -287,9 +287,8 @@ struct ProfileView: View {
                 } label: {
                     Text(loc("profile.login"))
                         .font(.system(.body, weight: .semibold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }

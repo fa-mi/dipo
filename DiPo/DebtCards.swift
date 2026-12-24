@@ -73,10 +73,9 @@ struct SalarySetupCTA: View {
                     Image(systemName: "plus.circle.fill").font(.system(.subheadline))
                     Text(loc("salary.cta.button")).font(.system(.subheadline, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.onVividFill)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
             }
             .buttonStyle(ScaleButtonStyle())
         }
@@ -143,9 +142,8 @@ struct DebtSummaryCard: View {
                 Button(action: onAdd) {
                     Image(systemName: "plus")
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .frame(width: 44, height: 44)
-                        .background(AppTheme.accentFill, in: Circle())
+                        .brandFilled(in: Circle())
                 }
                 .accessibilityLabel(loc("a11y.add_debt"))
                 .buttonStyle(ScaleButtonStyle())
@@ -397,9 +395,8 @@ struct DueSoonCard: View {
                         Button { HapticManager.shared.tap(); onPay(debt) } label: {
                             Text(loc("debt.pay_short"))
                                 .font(.system(.footnote, weight: .bold))
-                                .foregroundStyle(AppTheme.onVividFill)
                                 .padding(.horizontal, 14).padding(.vertical, 8)
-                                .background(AppTheme.accentFill, in: Capsule())
+                                .brandFilled(in: Capsule())
                         }
                         .buttonStyle(ScaleButtonStyle())
                     }
@@ -643,10 +640,9 @@ struct DebtCard: View {
                     Image(systemName: "checkmark.circle.fill").font(.system(.callout))
                     Text(loc("debt.make_payment")).font(.system(.subheadline, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.onVividFill)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
-                .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
             }
             .buttonStyle(ScaleButtonStyle())
         }
@@ -958,9 +954,8 @@ struct DebtEmptyState: View {
                     Image(systemName: "plus.circle.fill").font(.system(.body))
                     Text(loc("debt.add")).font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.onVividFill)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
             }
             .buttonStyle(ScaleButtonStyle())
         }

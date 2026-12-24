@@ -258,16 +258,14 @@ struct PendingInboxSheet: View {
                 submitAll()
             } label: {
                 HStack(spacing: 10) {
-                    if submitting { ProgressView().tint(AppTheme.onVividFill).scaleEffect(0.9) }
+                    if submitting { ProgressView().tint(BrandTint.current.onMark).scaleEffect(0.9) }
                     else { Image(systemName: "checkmark.circle.fill").font(.system(.body)) }
                     Text(ready.isEmpty ? loc("pending.nothing_to_submit")
                                        : String(format: loc("pending.submit"), ready.count))
                         .font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(ready.isEmpty ? AppTheme.textSecondary : AppTheme.onVividFill)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(ready.isEmpty ? AppTheme.cardMid : AppTheme.accentFill,
-                            in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: !ready.isEmpty)
             }
             .buttonStyle(ScaleButtonStyle())
             .disabled(ready.isEmpty || submitting)
@@ -417,7 +415,7 @@ struct PendingRowEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(loc("common.done")) { save() }
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                 }
             }
         }
@@ -466,7 +464,7 @@ struct PendingRowEditor: View {
             .padding(.horizontal, 12).padding(.vertical, 9)
             .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
             .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(on ? AppTheme.accent : Color.clear, lineWidth: 2))
+                .stroke(on ? BrandTint.current.mark : Color.clear, lineWidth: 2))
         }
         .buttonStyle(ScaleButtonStyle())
     }

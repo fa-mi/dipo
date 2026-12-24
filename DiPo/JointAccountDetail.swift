@@ -58,7 +58,7 @@ struct JointAccountDetailView: View {
                         HapticManager.shared.tap()
                         showSettings = true
                     } label: {
-                        Image(systemName: "gearshape.fill").foregroundStyle(AppTheme.accent)
+                        Image(systemName: "gearshape.fill").foregroundStyle(BrandTint.current.chosenInk)
                     }
                     .accessibilityLabel(loc("joint.settings.title"))
                 }
@@ -508,7 +508,7 @@ struct JointEntrySheet: View {
                         }) { option, on in
                             Text(loc(option == .income ? "joint.action.in" : "joint.action.out"))
                                 .font(.system(.subheadline, weight: .bold))
-                                .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                                .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                         }
 
                         HStack(spacing: 10) {
@@ -542,7 +542,7 @@ struct JointEntrySheet: View {
                             .environment(\.locale, LanguageManager.shared.currentLocale)
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(AppTheme.textPrimary)
-                            .tint(AppTheme.accent)
+                            .brandCalendarTint()
                             .padding(.horizontal, 16)
                             .frame(minHeight: 52)
                             .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
@@ -735,7 +735,7 @@ struct JointDepositSheet: View {
             .background(LinearGradient(colors: [Color(hex: start), Color(hex: end)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing),
                         in: RoundedRectangle(cornerRadius: AppRadius.md))
-            .overlay(RoundedRectangle(cornerRadius: AppRadius.md).stroke(on ? AppTheme.accent : .clear, lineWidth: 3))
+            .overlay(RoundedRectangle(cornerRadius: AppRadius.md).stroke(on ? BrandTint.current.mark : .clear, lineWidth: 3))
         }
         .buttonStyle(ScaleButtonStyle())
         .accessibilityAddTraits(on ? .isSelected : [])

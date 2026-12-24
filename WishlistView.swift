@@ -438,9 +438,8 @@ struct WishlistView: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.system(.body, weight: .bold))
-                    .foregroundStyle(AppTheme.onVividFill)
                     .frame(width: 44, height: 44)
-                    .background(AppTheme.accentFill, in: Circle())
+                    .brandFilled(in: Circle())
             }
             .accessibilityLabel(loc("a11y.add_goal"))
             .buttonStyle(ScaleButtonStyle())
@@ -783,9 +782,8 @@ struct GoalCard: View {
                         Image(systemName: "plus.circle.fill").font(.system(.callout))
                         Text(loc("savings.add")).font(.system(.subheadline, weight: .bold))
                     }
-                    .foregroundStyle(AppTheme.onVividFill)
                     .frame(maxWidth: .infinity).padding(.vertical, 13)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                 }
                 .buttonStyle(ScaleButtonStyle())
 
@@ -947,10 +945,8 @@ struct DepositSheet: View {
                          : loc("savings.add"))
                         .font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(canDeposit ? AppTheme.onVividFill : AppTheme.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(canDeposit ? AppTheme.accentFill : AppTheme.cardMid,
-                            in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canDeposit)
             }
             .buttonStyle(ScaleButtonStyle())
             .disabled(!canDeposit)
@@ -1004,7 +1000,7 @@ struct DepositSheet: View {
                     }
                     .foregroundStyle(AppTheme.textPrimary)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .background(AppTheme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: AppRadius.sm))
+                    .background(BrandTint.current.mark.opacity(0.14), in: RoundedRectangle(cornerRadius: AppRadius.sm))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }
@@ -1223,9 +1219,8 @@ struct GoalsEmptyState: View {
                     Image(systemName: "plus.circle.fill").font(.system(.body))
                     Text(loc("savings.add_goal")).font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.onVividFill)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
             }
             .buttonStyle(ScaleButtonStyle())
         }
@@ -1300,10 +1295,8 @@ struct GoalFormSheet: View {
                                 Image(systemName: "checkmark.circle.fill").font(.system(.body))
                                 Text(loc("savings.save_goal")).font(.system(.callout, weight: .bold))
                             }
-                            .foregroundStyle(canSave ? AppTheme.onVividFill : AppTheme.textSecondary)
                             .frame(maxWidth: .infinity).padding(.vertical, 17)
-                            .background(canSave ? AppTheme.accentFill : AppTheme.textSecondary.opacity(0.25),
-                                        in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canSave, disabledFill: AppTheme.textSecondary.opacity(0.25))
                         }
                         .buttonStyle(ScaleButtonStyle())
                         .disabled(!canSave)
@@ -1352,10 +1345,10 @@ struct GoalFormSheet: View {
                         Button { HapticManager.shared.tap(); emoji = e } label: {
                             Text(e).font(.system(.title2))
                                 .frame(width: 54, height: 54)
-                                .background(on ? AppTheme.accent.opacity(0.16) : AppTheme.cardDark,
+                                .background(on ? BrandTint.current.mark.opacity(0.16) : AppTheme.cardDark,
                                             in: RoundedRectangle(cornerRadius: AppRadius.md))
                                 .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                                    .stroke(on ? AppTheme.accent.opacity(0.65) : Color.clear, lineWidth: 1.5))
+                                    .stroke(on ? BrandTint.current.mark.opacity(0.65) : Color.clear, lineWidth: 1.5))
                         }
                         .buttonStyle(ScaleButtonStyle())
                     }
@@ -1766,9 +1759,8 @@ struct GoalDetailView: View {
                     Image(systemName: "plus.circle.fill").font(.system(.body))
                     Text(loc("savings.add")).font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.onVividFill)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
             }
             .buttonStyle(ScaleButtonStyle())
 
@@ -1893,7 +1885,7 @@ struct RecordPastDepositSheet: View {
                                 Image(systemName: "calendar").foregroundStyle(AppTheme.textSecondary)
                                 DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
                                     .environment(\.locale, LanguageManager.shared.currentLocale)
-                                    .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                                    .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
                                 Spacer(minLength: 0)
                             }
                             .padding(.horizontal, 14).padding(.vertical, 10)
@@ -1913,10 +1905,8 @@ struct RecordPastDepositSheet: View {
                                 Image(systemName: "checkmark.circle.fill").font(.system(.body))
                                 Text(loc("savings.past_save")).font(.system(.callout, weight: .bold))
                             }
-                            .foregroundStyle(canSave ? AppTheme.onVividFill : AppTheme.textSecondary)
                             .frame(maxWidth: .infinity).padding(.vertical, 16)
-                            .background(canSave ? AppTheme.accentFill : AppTheme.cardMid,
-                                        in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canSave)
                         }
                         .buttonStyle(ScaleButtonStyle())
                         .disabled(!canSave)
@@ -1994,9 +1984,8 @@ struct SavingsSignInPrompt: View {
                 } label: {
                     Text(loc("profile.login"))
                         .font(.system(.callout, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .frame(maxWidth: .infinity).padding(.vertical, 15)
-                        .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .padding(.horizontal, 32).padding(.top, 10)
