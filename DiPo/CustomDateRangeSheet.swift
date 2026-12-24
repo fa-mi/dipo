@@ -40,7 +40,7 @@ struct CustomDateRangeSheet: View {
                         .font(.system(.footnote)).foregroundStyle(AppTheme.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     DatePicker("", selection: $localStart, in: ...Date(), displayedComponents: .date)
-                        .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                        .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
                         .environment(\.locale, LanguageManager.shared.currentLocale)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .onChange(of: localStart) { _, newStart in
@@ -57,7 +57,7 @@ struct CustomDateRangeSheet: View {
                     let maxEnd = Calendar.current.safeDate(byAdding: .month, value: 1, to: localStart)
                     DatePicker("", selection: $localEnd,
                                in: localStart...min(maxEnd, Date()), displayedComponents: .date)
-                        .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                        .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
                         .environment(\.locale, LanguageManager.shared.currentLocale)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

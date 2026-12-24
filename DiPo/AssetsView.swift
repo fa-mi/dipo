@@ -92,9 +92,8 @@ struct AssetsView: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.system(.body, weight: .bold))
-                    .foregroundStyle(AppTheme.onVividFill)
                     .frame(width: 40, height: 40)
-                    .background(AppTheme.accent, in: Circle())
+                    .brandFilled(in: Circle())
             }
             .accessibilityLabel(loc("asset.add"))
         }
@@ -119,9 +118,8 @@ struct AssetsView: View {
             } label: {
                 Text(loc("asset.add"))
                     .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(AppTheme.onVividFill)
                     .padding(.horizontal, 20).padding(.vertical, 12)
-                    .background(AppTheme.accent, in: Capsule())
+                    .brandFilled(in: Capsule())
             }
             .padding(.top, 4)
         }
@@ -359,7 +357,7 @@ struct AssetFormSheet: View {
                             .environment(\.locale, LanguageManager.shared.currentLocale)
                             .font(.system(.subheadline, weight: .medium))
                             .foregroundStyle(AppTheme.textPrimary)
-                            .tint(AppTheme.accent)
+                            .brandCalendarTint()
                     }
                     card {
                         MoneyField(label: loc("asset.field.value_now"), prefix: symbol,
@@ -378,14 +376,14 @@ struct AssetFormSheet: View {
                                         .foregroundStyle(AppTheme.textSecondary)
                                 }
                             }
-                            .tint(AppTheme.accent)
+                            .brandControlTint()
                             if hasTax {
                                 DatePicker(String(format: loc("asset.field.tax_date"), tax), selection: $taxDate,
                                            displayedComponents: .date)
                                     .environment(\.locale, LanguageManager.shared.currentLocale)
                                     .font(.system(.subheadline, weight: .medium))
                                     .foregroundStyle(AppTheme.textPrimary)
-                                    .tint(AppTheme.accent)
+                                    .brandCalendarTint()
                             }
                         }
                     }
@@ -417,7 +415,7 @@ struct AssetFormSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(loc("invest.save")) { HapticManager.shared.tap(); showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
+                        .foregroundStyle(canSave ? BrandTint.current.chosenInk : AppTheme.textSecondary)
                         .disabled(!canSave)
                 }
             }

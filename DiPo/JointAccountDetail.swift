@@ -508,7 +508,7 @@ struct JointEntrySheet: View {
                         }) { option, on in
                             Text(loc(option == .income ? "joint.action.in" : "joint.action.out"))
                                 .font(.system(.subheadline, weight: .bold))
-                                .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                                .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                         }
 
                         HStack(spacing: 10) {
@@ -542,7 +542,7 @@ struct JointEntrySheet: View {
                             .environment(\.locale, LanguageManager.shared.currentLocale)
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(AppTheme.textPrimary)
-                            .tint(AppTheme.accent)
+                            .brandCalendarTint()
                             .padding(.horizontal, 16)
                             .frame(minHeight: 52)
                             .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))

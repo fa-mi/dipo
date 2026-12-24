@@ -523,12 +523,12 @@ struct DateTimeFields: View {
             box(icon: "calendar") {
                 DatePicker("", selection: $date, displayedComponents: .date)
                     .environment(\.locale, LanguageManager.shared.currentLocale)
-                    .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                    .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
             }
             box(icon: "clock") {
                 DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
                     .environment(\.locale, LanguageManager.shared.currentLocale)
-                    .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                    .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
             }
         }
     }

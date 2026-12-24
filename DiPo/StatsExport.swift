@@ -212,7 +212,7 @@ struct StatsExportSheet: View {
                 }
             }
         }
-        .tint(AppTheme.accent)
+        .brandControlTint()
         .padding(.vertical, 11)
     }
 

@@ -211,9 +211,8 @@ struct InvestmentView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .frame(width: 40, height: 40)
-                        .background(AppTheme.accent, in: Circle())
+                        .brandFilled(in: Circle())
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .accessibilityLabel(loc("invest.add"))

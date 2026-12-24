@@ -302,7 +302,7 @@ struct TransactionDetailSheet: View {
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                 }
-                .tint(AppTheme.accent)
+                .brandControlTint()
                 Text(loc(on ? "tx.extra.on_hint" : "tx.extra.off_hint"))
                     .font(.system(.caption))
                     .foregroundStyle(AppTheme.textSecondary)

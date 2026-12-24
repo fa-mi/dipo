@@ -78,7 +78,7 @@ struct CardChip: View {
                     if MainCard.isMain(card) {
                         Text(loc("main.badge"))
                             .font(.system(.caption2, weight: .bold))
-                            .foregroundStyle(selected ? AppTheme.bg.opacity(0.8) : AppTheme.accent)
+                            .foregroundStyle(selected ? (BrandTint.current.isRoyal ? AppTheme.onRoyalFill : AppTheme.bg).opacity(0.8) : AppTheme.accent)
                             .lineLimit(1).fixedSize()
                     }
                 }
@@ -90,20 +90,20 @@ struct CardChip: View {
                     if showsCurrency {
                         Text(cardCurrency)
                             .font(.system(.caption2, weight: .bold))
-                            .foregroundStyle(selected ? AppTheme.onVividFill.opacity(0.75) : AppTheme.accent)
+                            .foregroundStyle(selected ? BrandTint.current.onMark.opacity(0.75) : AppTheme.accent)
                     }
                     if card.isCreditCard {
                         Text(loc("cc.badge"))
                             .font(.system(.caption2, weight: .bold))
-                            .foregroundStyle(selected ? AppTheme.onVividFill.opacity(0.75) : AppTheme.purple)
+                            .foregroundStyle(selected ? BrandTint.current.onMark.opacity(0.75) : AppTheme.purple)
                     }
                 }
-                .foregroundStyle(selected ? AppTheme.onVividFill.opacity(0.7) : AppTheme.textSecondary)
+                .foregroundStyle(selected ? BrandTint.current.onMark.opacity(0.7) : AppTheme.textSecondary)
             }
         }
-        .foregroundStyle(selected ? AppTheme.onVividFill : AppTheme.textPrimary)
+        .foregroundStyle(selected ? BrandTint.current.onMark : AppTheme.textPrimary)
         .padding(.horizontal, 13).padding(.vertical, 9)
-        .background(selected ? AppTheme.accentFill : AppTheme.cardDark,
+        .background(selected ? BrandTint.current.mark : AppTheme.cardDark,
                     in: RoundedRectangle(cornerRadius: AppRadius.md))
         .overlay {
             RoundedRectangle(cornerRadius: AppRadius.md)
@@ -196,19 +196,19 @@ struct CardListRow: View {
             if showsRadio {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.system(.title3))
-                    .foregroundStyle(selected ? AppTheme.accent : AppTheme.cardMid)
+                    .foregroundStyle(selected ? BrandTint.current.chosenInk : AppTheme.cardMid)
             } else if selected {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(.title3)).foregroundStyle(AppTheme.accent)
+                    .font(.system(.title3)).foregroundStyle(BrandTint.current.chosenInk)
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(selected ? AppTheme.accent.opacity(0.10) : AppTheme.cardDark,
+        .background(selected ? BrandTint.current.mark.opacity(0.10) : AppTheme.cardDark,
                     in: RoundedRectangle(cornerRadius: AppRadius.md))
         .overlay {
             RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(selected ? AppTheme.accent.opacity(0.55) : .clear, lineWidth: 1.2)
+                .stroke(selected ? BrandTint.current.mark.opacity(0.55) : .clear, lineWidth: 1.2)
         }
     }
 }

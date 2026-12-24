@@ -392,6 +392,54 @@ final class ReviewScreenshots: XCTestCase {
 
     // MARK: Scenes
 
+    /// Royal's gold on every screen (Fahmi, ADR-058): what to press and what
+    /// is chosen is gold, and green that means money or "done" stays green.
+    /// Free light beside Royal light and dark, so the change shows and Free's
+    /// sameness does too. A made-up goal, shares and accounts.
+    func testRoyalEmasDiSemuaLayar() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+            LanguageManager.shared.current = savedLanguage
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+
+        let container = try Self.demoAccount()
+        let context = container.mainContext
+        let cards = try context.fetch(FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)]))
+        let goal = SavingsGoal(name: "Motor baru", emoji: "🛵", targetAmount: 18_000_000, savedAmount: 4_500_000,
+                               targetDate: nil, monthlyContribution: 750_000)
+        context.insert(goal)
+        let shares = InvestmentHolding(type: .stock, name: "Saham Contoh", symbol: "TLKM", currency: "IDR",
+                                     lastPrice: 3_000, prevClose: 3_000)
+        context.insert(shares)
+        try context.save()
+
+        let screens: [(String, AnyView, CGFloat?)] = [
+            ("tujuan", AnyView(NavigationStack { GoalDetailView(goal: goal, monthlyIncome: 8_000_000) }), 1800),
+            ("tujuan-baru", AnyView(GoalFormSheet(editGoal: nil)), 1900),
+            ("gaji", AnyView(SalaryFormSheet(vm: SalaryViewModel(), context: context)), 1900),
+            ("piutang", AnyView(ReceivableFormSheet(vm: ReceivableViewModel(), cards: cards, context: context)), 1700),
+            ("utang", AnyView(DebtFormSheet(vm: DebtViewModel())), 1900),
+            ("utang-kosong", AnyView(ZStack { AppTheme.bg.ignoresSafeArea(); DebtEmptyState(vm: DebtViewModel()) }), nil),
+            ("investasi-beli", AnyView(AddLotSheet(holding: shares, initialKind: .buy)), 1700),
+            ("bahasa", AnyView(NavigationStack { LanguageSettingsPage() }), nil),
+        ]
+        for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.royal, .light), (.royal, .dark)] {
+            PremiumManager.shared.plan = plan
+            // Royal counts only once signed in (PremiumManager.canAccess).
+            UserSession.shared.userID = plan == .royal ? "review-screenshots" : nil
+            let tag = "\(plan == .royal ? "royal" : "free")-\(scheme == .dark ? "dark" : "light")"
+            for (name, view, height) in screens {
+                try shoot(view, "emas-\(name)-\(tag)", scheme, container, height: height)
+            }
+        }
+    }
+
     /// The flame's sheet presented as Home presents it, without missions.
     private static func todaySheet(_ days: HomeDays, _ tint: BrandTint) -> some View {
         AppTheme.bg.ignoresSafeArea()

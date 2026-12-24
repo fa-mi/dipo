@@ -511,9 +511,8 @@ struct SalaryView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(cards.isEmpty ? AppTheme.textSecondary : AppTheme.onVividFill)
                         .frame(width: 44, height: 44)
-                        .background(cards.isEmpty ? AppTheme.cardMid : AppTheme.accentFill, in: Circle())
+                        .brandFilled(in: Circle(), enabled: !cards.isEmpty)
                 }
 .accessibilityLabel(loc("salary.add_full"))
                 .disabled(cards.isEmpty)
@@ -604,11 +603,9 @@ struct SalaryEmptyState: View {
                     Image(systemName: "plus.circle.fill").font(.system(.body))
                     Text(loc("salary.add_full")).font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(hasCards ? AppTheme.onVividFill : AppTheme.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(hasCards ? AppTheme.accentFill : AppTheme.cardMid,
-                            in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: hasCards)
             }
             .buttonStyle(ScaleButtonStyle())
             .disabled(!hasCards)
@@ -1352,11 +1349,10 @@ struct SalaryFormSheet: View {
                 Text(isEditing ? loc("common.save") : loc("salary.add_full"))
                     .font(.system(.callout, weight: .bold))
             }
-            .foregroundStyle(cards.isEmpty ? AppTheme.textSecondary : AppTheme.onVividFill)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 17)
-            .background(cards.isEmpty ? AppTheme.textSecondary.opacity(0.25) : AppTheme.accentFill,
-                        in: RoundedRectangle(cornerRadius: AppRadius.lg))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: !cards.isEmpty,
+                         disabledFill: AppTheme.textSecondary.opacity(0.25))
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(cards.isEmpty)

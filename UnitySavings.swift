@@ -1654,7 +1654,7 @@ struct SharedGoalFormSheet: View {
                                 DatePicker("", selection: $deadline, in: Date()..., displayedComponents: .date)
                                     .environment(\.locale, LanguageManager.shared.currentLocale)
                                     .datePickerStyle(.graphical)
-                                    .tint(AppTheme.accent)
+                                    .brandCalendarTint()
                                     .padding(8)
                                     .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
                                     .padding(.horizontal, 22)

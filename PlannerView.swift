@@ -428,7 +428,7 @@ struct CalculatorSheet: View {
                 Toggle(isOn: $married) {
                     Text(loc("planner.married")).font(.system(.subheadline)).foregroundStyle(AppTheme.textPrimary)
                 }
-                .tint(AppTheme.accent)
+                .brandControlTint()
                 HStack {
                     Text(loc("planner.dependants")).font(.system(.subheadline))
                         .foregroundStyle(AppTheme.textPrimary)
