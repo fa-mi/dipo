@@ -201,7 +201,7 @@ final class RoyalGoldEverywhereTests: XCTestCase {
         let expected: [String: Int] = [
             "WishlistView.swift": 8, "SalaryView.swift": 3,
             "DiPo/DebtCards.swift": 5, "DiPo/DebtAnalysis.swift": 2,
-            "CreditCard.swift": 3, "CardManagementView.swift": 2,
+            "CreditCard.swift": 3, "CardManagementView.swift": 3,
             "Receivables.swift": 4, "DiPo/ReceivableConvertSheet.swift": 1,
             "DiPo/AssetsView.swift": 2, "DiPo/InvestmentView.swift": 1, "DiPo/InvestmentDetail.swift": 1,
         ]
