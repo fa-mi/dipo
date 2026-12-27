@@ -464,7 +464,7 @@ struct HoldingDetailView: View {
 
     private var actionRow: some View {
         HStack(spacing: 10) {
-            actionButton(loc("invest.buy_more"), "plus", AppTheme.accent) { sheet = .addLot(.buy) }
+            actionButton(loc("invest.buy_more"), "plus", BrandTint.current.chosenInk) { sheet = .addLot(.buy) }
             if s.unitsHeld > 0 {
                 actionButton(loc("invest.sell"), "arrow.up.right", AppTheme.blue) { sheet = .addLot(.sell) }
             }
@@ -506,7 +506,7 @@ struct HoldingDetailView: View {
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                 }
-                .tint(AppTheme.accent)
+                .brandControlTint()
                 Text(on ? String(format: loc("invest.gold_feed_on_src"), source.displayName)
                         : loc("invest.gold_feed_off"))
                     .font(.system(.caption))
@@ -854,9 +854,8 @@ struct InvestEmptyState: View {
                     Image(systemName: "plus")
                     Text(loc("invest.add")).font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.onVividFill)
                 .padding(.horizontal, 22).padding(.vertical, 14)
-                .background(AppTheme.accent, in: Capsule())
+                .brandFilled(in: Capsule())
             }
             .buttonStyle(ScaleButtonStyle())
         }

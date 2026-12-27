@@ -19,7 +19,9 @@ struct DiPoSwitch: View {
     /// Optional glyphs shown inside the knob. Nil on both leaves a plain knob.
     var onIcon: String? = nil
     var offIcon: String? = nil
-    var tint: Color = AppTheme.accentFill
+    /// The track when on. Nil takes the plan's colour, green for Free and
+    /// gold for Royal (ADR-058).
+    var tint: Color? = nil
 
     private let trackW: CGFloat = 52
     private let trackH: CGFloat = 32
@@ -27,7 +29,8 @@ struct DiPoSwitch: View {
     private var travel: CGFloat { (trackW - knob - 6) / 2 }
 
     var body: some View {
-        ZStack {
+        let tint = self.tint ?? BrandTint.current.mark
+        return ZStack {
             Capsule()
                 .fill(isOn ? tint : AppTheme.textSecondary.opacity(0.28))
             Circle()
@@ -86,8 +89,12 @@ struct SlidingSegments<Option: Hashable, Label: View>: View {
                         .padding(.vertical, 10)
                         .background {
                             if on {
+                                // The plan's action fill: green for Free, the
+                                // gold metal for Royal, as the chosen side of
+                                // Catat Transaksi's switch (ADR-058). A label
+                                // on it takes `BrandTint.current.onMark`.
                                 RoundedRectangle(cornerRadius: AppRadius.sm)
-                                    .fill(AppTheme.accentFill)
+                                    .fill(BrandTint.current.actionFill)
                                     .matchedGeometryEffect(id: "segment", in: pill)
                             }
                         }

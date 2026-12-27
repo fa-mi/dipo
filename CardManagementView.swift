@@ -303,11 +303,10 @@ struct CardListView: View {
             } label: {
                 Label(loc("cards.add_card"), systemImage: "plus")
                     .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(AppTheme.onVividFill)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
-                    .background(AppTheme.accentFill, in: Capsule())
+                    .brandFilled(in: Capsule())
             }
             .buttonStyle(ScaleButtonStyle())
             if vm.cards.count >= 2 {
@@ -465,10 +464,9 @@ struct CardListView: View {
                     } label: {
                         Text(loc("cards.add_card"))
                             .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(AppTheme.bg)
                             .padding(.horizontal, 32)
                             .padding(.vertical, 14)
-                            .background(AppTheme.accentFill, in: Capsule())
+                            .brandFilled(in: Capsule())
                     }
                     .buttonStyle(ScaleButtonStyle())
                     if EMoneyScanner.isAvailable {
@@ -723,14 +721,14 @@ struct CardFormSheet: View {
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 54, height: 36)
                         .overlay(RoundedRectangle(cornerRadius: AppRadius.sm)
-                            .stroke(selected ? AppTheme.accent : .clear, lineWidth: 2.5))
+                            .stroke(selected ? BrandTint.current.mark : .clear, lineWidth: 2.5))
                     if let systemIcon {
                         Image(systemName: systemIcon).font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.9))
                     }
                     if selected {
                         Image(systemName: "checkmark.circle.fill").font(.system(.footnote))
-                            .foregroundStyle(AppTheme.onVividFill).background(AppTheme.accentFill, in: Circle())
+                            .foregroundStyle(BrandTint.current.onMark).background(BrandTint.current.mark, in: Circle())
                             .offset(x: 20, y: -13)
                     }
                 }
@@ -785,10 +783,10 @@ struct CardFormSheet: View {
                                             Text(label)
                                                 .font(.system(.footnote, weight: .semibold))
                                         }
-                                        .foregroundStyle(isWallet == walletMode ? AppTheme.onVividFill : AppTheme.textSecondary)
+                                        .foregroundStyle(isWallet == walletMode ? BrandTint.current.onMark : AppTheme.textSecondary)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 11)
-                                        .background(isWallet == walletMode ? AppTheme.accentFill : Color.clear,
+                                        .background(isWallet == walletMode ? BrandTint.current.mark : Color.clear,
                                                     in: RoundedRectangle(cornerRadius: AppRadius.sm))
                                     }
                                     .buttonStyle(ScaleButtonStyle())
@@ -1712,9 +1710,8 @@ struct CardTransferSheet: View {
                 Image(systemName: "arrow.left.arrow.right").font(.system(.callout, weight: .semibold))
                 Text(loc("transfer.button")).font(.system(.callout, weight: .bold))
             }
-            .foregroundStyle(canTransfer ? AppTheme.onVividFill : AppTheme.textSecondary)
             .frame(maxWidth: .infinity).padding(.vertical, 17)
-            .background(canTransfer ? AppTheme.accentFill : AppTheme.cardMid, in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: canTransfer)
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(!canTransfer)

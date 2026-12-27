@@ -72,9 +72,11 @@ final class CreditPacksTests: XCTestCase {
         }
     }
 
-    /// One green button on the sheet: Buy.
+    /// One filled button on the sheet, Buy, in the plan's colour (ADR-058).
     func testOneGreenButton() throws {
-        XCTAssertEqual(try source("DiPo/CreditPacks.swift").components(separatedBy: "accentFill").count - 1, 1)
+        let src = try source("DiPo/CreditPacks.swift")
+        XCTAssertEqual(src.components(separatedBy: ".brandFilled(").count - 1, 1)
+        XCTAssertFalse(src.contains("accentFill"))
     }
 
     /// Where credits run low or out, the way to a pack is there.

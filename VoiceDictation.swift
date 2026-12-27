@@ -593,14 +593,15 @@ struct VoiceCaptureView: View {
                                 .blur(radius: 6)
                                 .animation(.easeOut(duration: 0.12), value: voice.level)
                         }
+                        // Start wears the plan's action fill (ADR-058); stop is red.
                         Circle()
-                            .fill(isListening ? AppTheme.redFill : AppTheme.accentFill)
+                            .fill(isListening ? AnyShapeStyle(AppTheme.redFill) : BrandTint.current.actionFill)
                             .frame(width: 84, height: 84)
-                            .shadow(color: (isListening ? AppTheme.redFill : AppTheme.accentFill).opacity(0.35),
+                            .shadow(color: (isListening ? AppTheme.redFill : BrandTint.current.mark).opacity(0.35),
                                     radius: 16, y: 6)
                         Image(systemName: isListening ? "stop.fill" : "mic.fill")
                             .font(.system(.title, weight: .semibold))
-                            .foregroundStyle(AppTheme.onVividFill)
+                            .foregroundStyle(isListening ? AppTheme.onVividFill : BrandTint.current.onMark)
                     }
                 }
 .accessibilityLabel(loc(isListening ? "voice.stop" : "voice.start"))

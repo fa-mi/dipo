@@ -148,9 +148,8 @@ struct GuideShortcutsButton: View {
                 Image(systemName: "arrow.up.forward.app.fill").font(.system(.subheadline))
                 Text(title).font(.system(.subheadline, weight: .semibold))
             }
-            .foregroundStyle(AppTheme.onVividFill)
             .frame(maxWidth: .infinity).padding(.vertical, 14)
-            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
         }
         .buttonStyle(ScaleButtonStyle())
     }

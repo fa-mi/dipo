@@ -1211,10 +1211,9 @@ struct NotificationDetailView: View {
                                             Image(systemName: "arrow.right")
                                                 .font(.system(.caption, weight: .semibold))
                                         }
-                                        .foregroundStyle(AppTheme.onVividFill)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 13)
-                                        .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
                                     }
                                     .buttonStyle(ScaleButtonStyle())
                                     .padding(.top, 4)

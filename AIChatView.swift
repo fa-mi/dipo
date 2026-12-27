@@ -838,9 +838,8 @@ struct AIChatView: View {
                 } label: {
                     Image(systemName: "arrow.up")
                         .font(.system(.callout, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .frame(width: 38, height: 38)
-                        .background(AppTheme.accentFill, in: Circle())
+                        .brandFilled(in: Circle())
                 }
 .accessibilityLabel(loc("a11y.send"))
                 .disabled(vm.input.trimmingCharacters(in: .whitespaces).isEmpty || vm.isLoading)

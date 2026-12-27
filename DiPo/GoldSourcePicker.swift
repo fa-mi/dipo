@@ -122,11 +122,11 @@ struct GoldSourcePicker: View {
                 Button { action(item) } label: {
                     Text(title(item))
                         .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(item == selected ? AppTheme.onVividFill : AppTheme.textSecondary)
+                        .foregroundStyle(item == selected ? BrandTint.current.onMark : AppTheme.textSecondary)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .padding(.horizontal, 10).padding(.vertical, 8)
-                        .background(item == selected ? AppTheme.accent : idle, in: Capsule())
+                        .background(item == selected ? BrandTint.current.mark : idle, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }

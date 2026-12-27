@@ -318,7 +318,7 @@ struct GoalHoldingsPicker: View {
                 Spacer(minLength: 8)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
                     .font(.system(.title3))
-                    .foregroundStyle(on ? AppTheme.accent : AppTheme.textSecondary)
+                    .foregroundStyle(on ? BrandTint.current.chosenInk : AppTheme.textSecondary)
             }
             .padding(.horizontal, 12).padding(.vertical, 11)
             .contentShape(Rectangle())

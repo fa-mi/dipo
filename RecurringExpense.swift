@@ -654,9 +654,8 @@ struct RecurringExpensesView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(cards.isEmpty ? AppTheme.textSecondary : AppTheme.onVividFill)
                         .frame(width: 44, height: 44)
-                        .background(cards.isEmpty ? AppTheme.cardMid : AppTheme.accentFill, in: Circle())
+                        .brandFilled(in: Circle(), enabled: !cards.isEmpty)
                 }
                 .accessibilityLabel(loc("a11y.add_recurring"))
                 .disabled(cards.isEmpty)
@@ -781,9 +780,8 @@ struct RecurringExpensesView: View {
                         Image(systemName: "plus.circle.fill").font(.system(.body))
                         Text(loc("recurring.add")).font(.system(.callout, weight: .bold))
                     }
-                    .foregroundStyle(AppTheme.onVividFill)
                     .frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }

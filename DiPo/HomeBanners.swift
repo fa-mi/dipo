@@ -8,6 +8,7 @@ import SwiftData
 struct NoCardState: View {
     @Binding var showAddCard: Bool
     @Binding var showAddSalary: Bool
+    @Environment(\.brandTint) private var brand
 
     // Progress: 0 of 3 steps done when no card
     private let steps: [(String, String, String)] = [
@@ -76,9 +77,9 @@ struct NoCardState: View {
                     Image(systemName: "plus.circle.fill").font(.system(.body))
                     Text(loc("home.add_first_card")).font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(AppTheme.onVividFill)
+                .foregroundStyle(brand.onMark)
                 .padding(.horizontal, 36).padding(.vertical, 16)
-                .background(AppTheme.accentFill, in: Capsule())
+                .brandAction(brand, in: Capsule())
             }
             .buttonStyle(ScaleButtonStyle())
         }
@@ -257,6 +258,7 @@ struct RecurringReminderBanner: View {
 
 struct SetupSalaryBanner: View {
     @Binding var showAddSalary: Bool
+    @Environment(\.brandTint) private var brand
 
     var body: some View {
         HStack(spacing: 12) {
@@ -276,9 +278,9 @@ struct SetupSalaryBanner: View {
             } label: {
                 Text(loc("home.set_up"))
                     .font(.system(.caption, weight: .semibold))
-                    .foregroundStyle(AppTheme.onVividFill)
+                    .foregroundStyle(brand.onMark)
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(AppTheme.accentFill, in: Capsule())
+                    .brandAction(brand, in: Capsule())
             }
             .buttonStyle(ScaleButtonStyle())
         }

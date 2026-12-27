@@ -335,10 +335,9 @@ struct ReceiptPreviewSheet: View {
                 Image(systemName: "checkmark.circle.fill").font(.system(.body))
                 Text(loc("receipt.preview.submit")).font(.system(.callout, weight: .bold))
             }
-            .foregroundStyle(canSave ? AppTheme.onVividFill : AppTheme.textSecondary)
             .frame(maxWidth: .infinity).padding(.vertical, 17)
-            .background(canSave ? AppTheme.accentFill : AppTheme.textSecondary.opacity(0.25),
-                        in: RoundedRectangle(cornerRadius: AppRadius.lg))
+            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canSave,
+                         disabledFill: AppTheme.textSecondary.opacity(0.25))
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(!canSave)

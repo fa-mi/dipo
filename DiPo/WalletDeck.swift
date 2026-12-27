@@ -406,7 +406,7 @@ struct WalletCardPanel: View {
             if !card.isCreditCard {
                 if isMain {
                     // A status, not a button: there is nothing left to decide.
-                    actionLabel("star.fill", loc("main.badge"), tint: AppTheme.accent)
+                    actionLabel("star.fill", loc("main.badge"), tint: BrandTint.current.chosenInk)
                         .accessibilityLabel(loc("main.is_main"))
                 } else {
                     Button {

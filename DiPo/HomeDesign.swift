@@ -31,6 +31,10 @@ struct BrandTint: Equatable {
     var ink: Color { isRoyal ? AppTheme.royalGoldText : AppTheme.accentText }
     /// A label or icon on `mark`.
     var onMark: Color { isRoyal ? AppTheme.onRoyalFill : AppTheme.onVividFill }
+    /// The tick or the icon of a chosen row, on a card (ADR-058). Free keeps
+    /// the green it had. Royal takes the gold that reads as text, since
+    /// `royalGold` on a light card is 2.40:1.
+    var chosenInk: Color { isRoyal ? AppTheme.royalGoldText : AppTheme.accent }
     /// The light catch at the top of Home's arcs.
     var shine: Color { isRoyal ? AppTheme.royalGoldLight : AppTheme.flowWillow }
     /// The metal of the splash's mark (ADR-010), light at the top and deep at

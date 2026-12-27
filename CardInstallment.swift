@@ -477,9 +477,9 @@ struct InstallmentFormSheet: View {
                                         } label: {
                                             Text("\(t)×")
                                                 .font(.system(.footnote, weight: .semibold))
-                                                .foregroundStyle(tenor == t ? AppTheme.onVividFill : AppTheme.textSecondary)
+                                                .foregroundStyle(tenor == t ? BrandTint.current.onMark : AppTheme.textSecondary)
                                                 .padding(.horizontal, 14).padding(.vertical, 9)
-                                                .background(tenor == t ? AppTheme.accentFill : AppTheme.cardDark,
+                                                .background(tenor == t ? BrandTint.current.mark : AppTheme.cardDark,
                                                             in: Capsule())
                                         }
                                         .buttonStyle(.plain)
