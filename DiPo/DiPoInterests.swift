@@ -324,9 +324,8 @@ struct DiPoInterestsView: View {
                                 Button(action: addDraft) {
                                     Text(loc("interest.custom_add"))
                                         .font(.system(.subheadline, weight: .bold))
-                                        .foregroundStyle(AppTheme.onVividFill)
                                         .padding(.horizontal, 16).padding(.vertical, 12)
-                                        .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                                 }
                                 .buttonStyle(ScaleButtonStyle())
                                 .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -369,10 +368,10 @@ private struct ChipStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(.system(.subheadline, weight: .semibold))
-            .foregroundStyle(on ? AppTheme.accent : AppTheme.textPrimary)
+            .foregroundStyle(on ? BrandTint.current.chosenInk : AppTheme.textPrimary)
             .lineLimit(1)
             .padding(.horizontal, 12).padding(.vertical, 9)
-            .background(on ? AppTheme.accent.opacity(0.14) : AppTheme.cardDark, in: Capsule())
-            .overlay(Capsule().stroke(on ? AppTheme.accent : AppTheme.cardMid, lineWidth: 1.5))
+            .background(on ? BrandTint.current.mark.opacity(0.14) : AppTheme.cardDark, in: Capsule())
+            .overlay(Capsule().stroke(on ? BrandTint.current.mark : AppTheme.cardMid, lineWidth: 1.5))
     }
 }

@@ -824,7 +824,7 @@ struct LanguageSettingsPage: View {
                         Text(language.flag).font(.system(.title2))
                         Text(language.nativeName)
                             .font(.system(size: 11, weight: on ? .semibold : .regular))
-                            .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                            .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
@@ -858,12 +858,12 @@ struct VoiceLanguageSettingsPage: View {
                             }
                         }
                         .frame(height: 28)
-                        .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                        .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                         Text(option == .app
                              ? String(format: loc("voice.lang_app_short"), lang.current == .indonesian ? "ID" : "EN")
                              : option.label)
                             .font(.system(size: 11, weight: on ? .semibold : .regular))
-                            .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                            .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .accessibilityLabel(option.label)

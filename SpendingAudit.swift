@@ -210,10 +210,10 @@ struct SpendingAuditSheet: View {
         } label: {
             Text(title)
                 .font(.system(.footnote, weight: .semibold))
-                .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(on ? AppTheme.accentFill : AppTheme.cardDark, in: Capsule())
+                .background(on ? BrandTint.current.mark : AppTheme.cardDark, in: Capsule())
         }
         .buttonStyle(ScaleButtonStyle())
     }

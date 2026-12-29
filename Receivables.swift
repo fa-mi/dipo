@@ -454,11 +454,11 @@ struct ReceivableFormSheet: View {
                                 Text(loc("receivable.set_due")).font(.system(.subheadline))
                                     .foregroundStyle(AppTheme.textPrimary)
                             }
-                            .tint(AppTheme.accent)
+                            .brandControlTint()
                             if vm.formHasDueDate {
                                 DatePicker("", selection: $vm.formDueDate, displayedComponents: .date)
                                     .environment(\.locale, LanguageManager.shared.currentLocale)
-                                    .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                                    .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
@@ -470,7 +470,7 @@ struct ReceivableFormSheet: View {
                                     Text(loc("receivable.record_outflow")).font(.system(.subheadline))
                                         .foregroundStyle(AppTheme.textPrimary)
                                 }
-                                .tint(AppTheme.accent)
+                                .brandControlTint()
                                 Text(loc("receivable.record_outflow_hint"))
                                     .font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -496,9 +496,8 @@ struct ReceivableFormSheet: View {
                             save()
                         } label: {
                             Text(loc("action.save")).font(.system(.callout, weight: .bold))
-                                .foregroundStyle(AppTheme.onVividFill)
                                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                                .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                         }
                         .buttonStyle(ScaleButtonStyle())
                         .padding(.horizontal, 22)
@@ -644,10 +643,9 @@ struct RepaymentSheet: View {
                     record()
                 } label: {
                     Text(loc("receivable.record_repayment"))
-                        .font(.system(.callout, weight: .bold)).foregroundStyle(canSave ? AppTheme.onVividFill : AppTheme.textSecondary)
+                        .font(.system(.callout, weight: .bold))
                         .frame(maxWidth: .infinity).padding(.vertical, 15)
-                        .background(canSave ? AppTheme.accentFill : AppTheme.cardMid,
-                                    in: RoundedRectangle(cornerRadius: AppRadius.md))
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: canSave)
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .disabled(!canSave)
@@ -730,10 +728,9 @@ struct RepaymentSheet: View {
                     } label: {
                         Text(String(format: loc("receivable.offer.pay"), money(o.amount, o.currency), o.payoff.debt.name))
                             .font(.system(.callout, weight: .bold))
-                            .foregroundStyle(AppTheme.onVividFill)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.vertical, 15)
-                            .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                            .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                     }
                     .buttonStyle(ScaleButtonStyle())
                     Button { dismiss() } label: {
@@ -1015,10 +1012,9 @@ struct ReceivableDetailSheet: View {
         } label: {
             Text(title)
                 .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(filled ? AppTheme.onVividFill : tint)
                 .frame(maxWidth: .infinity).padding(.vertical, 13)
-                .background(filled ? AppTheme.accentFill : AppTheme.cardDark,
-                            in: RoundedRectangle(cornerRadius: AppRadius.md))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: filled,
+                             disabledFill: AppTheme.cardDark, disabledLabel: tint)
         }
         .buttonStyle(ScaleButtonStyle())
     }

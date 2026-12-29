@@ -104,10 +104,9 @@ struct BackupPreviewSheet: View {
                 } label: {
                     Text(loc("backup.preview.continue"))
                         .font(.system(.subheadline, weight: .bold))
-                        .foregroundStyle(AppTheme.onVividFill)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }

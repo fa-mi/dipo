@@ -70,10 +70,8 @@ struct ReceivableConvertSheet: View {
                 Button { HapticManager.shared.tap(); showApplyConfirm = true } label: {
                     Text(loc(mode == .lend ? "loan.confirm_lend" : "loan.confirm_repay"))
                         .font(.system(.callout, weight: .bold))
-                        .foregroundStyle(canApply ? AppTheme.onVividFill : AppTheme.textSecondary)
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(canApply ? AppTheme.accentFill : AppTheme.cardMid,
-                                    in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                        .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canApply)
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .disabled(!canApply)
@@ -204,12 +202,12 @@ struct ReceivableConvertSheet: View {
                         Spacer(minLength: 8)
                         Image(systemName: on ? "checkmark.circle.fill" : "circle")
                             .font(.system(.title3))
-                            .foregroundStyle(on ? AppTheme.accent : AppTheme.textSecondary.opacity(0.5))
+                            .foregroundStyle(on ? BrandTint.current.chosenInk : AppTheme.textSecondary.opacity(0.5))
                     }
                     .padding(14)
                     .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
                     .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                        .stroke(on ? AppTheme.accent : .clear, lineWidth: 1.5))
+                        .stroke(on ? BrandTint.current.mark : .clear, lineWidth: 1.5))
                 }
                 .buttonStyle(.plain)
             }
@@ -223,9 +221,9 @@ struct ReceivableConvertSheet: View {
         } label: {
             Text(title)
                 .font(.system(.footnote, weight: .semibold))
-                .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textSecondary)
+                .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
-                .background(on ? AppTheme.accentFill : AppTheme.cardMid, in: Capsule())
+                .background(on ? BrandTint.current.mark : AppTheme.cardMid, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -239,7 +237,7 @@ struct ReceivableConvertSheet: View {
             HStack(spacing: 12) {
                 Image(systemName: on ? "largecircle.fill.circle" : "circle")
                     .font(.system(.body))
-                    .foregroundStyle(on ? AppTheme.accent : AppTheme.textSecondary.opacity(0.5))
+                    .foregroundStyle(on ? BrandTint.current.chosenInk : AppTheme.textSecondary.opacity(0.5))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(.subheadline, weight: .medium))

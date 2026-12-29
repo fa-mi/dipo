@@ -359,9 +359,9 @@ struct CategoryTilePicker: View {
                     if on {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(AppTheme.onVividFill)
+                            .foregroundStyle(BrandTint.current.onMark)
                             .frame(width: 17, height: 17)
-                            .background(AppTheme.accentFill, in: Circle())
+                            .background(BrandTint.current.mark, in: Circle())
                             .overlay(Circle().stroke(AppTheme.cardDark, lineWidth: 2))
                             .offset(x: 4, y: -3)
                             .transition(.scale.combined(with: .opacity))
@@ -501,9 +501,8 @@ struct NameFixHint: View {
                 apply()
             } label: {
                 Text(loc("tx.name_fix_use")).font(.system(.caption2, weight: .semibold))
-                    .foregroundStyle(AppTheme.onVividFill)
                     .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(AppTheme.accentFill, in: Capsule())
+                    .brandFilled(in: Capsule())
             }
         }
         .transition(.opacity)
@@ -523,12 +522,12 @@ struct DateTimeFields: View {
             box(icon: "calendar") {
                 DatePicker("", selection: $date, displayedComponents: .date)
                     .environment(\.locale, LanguageManager.shared.currentLocale)
-                    .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                    .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
             }
             box(icon: "clock") {
                 DatePicker("", selection: $date, displayedComponents: .hourAndMinute)
                     .environment(\.locale, LanguageManager.shared.currentLocale)
-                    .datePickerStyle(.compact).labelsHidden().tint(AppTheme.accent)
+                    .datePickerStyle(.compact).labelsHidden().brandCalendarTint()
             }
         }
     }
@@ -910,7 +909,7 @@ struct DoneToolbar: ViewModifier {
                 } label: {
                     Text(loc("common.done"))
                         .font(.system(.callout, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                 }
             }
         }

@@ -41,12 +41,12 @@ struct CreditCardLiabilityRow: View {
                 Text(title).font(.system(.caption, weight: .semibold))
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
-            // The second action is neutral, not the card's purple: green is
-            // the one thing to press, and purple only names a credit card.
-            .foregroundStyle(prominent ? AppTheme.onVividFill : AppTheme.textPrimary)
+            // The second action is neutral, not the card's purple: the plan's
+            // colour (green, or Royal's gold) is the one thing to press, and
+            // purple only names a credit card.
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(prominent ? AppTheme.accentFill : AppTheme.cardMid, in: Capsule())
+            .brandFilled(in: Capsule(), enabled: prominent, disabledLabel: AppTheme.textPrimary)
         }
         .buttonStyle(ScaleButtonStyle())
     }
@@ -394,9 +394,9 @@ struct CreditCardFormSheet: View {
             guard isValid else { HapticManager.shared.error(); return }
             save()
         } label: {
-            Text(loc("cc.save")).font(.system(.callout, weight: .bold)).foregroundStyle(AppTheme.onVividFill)
+            Text(loc("cc.save")).font(.system(.callout, weight: .bold))
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(isValid ? AppTheme.accentFill : AppTheme.cardMid, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: isValid)
         }
         .buttonStyle(ScaleButtonStyle()).disabled(!isValid).padding(.horizontal, 22)
     }
@@ -586,10 +586,8 @@ struct CreditCardPaymentSheet: View {
 
                         Button { record() } label: {
                             Text(loc("cc.pay_bill")).font(.system(.callout, weight: .bold))
-                                .foregroundStyle(canSave ? AppTheme.onVividFill : AppTheme.textSecondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 15)
-                                .background(canSave ? AppTheme.accentFill : AppTheme.cardMid,
-                                            in: RoundedRectangle(cornerRadius: AppRadius.md))
+                                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md), enabled: canSave)
                         }
                         .buttonStyle(ScaleButtonStyle())
                         .disabled(!canSave)

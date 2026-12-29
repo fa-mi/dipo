@@ -530,11 +530,10 @@ struct EMoneySheet: View {
         } label: {
             Text(title)
                 .font(.system(.body, weight: .semibold))
-                .foregroundStyle(AppTheme.onVividFill)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 15)
-                .background(AppTheme.accentFill, in: Capsule())
+                .brandFilled(in: Capsule())
         }
         .buttonStyle(ScaleButtonStyle())
     }

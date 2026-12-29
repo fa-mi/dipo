@@ -108,7 +108,7 @@ struct CardFundPicker: View {
             HStack(spacing: 9) {
                 Image(systemName: "nosign")
                     .font(.system(.footnote, weight: .semibold))
-                    .foregroundStyle(on ? AppTheme.accent : AppTheme.textSecondary)
+                    .foregroundStyle(on ? BrandTint.current.chosenInk : AppTheme.textSecondary)
                     .frame(width: 34, height: 24)
                     .background(AppTheme.cardMid.opacity(0.45), in: RoundedRectangle(cornerRadius: 6))
                 Text(loc("invest.fund_none"))
@@ -118,7 +118,7 @@ struct CardFundPicker: View {
             .padding(.horizontal, 12).padding(.vertical, 9)
             .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
             .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(on ? AppTheme.accent : Color.clear, lineWidth: 2))
+                .stroke(on ? BrandTint.current.mark : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
     }
@@ -152,12 +152,12 @@ struct CardFundPicker: View {
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
             .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(on ? AppTheme.accent : Color.clear, lineWidth: 2))
+                .stroke(on ? BrandTint.current.mark : Color.clear, lineWidth: 2))
             .overlay(alignment: .topTrailing) {
                 if on {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(.caption))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                         .background(Circle().fill(AppTheme.bg).padding(-1))
                         .offset(x: 6, y: -6)
                 }
@@ -197,7 +197,7 @@ struct MoneyField: View {
             .padding(.horizontal, 14).padding(.vertical, 12)
             .background(bg, in: RoundedRectangle(cornerRadius: AppRadius.md))
             .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                .stroke(focused ? AppTheme.accent.opacity(0.7) : Color.clear, lineWidth: 1.5))
+                .stroke(focused ? BrandTint.current.mark.opacity(0.7) : Color.clear, lineWidth: 1.5))
             if let hint {
                 Text(hint).font(.system(.caption2)).foregroundStyle(AppTheme.textSecondary.opacity(0.85))
                     // Wrap rather than widen: in a two-column row the hint's
@@ -226,7 +226,7 @@ struct PlainField: View {
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .background(bg, in: RoundedRectangle(cornerRadius: AppRadius.md))
                 .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                    .stroke(focused ? AppTheme.accent.opacity(0.7) : Color.clear, lineWidth: 1.5))
+                    .stroke(focused ? BrandTint.current.mark.opacity(0.7) : Color.clear, lineWidth: 1.5))
         }
     }
 }
@@ -256,9 +256,9 @@ private struct ChoiceChips<Option: Hashable>: View {
                 } label: {
                     Text(title(o))
                         .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(selection == o ? AppTheme.onVividFill : AppTheme.textSecondary)
+                        .foregroundStyle(selection == o ? BrandTint.current.onMark : AppTheme.textSecondary)
                         .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background((selection == o ? AppTheme.accent : idle), in: Capsule())
+                        .background((selection == o ? BrandTint.current.mark : idle), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -575,7 +575,7 @@ struct AddHoldingSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(loc("invest.save")) { showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
+                        .foregroundStyle(canSave ? BrandTint.current.chosenInk : AppTheme.textSecondary)
                         .disabled(!canSave)
                 }
             }
@@ -690,7 +690,7 @@ struct AddHoldingSheet: View {
             Spacer()
             DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
                 .environment(\.locale, LanguageManager.shared.currentLocale)
-                .labelsHidden().tint(AppTheme.accent)
+                .labelsHidden().brandCalendarTint()
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
@@ -899,7 +899,7 @@ struct AddLotSheet: View {
                     }
                     DatePicker(loc("invest.field.date"), selection: $date, in: ...Date(), displayedComponents: .date)
                         .environment(\.locale, LanguageManager.shared.currentLocale)
-                        .font(.system(.subheadline, weight: .medium)).tint(AppTheme.accent)
+                        .font(.system(.subheadline, weight: .medium)).brandCalendarTint()
                     PlainField(label: loc("invest.field.note"), text: $note)
                     Spacer(minLength: 20)
                 }
@@ -920,7 +920,7 @@ struct AddLotSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(loc("invest.save")) { showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
+                        .foregroundStyle(canSave ? BrandTint.current.chosenInk : AppTheme.textSecondary)
                         .disabled(!canSave)
                 }
             }
@@ -939,9 +939,9 @@ struct AddLotSheet: View {
                 } label: {
                     Text(loc("invest.kind.\(k.rawValue)"))
                         .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(kind == k ? AppTheme.onVividFill : AppTheme.textSecondary)
+                        .foregroundStyle(kind == k ? BrandTint.current.onMark : AppTheme.textSecondary)
                         .padding(.horizontal, 14).padding(.vertical, 9)
-                        .background((kind == k ? AppTheme.accent : AppTheme.cardDark), in: Capsule())
+                        .background((kind == k ? BrandTint.current.mark : AppTheme.cardDark), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -1070,7 +1070,7 @@ struct EditLotSheet: View {
                     }
                     DatePicker(loc("invest.field.date"), selection: $date, in: ...Date(), displayedComponents: .date)
                         .environment(\.locale, LanguageManager.shared.currentLocale)
-                        .font(.system(.subheadline, weight: .medium)).tint(AppTheme.accent)
+                        .font(.system(.subheadline, weight: .medium)).brandCalendarTint()
                     PlainField(label: loc("invest.field.note"), text: $note)
                     Spacer(minLength: 20)
                 }
@@ -1091,7 +1091,7 @@ struct EditLotSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(loc("invest.save")) { showSaveConfirm = true }
                         .font(.system(.body, weight: .bold))
-                        .foregroundStyle(canSave ? AppTheme.accent : AppTheme.textSecondary)
+                        .foregroundStyle(canSave ? BrandTint.current.chosenInk : AppTheme.textSecondary)
                         .disabled(!canSave)
                 }
             }
@@ -1273,7 +1273,7 @@ struct UpdatePriceSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(loc("invest.save")) { showSaveConfirm = true }
-                        .font(.system(.body, weight: .bold)).foregroundStyle(AppTheme.accent)
+                        .font(.system(.body, weight: .bold)).foregroundStyle(BrandTint.current.chosenInk)
                         .disabled(newUnitPrice <= 0)
                 }
             }

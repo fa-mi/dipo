@@ -76,9 +76,9 @@ struct SmartRecommendationDetailView: View {
                 } label: {
                     Text(t.title)
                         .font(.system(.caption, weight: tab == t ? .bold : .medium))
-                        .foregroundStyle(tab == t ? AppTheme.onVividFill : AppTheme.textSecondary)
+                        .foregroundStyle(tab == t ? BrandTint.current.onMark : AppTheme.textSecondary)
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
-                        .background(tab == t ? AppTheme.accentFill : AppTheme.cardDark, in: Capsule())
+                        .background(tab == t ? BrandTint.current.mark : AppTheme.cardDark, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }

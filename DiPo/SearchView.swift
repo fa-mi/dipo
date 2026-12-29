@@ -330,9 +330,9 @@ struct SearchView: View {
                                                 .font(.system(size: 12, weight: selectedPeriod == period ? .semibold : .regular))
                                         }
                                     }
-                                    .foregroundStyle(selectedPeriod == period ? AppTheme.onVividFill : AppTheme.textSecondary)
+                                    .foregroundStyle(selectedPeriod == period ? BrandTint.current.onMark : AppTheme.textSecondary)
                                     .padding(.horizontal, 12).padding(.vertical, 7)
-                                    .background(selectedPeriod == period ? AppTheme.accentFill : AppTheme.cardDark, in: Capsule())
+                                    .background(selectedPeriod == period ? BrandTint.current.mark : AppTheme.cardDark, in: Capsule())
                                 }
                                 .buttonStyle(ScaleButtonStyle())
                             }

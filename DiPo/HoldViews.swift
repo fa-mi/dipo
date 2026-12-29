@@ -413,11 +413,10 @@ struct HoldRow: View {
         } label: {
             Text(title)
                 .font(.system(.subheadline, weight: .bold))
-                .foregroundStyle(primary ? AppTheme.onVividFill : AppTheme.textPrimary)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
-                .background(primary ? AppTheme.accentFill : AppTheme.cardMid.opacity(0.7),
-                            in: RoundedRectangle(cornerRadius: AppRadius.sm))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.sm), enabled: primary,
+                             disabledFill: AppTheme.cardMid.opacity(0.7), disabledLabel: AppTheme.textPrimary)
         }
         .buttonStyle(ScaleButtonStyle())
     }
@@ -468,10 +467,8 @@ struct HoldFormSheet: View {
                          : loc("common.save"))
                         .font(.system(.callout, weight: .bold))
                 }
-                .foregroundStyle(canSave ? AppTheme.onVividFill : AppTheme.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(canSave ? AppTheme.accentFill : AppTheme.cardMid,
-                            in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.lg), enabled: canSave)
             }
             .buttonStyle(ScaleButtonStyle())
             .disabled(!canSave)
@@ -539,10 +536,10 @@ struct HoldFormSheet: View {
                     } label: {
                         Text(HeldWant.waitText(days))
                             .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(on ? AppTheme.onVividFill : AppTheme.textPrimary)
+                            .foregroundStyle(on ? BrandTint.current.onMark : AppTheme.textPrimary)
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(on ? AppTheme.accentFill : AppTheme.cardDark,
+                            .background(on ? BrandTint.current.mark : AppTheme.cardDark,
                                         in: RoundedRectangle(cornerRadius: AppRadius.sm))
                     }
                     .buttonStyle(ScaleButtonStyle())
@@ -889,9 +886,8 @@ struct HoldIntroCard: View {
             } label: {
                 Text(loc("hold.add"))
                     .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(AppTheme.onVividFill)
                     .frame(maxWidth: .infinity).padding(.vertical, 13)
-                    .background(AppTheme.accentFill, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                    .brandFilled(in: RoundedRectangle(cornerRadius: AppRadius.md))
             }
             .buttonStyle(ScaleButtonStyle())
         }
