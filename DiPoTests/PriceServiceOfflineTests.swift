@@ -26,6 +26,9 @@ final class PriceServiceOfflineTests: XCTestCase {
                                        lastPrice: 3_000, prevClose: 3_000)
         let gold = InvestmentHolding(type: .gold, name: "Tabungan Emas", symbol: GoldFeed.symbol,
                                      currency: "IDR", lastPrice: 2_100_000, prevClose: 2_100_000)
+        // A new gold holding starts priced by hand; following Pegadaian is a
+        // choice, made as the app makes it.
+        gold.setGoldSource(.savings)
         context.insert(shares)
         context.insert(gold)
         XCTAssertTrue(shares.isAutoPriced)
