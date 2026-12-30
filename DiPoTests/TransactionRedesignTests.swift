@@ -3,8 +3,9 @@ import XCTest
 
 /// ChatGPT's final "Catat Transaksi" design (handoff 2026-12-10, endorsed by
 /// Fahmi in chat 2026-12-11): the + sheet is the transaction form alone — no
-/// add-on shortcuts — category is a searchable picker, a success modal reports
-/// the saved record, Save has a loading guard, and Wallet moved to Profile.
+/// add-on shortcuts — category is a searchable picker, Save has a loading
+/// guard, and Wallet moved to Profile. The success modal it drew was dropped
+/// on 2026-12-30 for the app's toast (testSaveClosesWithAToast).
 /// Reads the sources, the way WriteConfirmTests / HomeMinimalTests do, so the
 /// wiring can't quietly come undone.
 @MainActor
@@ -179,9 +180,9 @@ final class TransactionRedesignTests: XCTestCase {
     }
 
     /// Royal sees the form's filled actions in gold, Free in green (ADR-034,
-    /// Fahmi in chat 2026-12-11: "royal berwarna emas"): Simpan, the success
-    /// modal's "Kembali ke Beranda", and Done on the date sheet. The card
-    /// sheet is gone: the cards are on the form (PR #282 review).
+    /// Fahmi in chat 2026-12-11: "royal berwarna emas"): Simpan and Done on the
+    /// date sheet. The card sheet is gone: the cards are on the form (PR #282
+    /// review), and so is the success modal (2026-12-30).
     func testRoyalActionsAreGold() throws {
         XCTAssertEqual(BrandTint(isRoyal: true).mark, AppTheme.royalGold)
         XCTAssertEqual(BrandTint(isRoyal: true).onMark, AppTheme.onRoyalFill)
@@ -192,13 +193,12 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertTrue(form.contains(".brandAction(brand, in: RoundedRectangle(cornerRadius: 15), enabled: canSubmit)"),
                       "Simpan, dimmed until it can save")
         XCTAssertTrue(form.contains("canSubmit ? brand.onMark"), "Simpan's label")
-        XCTAssertTrue(form.contains("summary: summary,\n                        tint: brand,"), "the modal")
         XCTAssertTrue(form.contains("recommendTint: brand.ink"), "the sparkle on the detected tile")
         XCTAssertFalse(form.contains("AppTheme.accentFill"), "no fixed green fill left on the form")
 
         let support = try code("DiPo/AddTransactionSupport.swift")
-        XCTAssertEqual(support.components(separatedBy: ".brandAction(tint, in:").count - 1, 2,
-                       "Done and Kembali ke Beranda")
+        XCTAssertEqual(support.components(separatedBy: ".brandAction(tint, in:").count - 1, 1,
+                       "Done on the date sheet")
         XCTAssertTrue(support.contains("TxPickerSheet(title: loc(\"tx.pick_date\"), tint: tint)"))
         XCTAssertFalse(support.contains("AppTheme.accentFill"), "no fixed green fill left in the sheets")
     }

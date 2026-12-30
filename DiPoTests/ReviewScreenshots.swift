@@ -5,7 +5,7 @@ import SwiftData
 
 /// Pictures of the Catat Transaksi form for a pull request's review: Free and
 /// Royal, light and dark — the form empty and with a detected category, the
-/// date sheet and the success modal —
+/// date sheet and the toast after a save —
 /// drawn by the app's own views in the simulator over a demo account. Asked
 /// for on PR #282 ("screenshot Simulator untuk Free dan Royal, Light dan Dark,
 /// serta date sheet"), where an HTML replica had been the only check.
