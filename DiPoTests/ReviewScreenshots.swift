@@ -60,7 +60,7 @@ final class ReviewScreenshots: XCTestCase {
                 try shoot(AddTransactionSheet(vm: vm, initialName: "Warung makan"),
                           "deteksi-\(plan)-\(mode)", scheme, container)
                 try shoot(Self.dateSheet(tint), "tanggal-\(plan)-\(mode)", scheme, container)
-                try shoot(Self.success(tint), "sukses-\(plan)-\(mode)", scheme, container)
+                try shoot(Self.success(), "sukses-\(plan)-\(mode)", scheme, container)
             }
         }
     }
@@ -468,15 +468,18 @@ final class ReviewScreenshots: XCTestCase {
             }
     }
 
-    /// The modal after a save, with a made-up figure.
-    private static func success(_ tint: BrandTint) -> some View {
+    /// The toast after a save, with a made-up figure, as the app's overlay
+    /// draws it. It goes by itself after 2.4 s, so it is raised a second into
+    /// the 3 s the picture waits, and is still up when it is taken.
+    private static func success() -> some View {
         ZStack {
             AppTheme.bg.ignoresSafeArea()
-            TransactionSuccessModal(
-                summary: SavedTxSummary(typeLabel: loc("tx.expense"), isExpense: true,
-                                        amount: 45_000, currency: "IDR", category: .food,
-                                        date: Date(), cardLabel: "BRI ·· 3345"),
-                tint: tint, onBackHome: {}, onAddAnother: {})
+            ActionFeedbackOverlay()
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(1))
+            ActionFeedbackCenter.shared.transactionSaved(
+                amount: -45_000, currency: "IDR", category: .food, cardLabel: "BRI ·· 3345")
         }
     }
 

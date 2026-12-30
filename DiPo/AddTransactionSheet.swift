@@ -74,10 +74,6 @@ struct AddTransactionSheet: View {
     /// Guards the write so one Save cannot be committed twice, and drives the
     /// Save button's loading state (handoff §4).
     @State private var isSaving = false
-    /// Non-nil once the write returned: presents the success modal built from
-    /// the saved record (handoff §1.5, §4). Returning Home or adding another
-    /// clears it.
-    @State private var savedSummary: SavedTxSummary? = nil
     // Subtype is intentionally NOT a field on the create form — assigning
     // refund/transfer to a brand-new tx without a parent is rare and
     // confusing. Instead, the user creates a normal tx, then taps it in
@@ -774,20 +770,7 @@ struct AddTransactionSheet: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .safeAreaInset(edge: .bottom, spacing: 0) { submitSection }
-
-                // The success modal sits over the form, not as a sheet: it only
-                // appears after the write returns, and "Tambah Lagi" has to land
-                // the user back on the still-open form.
-                if let summary = savedSummary {
-                    TransactionSuccessModal(
-                        summary: summary,
-                        tint: brand,
-                        onBackHome: { backToHome() },
-                        onAddAnother: { resetForAnother() })
-                        .zIndex(10)
-                }
             }
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: savedSummary?.id)
             .navigationTitle(loc("tx.add_title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(AppTheme.bg, for: .navigationBar)
@@ -1008,8 +991,8 @@ struct AddTransactionSheet: View {
     }
 
     private func commitTransaction() {
-        // One Save cannot commit twice (handoff §4): the flag is cleared only
-        // once the write returns and the success modal is up.
+        // One Save cannot commit twice (handoff §4): the flag stays set while
+        // the form closes after the write.
         guard !isSaving else { return }
         isSaving = true
         let finalAmount = txType == .expense ? -abs(effectiveAmount) : abs(effectiveAmount)
@@ -1055,45 +1038,14 @@ struct AddTransactionSheet: View {
         try? context.save()
         HapticManager.shared.success()
 
-        // Confirm the RESULT, not just "saved": the real figure, category and
-        // date, read back off the record that was written (handoff §1.5, §4).
-        let saved = SavedTxSummary(
-            typeLabel: txType.title,
-            isExpense: txType == .expense,
-            amount: abs(record.amount),
-            currency: record.currency,
-            category: record.category,
-            date: record.date,
-            cardLabel: vm.cards[selectedCardIndex].pickerLabel)
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-            savedSummary = saved
-        }
-        isSaving = false
-    }
-
-    /// "Kembali ke Beranda" (handoff §4): close the form and land on Home's
-    /// first screen, whichever tab the + was pressed on. The credit-card flow
-    /// in Debts hands this form its own view model, so there the sheet only
-    /// closes, back onto the card it was opened from.
-    private func backToHome() {
+        // Saved: the form closes and the app's toast says what was recorded,
+        // read back off the record that was written: the figure, its category
+        // and the card. It springs in, then goes by itself, so a save needs no
+        // second tap (Fahmi, 2026-12-30: "terlalu banyak konfirmasi").
+        // The confirm before the write stays.
+        ActionFeedbackCenter.shared.transactionSaved(
+            amount: record.amount, currency: record.currency,
+            category: record.category, cardLabel: vm.cards[selectedCardIndex].pickerLabel)
         dismiss()
-        vm.homePath = []
-        vm.activeTab = .home
-    }
-
-    /// "Tambah Lagi": drop the success modal and clear the entry fields, keeping
-    /// the transaction type and chosen card so a run of similar entries is quick.
-    private func resetForAnother() {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-            savedSummary = nil
-        }
-        amountText = ""
-        name = ""
-        notes = ""
-        showError = false
-        creditOverConfirmed = false
-        selectedCategory = preselectedCategory ?? (txType == .expense ? .shopping : .salary)
-        categoryPickedByHand = false
-        focus = nil
     }
 }
