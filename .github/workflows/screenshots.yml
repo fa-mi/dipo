@@ -57,6 +57,29 @@ jobs:
           udid=$(xcrun simctl list devices available -j | python3 ci/pick-simulator.py)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
+      # Build, boot, then draw, one at a time, as ios.yml does. One
+      # `xcodebuild test` did all three, and now and then the test runner
+      # never connected to the app on the freshly booted simulator ("The test
+      # runner hung before establishing connection"): the run failed with no
+      # test started (PR #307, 23 and 29 Dec). The flags match across the two
+      # xcodebuild calls so the second finds what the first built.
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project DiPo.xcodeproj -scheme DiPo \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath .spm \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build.log \
+            | { grep --line-buffered -E 'error:|\*\* (TEST )?BUILD' || true; }
+
+      - name: Boot the simulator
+        timeout-minutes: 10
+        run: ci/boot-simulator.sh "${{ steps.sim.outputs.udid }}"
+
       - name: Draw the screens
         env:
           # xcodebuild hands TEST_RUNNER_-prefixed variables to the tests,
@@ -64,10 +87,11 @@ jobs:
           TEST_RUNNER_DIPO_SCREENSHOTS_DIR: ${{ runner.temp }}/screenshots
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project DiPo.xcodeproj -scheme DiPo \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -only-testing:DiPoTests/${{ inputs.suite == 'review' && 'ReviewScreenshots' || 'StoreScreenshots' }} \
+            -derivedDataPath DerivedData \
             -clonedSourcePackagesDirPath .spm \
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
@@ -75,6 +99,14 @@ jobs:
             | { grep -E '^(Test Suite|Test Case .*(passed|failed|skipped))|error:|\*\* (BUILD|TEST)|\[screenshots\]' || true; }
           ls -la "$RUNNER_TEMP/screenshots"
           test -n "$(ls "$RUNNER_TEMP/screenshots"/*.png 2>/dev/null)" || { echo "::error::No screenshots were written"; exit 1; }
+
+      # A run that stops with no failed test gives its reason under
+      # "Testing failed:"; print it here, so it needs no artifact download.
+      - name: Why it stopped
+        if: failure()
+        run: |
+          sed -n '/^Testing failed:/,/^\*\* TEST/p' xcodebuild.log 2>/dev/null | head -40 || true
+          grep -E 'Restarting after|crashed|Lost connection|timed out|hung' xcodebuild.log 2>/dev/null | head -20 || true
 
       # The pictures go to a branch of their own, replaced on every run, so
       # main never carries generated images.
@@ -95,5 +127,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: screenshots-log
-          path: xcodebuild.log
+          path: |
+            build.log
+            xcodebuild.log
           retention-days: 7
