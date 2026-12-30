@@ -3,8 +3,9 @@ import XCTest
 
 /// ChatGPT's final "Catat Transaksi" design (handoff 2026-12-10, endorsed by
 /// Fahmi in chat 2026-12-11): the + sheet is the transaction form alone — no
-/// add-on shortcuts — category is a searchable picker, a success modal reports
-/// the saved record, Save has a loading guard, and Wallet moved to Profile.
+/// add-on shortcuts — category is a searchable picker, Save has a loading
+/// guard, and Wallet moved to Profile. The success modal it drew was dropped
+/// on 2026-12-30 for the app's toast (testSaveClosesWithAToast).
 /// Reads the sources, the way WriteConfirmTests / HomeMinimalTests do, so the
 /// wiring can't quietly come undone.
 @MainActor
@@ -53,26 +54,36 @@ final class TransactionRedesignTests: XCTestCase {
                       "typing narrows the list")
     }
 
-    /// The success modal is built from the saved record and shown only after
-    /// the write returns; Save carries a loading guard against a double commit.
-    func testSuccessModalAfterSave() throws {
+    /// Fahmi, 2026-12-30, on the success card: "terlalu banyak konfirmasi
+    /// secara ux buatkan animasi saja sukses begitu". A save closes the form
+    /// and the app's toast says what was recorded, then goes by itself: no
+    /// card to dismiss. Save still guards against a double commit.
+    func testSaveClosesWithAToast() throws {
         let form = try code("DiPo/AddTransactionSheet.swift")
         XCTAssertTrue(form.contains("guard !isSaving else { return }"), "double-submit guard")
         XCTAssertTrue(form.contains("isSaving = true"))
-        XCTAssertTrue(form.contains("savedSummary = saved"), "the modal is driven by the saved record")
-        XCTAssertTrue(form.contains("TransactionSuccessModal("))
-        // The modal comes after the real save, not before it: the summary is
-        // set in commitTransaction, which runs only once a write is committed.
-        XCTAssertTrue(form.contains("try? context.save()"))
-        XCTAssertTrue(form.contains("resetForAnother()"), "\"Tambah Lagi\" clears the form")
 
+        // The toast comes after the real save, from the record that was
+        // written, and then the form closes.
+        let save = try XCTUnwrap(form.range(of: "try? context.save()"))
+        let toast = try XCTUnwrap(form.range(of: "ActionFeedbackCenter.shared.transactionSaved("))
+        XCTAssertLessThan(save.lowerBound, toast.lowerBound, "the toast follows the write")
+        let after = form[toast.upperBound...]
+        XCTAssertTrue(after.hasPrefix("\n            amount: record.amount, currency: record.currency,"),
+                      "the figure is read back off the saved record")
+        XCTAssertTrue(after.contains("dismiss()"), "the form closes")
+
+        for gone in ["TransactionSuccessModal", "savedSummary", "SavedTxSummary",
+                     "resetForAnother", "backToHome"] {
+            XCTAssertFalse(form.contains(gone), gone)
+        }
         let support = try code("DiPo/AddTransactionSupport.swift")
-        XCTAssertTrue(support.contains("struct TransactionSuccessModal"))
-        XCTAssertTrue(support.contains("struct SavedTxSummary"))
+        XCTAssertFalse(support.contains("struct TransactionSuccessModal"))
+        XCTAssertFalse(support.contains("struct SavedTxSummary"))
     }
 
-    /// The generic confirm-before-write (build 208/209) still gates the save —
-    /// the redesign adds the success modal, it does not drop the confirm.
+    /// The generic confirm-before-write (build 208/209) still gates the save:
+    /// Fahmi chose to drop the card after the save, not the confirm before it.
     func testPreSaveConfirmStillWired() throws {
         let form = try code("DiPo/AddTransactionSheet.swift")
         XCTAssertTrue(form.contains("showSaveConfirm = true"))
@@ -169,9 +180,9 @@ final class TransactionRedesignTests: XCTestCase {
     }
 
     /// Royal sees the form's filled actions in gold, Free in green (ADR-034,
-    /// Fahmi in chat 2026-12-11: "royal berwarna emas"): Simpan, the success
-    /// modal's "Kembali ke Beranda", and Done on the date sheet. The card
-    /// sheet is gone: the cards are on the form (PR #282 review).
+    /// Fahmi in chat 2026-12-11: "royal berwarna emas"): Simpan and Done on the
+    /// date sheet. The card sheet is gone: the cards are on the form (PR #282
+    /// review), and so is the success modal (2026-12-30).
     func testRoyalActionsAreGold() throws {
         XCTAssertEqual(BrandTint(isRoyal: true).mark, AppTheme.royalGold)
         XCTAssertEqual(BrandTint(isRoyal: true).onMark, AppTheme.onRoyalFill)
@@ -182,13 +193,12 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertTrue(form.contains(".brandAction(brand, in: RoundedRectangle(cornerRadius: 15), enabled: canSubmit)"),
                       "Simpan, dimmed until it can save")
         XCTAssertTrue(form.contains("canSubmit ? brand.onMark"), "Simpan's label")
-        XCTAssertTrue(form.contains("summary: summary,\n                        tint: brand,"), "the modal")
         XCTAssertTrue(form.contains("recommendTint: brand.ink"), "the sparkle on the detected tile")
         XCTAssertFalse(form.contains("AppTheme.accentFill"), "no fixed green fill left on the form")
 
         let support = try code("DiPo/AddTransactionSupport.swift")
-        XCTAssertEqual(support.components(separatedBy: ".brandAction(tint, in:").count - 1, 2,
-                       "Done and Kembali ke Beranda")
+        XCTAssertEqual(support.components(separatedBy: ".brandAction(tint, in:").count - 1, 1,
+                       "Done on the date sheet")
         XCTAssertTrue(support.contains("TxPickerSheet(title: loc(\"tx.pick_date\"), tint: tint)"))
         XCTAssertFalse(support.contains("AppTheme.accentFill"), "no fixed green fill left in the sheets")
     }
@@ -254,7 +264,7 @@ final class TransactionRedesignTests: XCTestCase {
 
         let support = try code("DiPo/AddTransactionSupport.swift")
         let start = try XCTUnwrap(support.range(of: "struct TxDateSheet"))
-        let end = try XCTUnwrap(support.range(of: "struct TransactionSuccessModal"))
+        let end = try XCTUnwrap(support.range(of: "struct CategoryPickerSheet"))
         let sheet = String(support[start.upperBound..<end.lowerBound])
         XCTAssertEqual(sheet.components(separatedBy: ".tint(tint.calendar(dark: scheme == .dark))").count - 1, 2,
                        "the calendar and the time")
@@ -303,8 +313,7 @@ final class TransactionRedesignTests: XCTestCase {
         XCTAssertTrue(form.contains("CategoryPickerSheet(categories: availableCategories, selection: categoryByHand)"),
                       "a pick from the search counts as the user's")
         XCTAssertTrue(form.contains("showsWhenApplied: !categoryPickedByHand,"))
-        let reset = try XCTUnwrap(form.range(of: "private func resetForAnother() {"))
-        XCTAssertTrue(form[reset.upperBound...].contains("categoryPickedByHand = false"), "a fresh entry detects again")
+        XCTAssertTrue(form.contains("@State private var categoryPickedByHand = false"), "a fresh entry detects again")
     }
 
     /// The date sheet is as tall as what it holds, not a fixed share of the
@@ -318,13 +327,6 @@ final class TransactionRedesignTests: XCTestCase {
                       "the middle scrolls only when the sheet can't hold it")
     }
 
-    /// "Kembali ke Beranda" lands on Home, whichever tab the + was pressed on.
-    func testBackHomeGoesHome() throws {
-        let form = try code("DiPo/AddTransactionSheet.swift")
-        XCTAssertTrue(form.contains("onBackHome: { backToHome() }"))
-        XCTAssertTrue(form.contains("vm.activeTab = .home"))
-    }
-
     /// The rows read the date the way the mockup does.
     func testDateRowSaysToday() {
         LanguageManager.shared.withLanguage(.indonesian) {
@@ -336,8 +338,7 @@ final class TransactionRedesignTests: XCTestCase {
 
     /// Every new string is in both language tables.
     func testNewWordsInBothLanguages() {
-        let keys = ["tx.saved_title", "tx.saved_msg", "tx.saved_back_home",
-                    "tx.saved_add_another", "tx.category_search", "tx.category_none",
+        let keys = ["feedback.tx_saved", "tx.category_search", "tx.category_none",
                     "profile.wallet_sub",
                     "tx.add_title", "tx.amount_label", "tx.name_row_placeholder",
                     "tx.optional_value", "tx.date_today", "tx.pick_category",
@@ -351,14 +352,21 @@ final class TransactionRedesignTests: XCTestCase {
             }
         }
         LanguageManager.shared.withLanguage(.indonesian) {
-            XCTAssertEqual(loc("tx.saved_back_home"), "Kembali ke Beranda")
-            XCTAssertEqual(loc("tx.saved_add_another"), "Tambah Lagi")
+            XCTAssertEqual(loc("feedback.tx_saved"), "%@ tercatat")
             // Fahmi chose the title after build 214 (ADR-038).
             XCTAssertEqual(loc("tx.add_title"), "Catat Transaksi")
             XCTAssertEqual(loc("tx.amount_label"), "Nominal")
         }
         LanguageManager.shared.withLanguage(.english) {
             XCTAssertEqual(loc("tx.add_title"), "Log Transaction")
+        }
+        // The success card's words went with it, from both tables.
+        for language in [LanguageManager.Language.english, .indonesian] {
+            LanguageManager.shared.withLanguage(language) {
+                for key in ["tx.saved_title", "tx.saved_msg", "tx.saved_back_home", "tx.saved_add_another"] {
+                    XCTAssertEqual(loc(key), key, "\(key) in \(language)")
+                }
+            }
         }
     }
 }
