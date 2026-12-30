@@ -40,9 +40,16 @@ enum PriceService {
     /// the edge cache, so refreshing costs the upstreams almost nothing however
     /// many people do it. Anything the Worker doesn't answer for falls back to
     /// the direct call below — a Worker mid-deploy shouldn't mean no prices.
+    ///
+    /// Never in a test run (DiPo/RunContext.swift). The Investasi and goal
+    /// screens refresh as they appear, so without this a test or a review
+    /// screenshot fetched live prices from the Worker and Yahoo, and the
+    /// figures in the shot changed from run to run. A test sees the prices
+    /// it sets.
     @discardableResult
     static func refresh(_ holdings: [InvestmentHolding], context: ModelContext) async -> Outcome {
         var out = Outcome()
+        guard RunContext.isOnline else { return out }
         let targets = holdings.filter(\.isAutoPriced)
         guard !targets.isEmpty else { return out }
 

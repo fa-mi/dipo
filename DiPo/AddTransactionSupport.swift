@@ -3,31 +3,16 @@ import SwiftUI
 // Support views for the Add Transaction sheet, laid out as ChatGPT's final
 // "Catat Transaksi" mockup draws them (desain/chatgpt/2026-12-09-transaction-
 // sheet-compact.html in fa-mi/dipo-mcp; ADR-033): plain rows with the field's
-// name on the left and its value on the right, bottom sheets for category,
-// card and date, and the success modal over a scrim.
+// name on the left and its value on the right, and bottom sheets for category,
+// card and date. A save closes the form and the app's confirmation toast says
+// what was recorded (ActionFeedback.swift); the mockup's success modal was
+// dropped at Fahmi's request (2026-12-30).
 //
 // No new colour tokens. The mockup was drawn on DiPo's own: its page is `bg`,
 // its card `cardDark`, its track `cardMid`, its ink `textPrimary` and
 // `textSecondary`, its green `accent`, and its dark green text `accentText`.
 // The filled action takes the brand colour, `BrandTint`: green for Free and
 // gold for Royal, as the mockup's Royal variant draws it (ADR-034).
-
-// MARK: - Saved transaction summary
-
-/// What the success modal reports — built from the record that was actually
-/// written, never from the form's optimistic state (handoff §4).
-struct SavedTxSummary: Identifiable {
-    let id = UUID()
-    /// "Pengeluaran" / "Pemasukan", already localised at capture time.
-    let typeLabel: String
-    let isExpense: Bool
-    /// Absolute amount in the currency it was saved in.
-    let amount: Double
-    let currency: String
-    let category: TxCategory
-    let date: Date
-    let cardLabel: String
-}
 
 // MARK: - The amount as it is typed
 
@@ -80,11 +65,6 @@ enum TxDateText {
         let text = formatter("d MMM yyyy").string(from: date)
         return Calendar.current.isDateInToday(date)
             ? String(format: loc("tx.date_today"), text) : text
-    }
-
-    /// The receipt in the success modal: "11 Desember 2026".
-    static func long(_ date: Date) -> String {
-        formatter("d MMMM yyyy").string(from: date)
     }
 
     private static func formatter(_ format: String) -> DateFormatter {
@@ -289,120 +269,6 @@ struct TxDateSheet: View {
                     .tint(tint.calendar(dark: scheme == .dark))
             }
         }
-    }
-}
-
-// MARK: - Success modal
-
-/// "Transaksi Berhasil Disimpan" — shown only after the SwiftData save returns,
-/// over a scrim, with the real figure, category and date. Primary goes back to
-/// Home; secondary clears the form for another entry.
-struct TransactionSuccessModal: View {
-    let summary: SavedTxSummary
-    /// "Kembali ke Beranda" is filled in the brand colour: gold for Royal, as
-    /// the mockup's Royal variant draws it (ADR-034). "Tambah Lagi" stays green
-    /// text in both, as drawn.
-    var tint = BrandTint()
-    let onBackHome: () -> Void
-    let onAddAnother: () -> Void
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.45)
-                .ignoresSafeArea()
-            card
-                .frame(maxWidth: 440)
-                .padding(.horizontal, 12)
-                .transition(.scale(scale: 0.92).combined(with: .opacity))
-        }
-    }
-
-    private var card: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Circle()
-                    .fill(AppTheme.accent.opacity(0.15))
-                    .frame(width: 68, height: 68)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(AppTheme.accentText)
-            }
-            .accessibilityHidden(true)
-
-            Text(loc("tx.saved_title"))
-                .font(.system(.title3, weight: .bold))
-                .foregroundStyle(AppTheme.textPrimary)
-                .multilineTextAlignment(.center)
-                .padding(.top, 14)
-
-            Text(String(format: loc("tx.saved_msg"), summary.typeLabel,
-                        CurrencyManager.shared.formatted(summary.amount, currency: summary.currency)))
-                .font(.system(.subheadline))
-                .foregroundStyle(AppTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-
-            receipt
-                .padding(.top, 18)
-
-            Button {
-                HapticManager.shared.tap()
-                onBackHome()
-            } label: {
-                Text(loc("tx.saved_back_home"))
-                    .font(.system(.callout, weight: .bold))
-                    .foregroundStyle(tint.onMark)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .brandAction(tint, in: RoundedRectangle(cornerRadius: 13))
-            }
-            .buttonStyle(ScaleButtonStyle())
-            .padding(.top, 18)
-
-            Button {
-                HapticManager.shared.tap()
-                onAddAnother()
-            } label: {
-                Text(loc("tx.saved_add_another"))
-                    .font(.system(.callout, weight: .semibold))
-                    .foregroundStyle(AppTheme.accentText)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(ScaleButtonStyle())
-            .padding(.top, 6)
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 24)
-        .padding(.bottom, 14)
-        .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: 24))
-    }
-
-    /// The category and date of what was saved. A filled box rather than the
-    /// mockup's outline: the sheets carry no borders (SheetsMinimalTests).
-    private var receipt: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .fill(Color(hex: summary.category.iconBg).opacity(0.16))
-                    .frame(width: 38, height: 38)
-                Image(systemName: summary.category.icon)
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(Color(hex: summary.category.iconBg))
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(summary.category.displayLabel)
-                    .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text(TxDateText.long(summary.date))
-                    .font(.system(.caption))
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .background(AppTheme.bg, in: RoundedRectangle(cornerRadius: 14))
-        .accessibilityElement(children: .combine)
     }
 }
 
