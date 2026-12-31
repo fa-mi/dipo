@@ -46,6 +46,9 @@ struct AddTransactionSheet: View {
     @State private var selectedDebtID: UUID? = nil
     @State private var notes: String = ""
     @State private var showError = false
+    /// The last Save didn't reach the store (DiPo/AddTransactionSheet.swift,
+    /// commitTransaction). The form stays, as it was, to try again.
+    @State private var saveFailed = false
     @State private var saveInPreferred = false
     @State private var showBudgetAlert = false
     @State private var pendingBudgetAlert: BudgetAlert? = nil
@@ -642,7 +645,7 @@ struct AddTransactionSheet: View {
     private var warningSection: some View {
         let negative = wouldGoNegative && !vm.cards.isEmpty && txType == .expense
         // Guarded as a whole, so nothing adds space when there is nothing to say.
-        if selectedIsCredit || vm.cards.isEmpty || negative || showError {
+        if selectedIsCredit || vm.cards.isEmpty || negative || showError || saveFailed {
         VStack(spacing: 10) {
             // A disabled control with no explanation reads as a bug. Name the
             // reason, and point at the flow that does handle money arriving on
@@ -662,6 +665,9 @@ struct AddTransactionSheet: View {
             }
             if showError {
                 InlineBanner(tone: .error, message: loc("tx.valid_error"))
+            }
+            if saveFailed {
+                InlineBanner(tone: .error, message: loc("tx.save_failed"))
             }
         }
         .padding(.top, 16)
@@ -995,6 +1001,7 @@ struct AddTransactionSheet: View {
         // the form closes after the write.
         guard !isSaving else { return }
         isSaving = true
+        saveFailed = false
         let finalAmount = txType == .expense ? -abs(effectiveAmount) : abs(effectiveAmount)
         // Stable keys stored in DB — never loc() at creation time.
         // TransactionDetailSheet renders via tx.displayType which translates at display time.
@@ -1013,7 +1020,8 @@ struct AddTransactionSheet: View {
             // actions, where the intent (this past tx came back / is a
             // transfer) makes sense in context.
         )
-        vm.cards[selectedCardIndex].transactions.append(record)
+        let card = vm.cards[selectedCardIndex]
+        card.transactions.append(record)
 
         // Auto-reduce linked debt balance.
         // Convert the payment amount into the debt's currency before
@@ -1022,9 +1030,11 @@ struct AddTransactionSheet: View {
         // balance — wiping the debt incorrectly. We use effectiveAmount/
         // effectiveCurrency (i.e., what was actually written to the tx
         // record) so the deduction stays consistent with the saved tx.
+        var paidDebt: (debt: DebtRecord, balance: Double, isActive: Bool)?
         if selectedCategory == .debtPayment,
            let debtID = selectedDebtID,
            let debt = activeDebts.first(where: { $0.id == debtID }) {
+            paidDebt = (debt, debt.currentBalance, debt.isActive)
             let paidInDebtCurrency = CurrencyManager.shared.convert(
                 abs(effectiveAmount), from: effectiveCurrency, to: debt.currency
             )
@@ -1035,7 +1045,27 @@ struct AddTransactionSheet: View {
             }
         }
 
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            // Nothing reached the store: most likely the phone is out of
+            // space. Saying "tercatat" here would be untrue, and the row would
+            // be gone at the next launch. Take the entry back out, put the
+            // debt back, and keep the form as it was, to try again, as a
+            // scanned receipt already does (ReceiptPreviewSheet).
+            card.transactions.removeAll { $0 === record }
+            if record.modelContext != nil { context.delete(record) }
+            if let paidDebt {
+                paidDebt.debt.currentBalance = paidDebt.balance
+                paidDebt.debt.isActive = paidDebt.isActive
+            }
+            CrashReporter.recordSDK(error, at: "store.save_transaction")
+            print("[DiPo] transaction save failed: \(error)")
+            HapticManager.shared.error()
+            withAnimation { saveFailed = true }
+            isSaving = false
+            return
+        }
         HapticManager.shared.success()
 
         // Saved: the form closes and the app's toast says what was recorded,

@@ -65,7 +65,7 @@ final class TransactionRedesignTests: XCTestCase {
 
         // The toast comes after the real save, from the record that was
         // written, and then the form closes.
-        let save = try XCTUnwrap(form.range(of: "try? context.save()"))
+        let save = try XCTUnwrap(form.range(of: "try context.save()"))
         let toast = try XCTUnwrap(form.range(of: "ActionFeedbackCenter.shared.transactionSaved("))
         XCTAssertLessThan(save.lowerBound, toast.lowerBound, "the toast follows the write")
         let after = form[toast.upperBound...]
@@ -80,6 +80,28 @@ final class TransactionRedesignTests: XCTestCase {
         let support = try code("DiPo/AddTransactionSupport.swift")
         XCTAssertFalse(support.contains("struct TransactionSuccessModal"))
         XCTAssertFalse(support.contains("struct SavedTxSummary"))
+    }
+
+    /// A save that doesn't reach the store (the phone out of space) says so:
+    /// no "tercatat" toast, the entry and the debt are put back, and the form
+    /// stays open with a red line, as a scanned receipt already does.
+    func testAFailedSaveSaysSo() throws {
+        let form = try code("DiPo/AddTransactionSheet.swift")
+        XCTAssertFalse(form.contains("try? context.save()"), "a failed save passes as saved")
+        let save = try XCTUnwrap(form.range(of: "try context.save()"))
+        let failed = try XCTUnwrap(form.range(of: "} catch {", range: save.upperBound..<form.endIndex))
+        let toast = try XCTUnwrap(form.range(of: "ActionFeedbackCenter.shared.transactionSaved("))
+        let handler = String(form[failed.upperBound..<toast.lowerBound])
+        for step in ["card.transactions.removeAll { $0 === record }",
+                     "paidDebt.debt.currentBalance = paidDebt.balance",
+                     "CrashReporter.recordSDK(error, at: \"store.save_transaction\")",
+                     "saveFailed = true", "isSaving = false", "return"] {
+            XCTAssertTrue(handler.contains(step), step)
+        }
+        XCTAssertFalse(handler.contains("dismiss()"), "the form stays, to try again")
+        XCTAssertTrue(form.contains("InlineBanner(tone: .error, message: loc(\"tx.save_failed\"))"))
+        let words = try code("LanguageManager.swift")
+        XCTAssertEqual(words.components(separatedBy: "\"tx.save_failed\":").count - 1, 2, "both tables")
     }
 
     /// The generic confirm-before-write (build 208/209) still gates the save:
