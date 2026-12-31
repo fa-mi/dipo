@@ -18,8 +18,9 @@ final class AppIconSwitcherTests: XCTestCase {
     private func body(of name: String, in src: String) throws -> String {
         let start = try XCTUnwrap(src.range(of: name), "\(name) not found")
         let rest = src[start.upperBound...]
-        let end = rest.range(of: "\n    func ")?.lowerBound ?? rest.range(of: "\n    private func ")?.lowerBound ?? rest.endIndex
-        return String(rest[..<end])
+        let ends = ["\n    func ", "\n    private func ", "\n    nonisolated static func "]
+            .compactMap { rest.range(of: $0)?.lowerBound }
+        return String(rest[..<(ends.min() ?? rest.endIndex)])
     }
 
     /// Royal asks for the Royal icon, and only once that icon is in the app.
