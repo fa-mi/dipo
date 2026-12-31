@@ -584,9 +584,10 @@ private struct SwitchRow: View {
 
 /// DiPo's icon as Shortcuts shows it beside the action: the app icon itself
 /// (DiPoIcon, made from AppIcon), so the picture matches what is on screen.
+/// Royal's when the Home Screen shows the Royal icon (ADR-062).
 private struct DiPoActionIcon: View {
     var body: some View {
-        Image("DiPoIcon")
+        Image(PlanArt.name("DiPoIcon", royal: AppIconSwitcher.showsRoyalIcon))
             .resizable().scaledToFill()
             .frame(width: 20, height: 20)
             .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))

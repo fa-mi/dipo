@@ -265,7 +265,8 @@ struct MonthlyReportPage: View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
                 HStack(spacing: 7) {
-                    Image("DiPoCoverIcon")
+                    // DiPo in the plan's version (ADR-061).
+                    Image(PlanArt.name("DiPoCoverIcon", royal: PremiumManager.shared.plan == .royal))
                         .resizable()
                         .frame(width: 22, height: 22)
                         .clipShape(RoundedRectangle(cornerRadius: 22 * 0.2237, style: .continuous))

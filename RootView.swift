@@ -563,6 +563,9 @@ struct RootView: View {
                 // This catches Royal activation after the deferred billing date
                 // without needing a backend webhook or push notification.
                 PremiumManager.shared.checkActiveSubscription()
+                // A plan that became known while the app was away changes the
+                // Home Screen icon now: iOS only allows it while active.
+                AppIconSwitcher.applyPending()
                 // Reconcile the app-icon badge with real unread count — clears
                 // the stuck "1" badge that local pushes left behind.
                 NotificationManager.shared.syncAppBadge()
