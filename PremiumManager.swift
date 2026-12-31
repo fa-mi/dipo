@@ -441,6 +441,9 @@ final class PremiumManager {
         let newPlan = Self.resolvedPlan(activeEntitlements: Set(entitlements.keys),
                                         signedIn: UserSession.shared.isLoggedIn)
         self.plan = newPlan
+        // RevenueCat has answered, so the plan is known: the Home Screen icon
+        // follows it, DiPo Royal or DiPo Free (ADR-062, DiPo/AppIconSwitcher).
+        AppIconSwitcher.follow(newPlan)
         // Cache the resolved plan keyed by userID so the offline-fallback in
         // `onLogin` and `load` actually has something to read. Without this
         // write, paying users could be downgraded to .free during a RevenueCat
@@ -510,6 +513,8 @@ final class PremiumManager {
     func onLogout(userID: String) {
         if Purchases.isConfigured { Task { @MainActor in try? await Purchases.shared.logOut() } }
         withAnimation(.spring(response: 0.4)) { plan = .free }
+        // Signed out is Free for certain, so the icon goes back to Free.
+        AppIconSwitcher.follow(.free)
         // Premium-managed feature flags must be neutralized too — otherwise a
         // second user signing in on the same device would inherit the previous
         // user's Smart Budget toggle (and, if they happen to be Royal, see

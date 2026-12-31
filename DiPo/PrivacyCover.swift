@@ -22,7 +22,9 @@ struct PrivacyCover: View {
     var body: some View {
         ZStack {
             AppTheme.bg.ignoresSafeArea()
-            Image("DiPoCoverIcon")
+            // The icon the switcher shows above the card: Royal's when the
+            // Home Screen has it (ADR-062).
+            Image(PlanArt.name("DiPoCoverIcon", royal: AppIconSwitcher.showsRoyalIcon))
                 .resizable()
                 .interpolation(.high)
                 .frame(width: Self.iconSize, height: Self.iconSize)
