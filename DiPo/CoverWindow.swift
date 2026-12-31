@@ -89,6 +89,8 @@ final class CoverWindow {
 
     /// The lock leaves with the spring it always had (RootView).
     static let lockAnimation = Animation.spring(response: 0.5, dampingFraction: 0.82)
+    /// The window goes by this long after the unlock, animation or not.
+    static let hideDeadline: TimeInterval = 1.0
 
     let model = CoverModel()
     private(set) var window: UIWindow?
@@ -118,6 +120,13 @@ final class CoverWindow {
             } completion: { [weak self] in
                 // Unless something covered the app again meanwhile.
                 if self?.model.cover == .clear { self?.hideWindow() }
+            }
+            if next == .clear {
+                // In case the animation never reports back: an empty window
+                // left up would take every touch, and the app would seem frozen.
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.hideDeadline) { [weak self] in
+                    if self?.model.cover == .clear { self?.hideWindow() }
+                }
             }
         } else {
             var instant = Transaction()

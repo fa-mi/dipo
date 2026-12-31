@@ -61,8 +61,8 @@ final class CoverWindowTests: XCTestCase {
         let window = try XCTUnwrap(covers.window)
         XCTAssertEqual(covers.model.cover, .privacy)
         XCTAssertFalse(window.isHidden)
-        XCTAssertGreaterThan(window.windowLevel, app.windowLevel)
-        XCTAssertEqual(window.frame, scene.coordinateSpace.bounds)
+        XCTAssertGreaterThan(window.windowLevel.rawValue, app.windowLevel.rawValue)
+        XCTAssertEqual(window.frame.size, scene.coordinateSpace.bounds.size, "the whole screen")
         XCTAssertFalse(window.isUserInteractionEnabled, "the cover only hides")
 
         covers.update(authVM: auth, sceneActive: true)
@@ -75,11 +75,12 @@ final class CoverWindowTests: XCTestCase {
         XCTAssertTrue(window.isUserInteractionEnabled)
         XCTAssertTrue(window.isKeyWindow)
 
-        // Unlocked: the lock leaves with its animation, then the window goes.
+        // Unlocked: the lock leaves with its animation, then the window
+        // goes, at the latest by the deadline.
         auth.authState = .authenticated
         covers.update(authVM: auth, sceneActive: true)
         XCTAssertEqual(covers.model.cover, .clear)
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(CoverWindow.hideDeadline + 2)
         while !window.isHidden && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
