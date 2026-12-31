@@ -88,10 +88,21 @@ final class FirebaseSupportService {
     /// a single app-wide config doc; requires a Firebase Auth session (anonymous
     /// is established at launch), same as the other listeners here.
     func startListeningForMaintenance() {
+        // The rules refuse the read without a sign-in. At the first launch
+        // RootView gets here before the anonymous one lands; AppDelegate calls
+        // again once it has.
+        guard Auth.auth().currentUser != nil else { return }
         maintenanceListener?.remove()
         maintenanceListener = db.collection("app_config").document("maintenance")
-            .addSnapshotListener { [weak self] snapshot, _ in
+            .addSnapshotListener { [weak self] snapshot, error in
                 guard let self else { return }
+                // A read that fails opens the app, as before: it must not shut
+                // everyone out. Firestore ends the listener, so maintenance
+                // can't reach this phone until the next launch: worth knowing.
+                if let error {
+                    CrashReporter.recordSDK(error, at: "maintenance.listen")
+                    print("[DiPo] maintenance listener error: \(error.localizedDescription)")
+                }
                 let data = snapshot?.data()
                 let enabled = (data?["enabled"] as? Bool) ?? false
                 let title   = (data?["title"]   as? String) ?? ""
@@ -169,7 +180,13 @@ final class FirebaseSupportService {
         // downloaded once, when that ticket is opened. The ticket goes first:
         // the rules for media/ check the parent ticket's owner.
         let ticketRef = db.collection("support_tickets").document(ticketId)
-        try await ticketRef.setData(data)
+        do {
+            try await ticketRef.setData(data)
+        } catch {
+            CrashReporter.recordSDK(error, at: "support.create")
+            print("[DiPo] ticket not created: \(error.localizedDescription)")
+            throw error
+        }
         for (index, encoded) in mediaBase64.enumerated() {
             do {
                 try await ticketRef.collection("media").document(String(index))
@@ -654,7 +671,13 @@ final class FirebaseSupportService {
             "updatedAt":      FieldValue.serverTimestamp()
         ], forDocument: ticketRef)
 
-        try await batch.commit()
+        do {
+            try await batch.commit()
+        } catch {
+            CrashReporter.recordSDK(error, at: "support.reply")
+            print("[DiPo] reply not sent: \(error.localizedDescription)")
+            throw error
+        }
 
         // Refresh local list so ticket shows "Open" again
         await fetchTickets()
@@ -912,7 +935,11 @@ final class FirebaseSupportService {
         // Listen to parent doc for status changes
         ticketDocListener = db.collection("support_tickets")
             .document(ticketId)
-            .addSnapshotListener { [weak self] snap, _ in
+            .addSnapshotListener { [weak self] snap, error in
+                if let error {
+                    CrashReporter.recordSDK(error, at: "support.listen_ticket")
+                    print("[DiPo] ticket listener error: \(error.localizedDescription)")
+                }
                 guard let self, let data = snap?.data() else { return }
                 let newStatus = data["status"] as? String ?? "open"
                 let subject   = data["subject"] as? String ?? "Your ticket"
@@ -935,7 +962,11 @@ final class FirebaseSupportService {
             .document(ticketId)
             .collection("replies")
             .order(by: "createdAt", descending: false)
-            .addSnapshotListener { snap, _ in
+            .addSnapshotListener { snap, error in
+                if let error {
+                    CrashReporter.recordSDK(error, at: "support.listen_replies")
+                    print("[DiPo] replies listener error: \(error.localizedDescription)")
+                }
                 guard let docs = snap?.documents else { return }
                 let replies = docs.compactMap { d -> SupportReply? in
                     let data = d.data()

@@ -79,4 +79,23 @@ final class SDKErrorReportTests: XCTestCase {
         }
         XCTAssertGreaterThan(labels.count, 40, "the SDK failure sites lost their reporting")
     }
+
+    /// No Firestore listener drops its error unread. Firestore ends a listener
+    /// on error, so a silent one leaves that part of the app deaf until the
+    /// next launch (maintenance, a ticket's replies) with nobody told.
+    func testNoListenerIgnoresItsError() throws {
+        let ignored = try NSRegularExpression(pattern: #"addSnapshotListener \{[^\n]*, _ in"#)
+        var listeners = 0
+        let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        while let url = files?.nextObject() as? URL {
+            guard url.pathExtension == "swift", !url.path.contains("/DiPoTests/"),
+                  !url.path.contains("/DerivedData/") else { continue }
+            let text = try String(contentsOf: url, encoding: .utf8)
+            listeners += text.components(separatedBy: ".addSnapshotListener {").count - 1
+            for m in ignored.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                XCTFail("\(url.lastPathComponent): \(text[Range(m.range, in: text)!])")
+            }
+        }
+        XCTAssertGreaterThan(listeners, 5, "sources not found next to the tests")
+    }
 }

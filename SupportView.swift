@@ -774,7 +774,13 @@ struct TicketThreadView: View {
         .task { media = await FirebaseSupportService.shared.fetchMedia(for: ticket) }
         .task {
             liveStatus = ticket.status
-            do { replies = try await FirebaseSupportService.shared.fetchReplies(ticketId: ticket.id) } catch {}
+            do {
+                replies = try await FirebaseSupportService.shared.fetchReplies(ticketId: ticket.id)
+            } catch {
+                // The live listener below may still bring them.
+                CrashReporter.recordSDK(error, at: "support.fetch_replies")
+                print("[DiPo] replies not fetched: \(error.localizedDescription)")
+            }
             isLoading = false
             await FirebaseSupportService.shared.markRepliesRead(ticketId: ticket.id)
             // Closed before the replies arrived: nothing left to listen for.
