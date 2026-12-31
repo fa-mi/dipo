@@ -548,6 +548,13 @@ struct RootView: View {
                 WidgetDataSync.refresh(context: context)
                 // At most once a day; see DiPo/AutoBackup.swift.
                 AutoBackup.runIfDue(context: context)
+                // Queue the next background check of the reminders (budget
+                // overspend and the like). Leaving the app is the one moment a
+                // request is sure to be pending: iOS drops them on force-quit
+                // and after each run. This used to sit in AppDelegate's
+                // applicationDidEnterBackground, which a scene-based app never
+                // receives, so no check was ever queued.
+                BackgroundRefresh.schedule()
             }
             if newPhase == .active {
                 appVM.cards = liveCards

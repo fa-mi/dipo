@@ -152,13 +152,6 @@ class AppDelegate: NSObject, UIApplicationDelegate,
         return true
     }
 
-    /// Queue the next background evaluation as the app leaves the foreground.
-    /// This is the only moment we can be sure a request is pending — iOS
-    /// discards them on force-quit and after each run.
-    func applicationDidEnterBackground(_ application: UIApplication) {
-        BackgroundRefresh.schedule()
-    }
-
     // APNs → Firebase: pass the raw token so FCM can map it
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
