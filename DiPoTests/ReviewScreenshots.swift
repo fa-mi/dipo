@@ -483,9 +483,9 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
-    /// The lock and the app-switcher cover over an open sheet (Catat
-    /// Transaksi, demo account), as the app switcher and whoever holds the
-    /// phone see the screen. "sebelum" draws the old arrangement, each an
+    /// The lock, the app-switcher cover and the maintenance page over an open
+    /// sheet (Catat Transaksi, demo account), as the app switcher and whoever
+    /// holds the phone see the screen. "sebelum" draws the old arrangement, each an
     /// overlay on the screen under the sheet; "sesudah" the window of their
     /// own above it (DiPo/CoverWindow.swift).
     func testKunciMenutupSheet() throws {
@@ -509,16 +509,21 @@ final class ReviewScreenshots: XCTestCase {
 
         for scheme in [ColorScheme.light, .dark] {
             let mode = scheme == .dark ? "dark" : "light"
-            for cover in [Cover.lock, .privacy] {
-                let name = cover == .lock ? "kunci" : "penutup"
+            for cover in [Cover.lock, .privacy, .maintenance] {
+                let name = switch cover {
+                case .lock: "kunci"
+                case .maintenance: "pemeliharaan"
+                default: "penutup"
+                }
                 try shootOverSheet(vm, cover, inWindow: false, "\(name)-sebelum-\(mode)", scheme, container)
                 try shootOverSheet(vm, cover, inWindow: true, "\(name)-sesudah-\(mode)", scheme, container)
             }
         }
     }
 
-    /// Catat Transaksi open as a sheet, with the lock or the cover either
-    /// under it as an overlay (the old way) or in CoverWindow above it.
+    /// Catat Transaksi open as a sheet, with the lock, the cover or the
+    /// maintenance page either under it as an overlay (the old way) or in
+    /// CoverWindow above it.
     /// Every window is drawn, bottom to top.
     private func shootOverSheet(_ vm: AppViewModel, _ cover: Cover, inWindow: Bool, _ name: String,
                                 _ scheme: ColorScheme, _ container: ModelContainer) throws {
@@ -532,6 +537,7 @@ final class ReviewScreenshots: XCTestCase {
                 switch overlay {
                 case .lock?: BiometricGateView(authVM: auth)
                 case .privacy?: PrivacyCover()
+                case .maintenance?: MaintenanceView(title: "", message: "")
                 default: EmptyView()
                 }
             }
@@ -553,8 +559,10 @@ final class ReviewScreenshots: XCTestCase {
         }
         RunLoop.main.run(until: Date().addingTimeInterval(3))
         if inWindow {
-            // Locked in the app, or the app leaving the foreground.
-            covers.update(authVM: auth, sceneActive: cover == .lock)
+            // Locked in the app, the app leaving the foreground, or the admin
+            // closing the app while it's in use.
+            covers.update(authVM: auth, sceneActive: cover != .privacy,
+                          maintenance: cover == .maintenance ? MaintenanceNotice() : nil)
             covers.window?.overrideUserInterfaceStyle = window.overrideUserInterfaceStyle
             RunLoop.main.run(until: Date().addingTimeInterval(2))
             XCTAssertEqual(covers.model.cover, cover)
