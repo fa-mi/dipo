@@ -483,6 +483,99 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// The lock and the app-switcher cover over an open sheet (Catat
+    /// Transaksi, demo account), as the app switcher and whoever holds the
+    /// phone see the screen. "sebelum" draws the old arrangement, each an
+    /// overlay on the screen under the sheet; "sesudah" the window of their
+    /// own above it (DiPo/CoverWindow.swift).
+    func testKunciMenutupSheet() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+            LanguageManager.shared.current = savedLanguage
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+        PremiumManager.shared.plan = .free
+        UserSession.shared.userID = nil
+
+        let container = try Self.demoAccount()
+        let vm = AppViewModel()
+        vm.cards = try container.mainContext.fetch(
+            FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)]))
+
+        for scheme in [ColorScheme.light, .dark] {
+            let mode = scheme == .dark ? "dark" : "light"
+            for cover in [Cover.lock, .privacy] {
+                let name = cover == .lock ? "kunci" : "penutup"
+                try shootOverSheet(vm, cover, inWindow: false, "\(name)-sebelum-\(mode)", scheme, container)
+                try shootOverSheet(vm, cover, inWindow: true, "\(name)-sesudah-\(mode)", scheme, container)
+            }
+        }
+    }
+
+    /// Catat Transaksi open as a sheet, with the lock or the cover either
+    /// under it as an overlay (the old way) or in CoverWindow above it.
+    /// Every window is drawn, bottom to top.
+    private func shootOverSheet(_ vm: AppViewModel, _ cover: Cover, inWindow: Bool, _ name: String,
+                                _ scheme: ColorScheme, _ container: ModelContainer) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let size = scene.screen.bounds.size
+        let auth = AuthViewModel()
+        auth.authState = cover == .lock ? .biometric : .authenticated
+        let overlay = inWindow ? nil : cover
+        let screen = AppTheme.bg.ignoresSafeArea()
+            .overlay {
+                switch overlay {
+                case .lock?: BiometricGateView(authVM: auth)
+                case .privacy?: PrivacyCover()
+                default: EmptyView()
+                }
+            }
+            .sheet(isPresented: .constant(true)) { AddTransactionSheet(vm: vm) }
+        let host = UIHostingController(rootView: screen
+            .modelContainer(container)
+            .preferredColorScheme(scheme)
+            .environment(\.locale, Locale(identifier: "id_ID")))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        window.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        let covers = CoverWindow(scene: scene)
+        defer {
+            covers.window?.isHidden = true
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(3))
+        if inWindow {
+            // Locked in the app, or the app leaving the foreground.
+            covers.update(authVM: auth, sceneActive: cover == .lock)
+            covers.window?.overrideUserInterfaceStyle = window.overrideUserInterfaceStyle
+            RunLoop.main.run(until: Date().addingTimeInterval(2))
+            XCTAssertEqual(covers.model.cover, cover)
+        }
+        window.layoutIfNeeded()
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = true
+        let bounds = CGRect(origin: .zero, size: size)
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            window.drawHierarchy(in: bounds, afterScreenUpdates: true)
+            if let top = covers.window, !top.isHidden {
+                top.drawHierarchy(in: bounds, afterScreenUpdates: true)
+            }
+        }
+        let url = outDir.appendingPathComponent("\(name).png")
+        try XCTUnwrap(image.pngData()).write(to: url)
+        print("[screenshots] wrote \(url.lastPathComponent) \(Int(size.width))x\(Int(size.height))")
+    }
+
     // MARK: Drawing
 
     /// The view full screen in the app's own window scene (so the safe areas

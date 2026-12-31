@@ -13,13 +13,15 @@ final class PrivacyCoverTests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    /// Covered whenever the scene isn't active, lock on or off.
+    /// Covered whenever the scene isn't active, lock on or off, from a
+    /// window above the app's, so an open sheet is covered too
+    /// (DiPo/CoverWindow.swift, CoverWindowTests).
     func testEveryoneIsCovered() throws {
+        XCTAssertEqual(Cover.over(authState: .authenticated, sceneActive: false), .privacy)
+        XCTAssertTrue(try source("DiPo/CoverWindow.swift").contains("PrivacyCover()"))
         let root = try source("RootView.swift")
-        XCTAssertTrue(root.contains("} else if scenePhase != .active {"))
-        XCTAssertFalse(root.contains("scenePhase != .active && authVM.isBiometricActive"),
-                       "the cover is back to lock users only")
-        XCTAssertTrue(root.contains("PrivacyCover()"))
+        XCTAssertFalse(root.contains("isBiometricActive"), "the cover is back to lock users only")
+        XCTAssertTrue(root.contains("CoverWindow.shared.update(authVM: authVM, sceneActive: newPhase == .active)"))
     }
 
     /// The icon ships, and at least as large as it is drawn, so it is sharp.

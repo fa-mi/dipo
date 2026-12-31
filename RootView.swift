@@ -414,27 +414,15 @@ struct RootView: View {
                         removal: .opacity))
             case .biometric, .authenticated:
                 // Keep MainTabView MOUNTED across the biometric re-lock that
-                // fires on every app-switch. The lock is an opaque OVERLAY, not
-                // a sibling branch of the switch — previously `.biometric` and
+                // fires on every app-switch. Previously `.biometric` and
                 // `.authenticated` were separate cases, so re-locking destroyed
                 // MainTabView and recreated it on unlock, wiping the user's
                 // place (active tab reset to Home, open sheets/pushed screens
-                // dismissed). Overlaying preserves all of that; the gate's
-                // opaque background still hides the content while locked.
+                // dismissed). The lock, and the app-switcher cover, stand in a
+                // window of their own above this one (DiPo/CoverWindow.swift),
+                // so they cover open sheets too.
                 MainTabView(vm: appVM, authVM: authVM)
                     .transition(.opacity)
-                    .overlay {
-                        if authVM.authState == .biometric {
-                            BiometricGateView(authVM: authVM)
-                                .transition(.asymmetric(
-                                    insertion: .opacity,
-                                    removal: .scale(scale: 1.05).combined(with: .opacity)))
-                        } else if scenePhase != .active {
-                            // Keeps finances out of the app-switcher snapshot,
-                            // for everyone, lock on or off (DiPo/PrivacyCover.swift).
-                            PrivacyCover()
-                        }
-                    }
             }
             }
             .id(LanguageManager.shared.renderID)
@@ -545,8 +533,14 @@ struct RootView: View {
             }
         }
 
+        // The lock and the app-switcher cover (DiPo/CoverWindow.swift).
+        .onChange(of: authVM.authState) { _, _ in
+            CoverWindow.shared.update(authVM: authVM, sceneActive: scenePhase == .active)
+        }
         .onChange(of: scenePhase) { _, newPhase in
             authVM.handleScenePhase(newPhase)
+            // After the line above, which locks on the way back in.
+            CoverWindow.shared.update(authVM: authVM, sceneActive: newPhase == .active)
             // Leaving the app is when the Home Screen is about to be seen, and
             // it catches every edit the count-based trigger misses (an amount
             // or a category changed, a transaction moved to another day).
