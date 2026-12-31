@@ -391,6 +391,15 @@ struct RootView: View {
     /// Observe the support service so the maintenance gate flips live when the
     /// admin toggles it.
     @State private var support = FirebaseSupportService.shared
+    /// The admin's maintenance page, while the app is closed for it.
+    private var maintenance: MaintenanceNotice? {
+        support.isUnderMaintenance
+            ? MaintenanceNotice(title: support.maintenanceTitle, message: support.maintenanceMessage)
+            : nil
+    }
+    private func updateCover(sceneActive: Bool) {
+        CoverWindow.shared.update(authVM: authVM, sceneActive: sceneActive, maintenance: maintenance)
+    }
     /// Set when this launch had to set an unopenable store aside and start
     /// empty (DiPo/StoreRecovery.swift). Shown once the user is past the lock,
     /// so they learn it before they start re-entering data.
@@ -430,16 +439,10 @@ struct RootView: View {
         .animation(.spring(response: 0.5, dampingFraction: 0.82), value: authVM.authState)
         .overlay { NoInternetOverlay() }      // small "offline" pill; the app stays usable
         .overlay(alignment: .top) { ReconnectedToast() }  // brief "Back online" toast
-        // Admin-controlled maintenance gate — blocks the ENTIRE app (above
-        // auth, main UI, everything) with an opaque full-screen page when the
-        // admin flips `app_config/maintenance.enabled`. Outermost overlay so
-        // nothing is reachable behind it.
-        .overlay {
-            if support.isUnderMaintenance {
-                MaintenanceView(title: support.maintenanceTitle, message: support.maintenanceMessage)
-                    .transition(.opacity)
-            }
-        }
+        // The admin's maintenance page, which closes the whole app when
+        // `app_config/maintenance.enabled` is on, stands in the cover window
+        // (DiPo/CoverWindow.swift). As an overlay here it sat under any open
+        // sheet, which stayed usable on top of it.
         .alert(loc("store_recovery.title"), isPresented: Binding(
             get: { storeNotice != nil && authVM.authState == .authenticated },
             set: { shown in
@@ -533,14 +536,18 @@ struct RootView: View {
             }
         }
 
-        // The lock and the app-switcher cover (DiPo/CoverWindow.swift).
+        // The lock, the app-switcher cover and the maintenance page
+        // (DiPo/CoverWindow.swift).
         .onChange(of: authVM.authState) { _, _ in
-            CoverWindow.shared.update(authVM: authVM, sceneActive: scenePhase == .active)
+            updateCover(sceneActive: scenePhase == .active)
+        }
+        .onChange(of: maintenance) { _, _ in
+            updateCover(sceneActive: scenePhase == .active)
         }
         .onChange(of: scenePhase) { _, newPhase in
             authVM.handleScenePhase(newPhase)
             // After the line above, which locks on the way back in.
-            CoverWindow.shared.update(authVM: authVM, sceneActive: newPhase == .active)
+            updateCover(sceneActive: newPhase == .active)
             // Leaving the app is when the Home Screen is about to be seen, and
             // it catches every edit the count-based trigger misses (an amount
             // or a category changed, a transaction moved to another day).
@@ -686,7 +693,8 @@ struct RootView: View {
 
 // MARK: - Maintenance View (full-screen admin-triggered block)
 //
-// Shown by RootView whenever `app_config/maintenance.enabled` is true. Opaque
+// Shown in the cover window (DiPo/CoverWindow.swift), above every sheet, whenever
+// `app_config/maintenance.enabled` is true. Opaque
 // and non-dismissable by design — the app is intentionally unusable until the
 // admin turns maintenance off (the Firestore listener flips it back live, so
 // the user doesn't even need to relaunch). Falls back to sensible localized

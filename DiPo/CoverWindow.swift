@@ -3,11 +3,13 @@ import UIKit
 
 // MARK: - What stands over the app
 //
-// The lock (Face ID, or the phone's passcode) and the app-switcher cover stand
-// in a window of their own, above the app's. That way they cover everything
-// the app shows: open sheets and full-screen covers, alerts, toasts.
+// The lock (Face ID, or the phone's passcode), the app-switcher cover and the
+// admin's maintenance page stand in a window of their own, above the app's.
+// That way they cover everything the app shows: open sheets and full-screen
+// covers, alerts, toasts.
 //
-// Both used to be overlays on MainTabView. SwiftUI presents a sheet above the
+// The lock and the cover used to be overlays on MainTabView, and the
+// maintenance page one on RootView. SwiftUI presents a sheet above the
 // view that presents it, so an open sheet stayed on top of them:
 // - in the picture iOS keeps for the app switcher;
 // - on top of the lock after coming back to the app, where the sheet could
@@ -17,7 +19,14 @@ import UIKit
 // A window was tried before, from AppDelegate's applicationWillResignActive
 // (DiPo/PrivacyScreen.swift, removed). A scene-based app never receives that
 // call, so it never showed. RootView now drives the window from the scene
-// phase and the lock state.
+// phase, the lock state and the maintenance switch.
+
+/// The admin's words for the maintenance page (`app_config/maintenance`).
+/// Empty ones show the app's own (MaintenanceView in RootView.swift).
+struct MaintenanceNotice: Equatable {
+    var title = ""
+    var message = ""
+}
 
 /// What covers the app.
 enum Cover: Equatable {
@@ -27,10 +36,15 @@ enum Cover: Equatable {
     case privacy
     /// Locked until Face ID or the passcode.
     case lock
+    /// The admin has closed the app for maintenance.
+    case maintenance
 
-    /// The lock wins. The cover stands whenever the scene isn't active.
-    /// Splash and setup hold no finances, and were never covered.
-    static func over(authState: AuthState, sceneActive: Bool) -> Cover {
+    /// Maintenance wins over everything, the splash and the lock included:
+    /// the app is closed until the admin opens it again. Then the lock. The
+    /// cover stands whenever the scene isn't active. Splash and setup hold
+    /// no finances, and were never covered.
+    static func over(authState: AuthState, sceneActive: Bool, maintenance: Bool) -> Cover {
+        if maintenance { return .maintenance }
         switch authState {
         case .biometric:      return .lock
         case .authenticated:  return sceneActive ? .clear : .privacy
@@ -43,6 +57,28 @@ enum Cover: Equatable {
     static func lockFadesIn(after previous: Cover) -> Bool {
         previous == .clear
     }
+
+    /// The lock and the maintenance page stop the app, so they take every
+    /// touch. The cover only hides; touches pass through to the app below.
+    var stopsTheApp: Bool { self == .lock || self == .maintenance }
+
+    /// How a change is animated; nil is at once.
+    /// - The lock leaves with its spring, and fades in over the splash.
+    /// - The maintenance page fades in and out over the app, as it always did.
+    /// - Anything else is at once, so nothing behind shows in between and the
+    ///   app switcher never catches a page half drawn.
+    static func animation(from previous: Cover, to next: Cover) -> Animation? {
+        switch (previous, next) {
+        case (.lock, .clear), (.lock, .privacy):
+            return CoverWindow.lockAnimation
+        case (_, .lock):
+            return lockFadesIn(after: previous) ? CoverWindow.lockAnimation : nil
+        case (.clear, .maintenance), (.maintenance, .clear):
+            return CoverWindow.maintenanceFade
+        default:
+            return nil
+        }
+    }
 }
 
 @Observable
@@ -50,9 +86,11 @@ final class CoverModel {
     var cover: Cover = .clear
     var lockFadesIn = true
     var authVM: AuthViewModel?
+    var maintenance = MaintenanceNotice()
 }
 
-/// The window's content: the lock or the cover, drawn as they always were.
+/// The window's content: the lock, the cover or the maintenance page, drawn
+/// as they always were.
 struct CoverStack: View {
     let model: CoverModel
 
@@ -69,6 +107,9 @@ struct CoverStack: View {
                             insertion: model.lockFadesIn ? AnyTransition.opacity : AnyTransition.identity,
                             removal: AnyTransition.scale(scale: 1.05).combined(with: .opacity)))
                 }
+            case .maintenance:
+                MaintenanceView(title: model.maintenance.title, message: model.maintenance.message)
+                    .transition(.opacity)
             case .clear:
                 EmptyView()
             }
@@ -78,7 +119,7 @@ struct CoverStack: View {
     }
 }
 
-/// Owns the window and shows the lock or the cover in it.
+/// Owns the window and shows the lock, the cover or the maintenance page in it.
 @MainActor
 final class CoverWindow {
     static let shared = CoverWindow()
@@ -89,6 +130,8 @@ final class CoverWindow {
 
     /// The lock leaves with the spring it always had (RootView).
     static let lockAnimation = Animation.spring(response: 0.5, dampingFraction: 0.82)
+    /// The maintenance page's fade (FirebaseSupportService's listener).
+    static let maintenanceFade = Animation.easeInOut(duration: 0.3)
     /// The window goes by this long after the unlock, animation or not.
     static let hideDeadline: TimeInterval = 1.0
 
@@ -101,10 +144,15 @@ final class CoverWindow {
         fixedScene = scene
     }
 
-    /// Call when the lock state or the scene phase changes.
-    func update(authVM: AuthViewModel, sceneActive: Bool) {
+    /// Call when the lock state, the scene phase or the maintenance switch
+    /// changes. `maintenance` is nil while the app is open.
+    func update(authVM: AuthViewModel, sceneActive: Bool, maintenance: MaintenanceNotice?) {
         model.authVM = authVM
-        let next = Cover.over(authState: authVM.authState, sceneActive: sceneActive)
+        // New words from the admin show at once, the page already up or not.
+        // Gone, the last ones stay for the page's fade out.
+        if let maintenance, maintenance != model.maintenance { model.maintenance = maintenance }
+        let next = Cover.over(authState: authVM.authState, sceneActive: sceneActive,
+                              maintenance: maintenance != nil)
         let previous = model.cover
         guard next != previous else { return }
 
@@ -112,10 +160,8 @@ final class CoverWindow {
         // The window is made the first time something covers the app.
         guard next == .clear || window != nil || makeWindow() != nil else { return }
 
-        // The lock's own arrival and departure are animated; the cover comes
-        // and goes at once, so the app switcher never catches it half drawn.
-        if previous == .lock || (next == .lock && model.lockFadesIn) {
-            withAnimation(Self.lockAnimation, completionCriteria: .logicallyComplete) {
+        if let animation = Cover.animation(from: previous, to: next) {
+            withAnimation(animation, completionCriteria: .logicallyComplete) {
                 model.cover = next
             } completion: { [weak self] in
                 // Unless something covered the app again meanwhile.
@@ -144,13 +190,12 @@ final class CoverWindow {
         case .light?: window.overrideUserInterfaceStyle = .light
         default:      window.overrideUserInterfaceStyle = .unspecified
         }
-        let locked = cover == .lock
-        // The cover only hides; touches pass through to the app below.
+        let locked = cover.stopsTheApp
         window.isUserInteractionEnabled = locked
         window.rootViewController?.view.accessibilityViewIsModal = locked
         if locked {
-            // Typing in a sheet behind the lock stops: the keyboard is drawn
-            // above every app window.
+            // Typing in a sheet behind stops: the keyboard is drawn above
+            // every app window.
             _ = UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
                                                 to: nil, from: nil, for: nil)
         }

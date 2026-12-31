@@ -77,7 +77,7 @@ final class FirebaseSupportService {
     // Mirrors a single Firestore doc `app_config/maintenance`:
     //   { enabled: Bool, title: String, message: String }
     // When `enabled` is true the app shows a full-screen blocking page instead
-    // of the main UI (see RootView). A real-time listener flips it the moment
+    // of the main UI (DiPo/CoverWindow.swift). A real-time listener flips it the moment
     // the admin toggles it — no app restart needed.
     var isUnderMaintenance = false
     var maintenanceTitle   = ""
