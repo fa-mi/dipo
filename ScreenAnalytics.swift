@@ -1,6 +1,7 @@
 import SwiftUI
 import FirebaseAnalytics
 import FirebaseFirestore
+import FirebaseAuth
 
 // MARK: - Screen analytics
 //
@@ -69,13 +70,21 @@ final class ScreenAnalytics {
     /// Mirrors `app_config/analytics` in real time, the same way maintenance
     /// mode already does. Safe to call repeatedly.
     func startListening() {
+        // The rules refuse the read without a sign-in. At the first launch
+        // RootView gets here before the anonymous one lands; AppDelegate calls
+        // again once it has.
+        guard Auth.auth().currentUser != nil else { return }
         listener?.remove()
         listener = Firestore.firestore().collection("app_config").document("analytics")
             .addSnapshotListener { [weak self] snapshot, error in
                 guard let self else { return }
                 // An error is not a "yes". Leave the cached answer alone rather
                 // than defaulting to on because a read failed.
-                guard error == nil else { return }
+                if let error {
+                    CrashReporter.recordSDK(error, at: "analytics.listen_config")
+                    print("[DiPo] screen analytics switch not read: \(error.localizedDescription)")
+                    return
+                }
                 let on = (snapshot?.data()?["screenTracking"] as? Bool) ?? false
                 Task { @MainActor in self.isEnabled = on }
             }

@@ -503,6 +503,9 @@ final class PremiumManager {
                 syncPlanFromCustomerInfo(info)
             } catch {
                 // Fallback to cached plan if RevenueCat is unreachable
+                // (not reported) or refuses (reported).
+                CrashReporter.recordSDK(error, at: "purchases.log_in")
+                print("[DiPo] RevenueCat logIn failed: \(error.localizedDescription)")
                 let raw = UserDefaults.standard.string(forKey: "premium_plan_\(userID)") ?? "free"
                 plan = PremiumPlan(rawValue: raw) ?? .free
             }
@@ -545,7 +548,11 @@ final class PremiumManager {
             do {
                 let info = try await Purchases.shared.customerInfo()
                 syncPlanFromCustomerInfo(info)
-            } catch {}
+            } catch {
+                // The plan stays as it is.
+                CrashReporter.recordSDK(error, at: "purchases.customer_info")
+                print("[DiPo] RevenueCat customerInfo failed: \(error.localizedDescription)")
+            }
         }
     }
 }

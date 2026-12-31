@@ -394,6 +394,7 @@ final class UnitySavingsService {
             print("[Unity][delete] ✓ goal \(goal.id) fully removed")
             return true
         } catch {
+            CrashReporter.recordSDK(error, at: "unity.delete_goal")
             let ns = error as NSError
             print("[Unity][delete] ✗ \(ns.domain) code=\(ns.code): \(ns.localizedDescription)")
             return false
@@ -471,6 +472,7 @@ final class UnitySavingsService {
                 }
             }
         } catch {
+            CrashReporter.recordSDK(error, at: "unity.account_delete")
             let ns = error as NSError
             print("[Unity][account-delete] ✗ \(ns.domain) code=\(ns.code): \(ns.localizedDescription)")
         }
@@ -635,6 +637,7 @@ final class UnitySavingsService {
             print("[Unity][invite] ✓ SUCCESS (push dispatched in background)")
             return .success
         } catch {
+            CrashReporter.recordSDK(error, at: "unity.invite")
             let ns = error as NSError
             // domain=FIRFirestoreErrorDomain code=7 → PERMISSION_DENIED (rules)
             // code=9 → FAILED_PRECONDITION (usually a missing composite index)
