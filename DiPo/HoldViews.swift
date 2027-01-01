@@ -77,7 +77,7 @@ struct HoldSection: View {
                     HStack(spacing: 8) {
                         Text(String(format: loc("savings.see_all"), open.count))
                             .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(BrandTint.current.chosenInk)
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.system(.caption, weight: .semibold))
@@ -909,7 +909,7 @@ private struct HoldAddRow: View {
                 Text(loc("hold.add")).font(.system(.subheadline, weight: .semibold))
                 Spacer()
             }
-            .foregroundStyle(AppTheme.accent)
+            .foregroundStyle(BrandTint.current.chosenInk)
             .padding(.horizontal, 16).padding(.vertical, 14)
             .contentShape(Rectangle())
         }

@@ -96,7 +96,7 @@ struct CardHistorySection: View {
                     } label: {
                         Text(String(format: loc("cc.history_all"), txs.count))
                             .font(.system(.caption2, weight: .semibold))
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(BrandTint.current.chosenInk)
                     }
                     .buttonStyle(.plain)
                 }

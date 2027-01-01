@@ -186,9 +186,9 @@ struct PendingInboxSheet: View {
                         .foregroundStyle(PremiumPlan.royal.color)
                 }
             }
-            .foregroundStyle(AppTheme.accent)
+            .foregroundStyle(BrandTint.current.chosenInk)
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .background(AppTheme.accent.opacity(0.14), in: Capsule())
+            .background(BrandTint.current.mark.opacity(0.14), in: Capsule())
         }
         .buttonStyle(ScaleButtonStyle())
     }

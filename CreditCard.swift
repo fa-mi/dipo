@@ -543,7 +543,7 @@ struct CreditCardPaymentSheet: View {
 
                         Button { amountText = String(format: "%.0f", owed) } label: {
                             Text(loc("cc.pay_full")).font(.system(.caption, weight: .semibold))
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(BrandTint.current.chosenInk)
                         }
                         .buttonStyle(.plain)
 

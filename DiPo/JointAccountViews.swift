@@ -170,12 +170,12 @@ struct JointAccountsSection: View {
             HStack(spacing: 14) {
                 Image(systemName: "plus")
                     .font(.system(.title3, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(loc("joint.create.cta"))
                             .font(.system(.subheadline, weight: .bold))
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(BrandTint.current.chosenInk)
                         if !pm.canAccess(.jointAccount) {
                             Image(systemName: "crown.fill")
                                 .font(.system(.caption2, weight: .bold))
@@ -191,9 +191,9 @@ struct JointAccountsSection: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppTheme.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .background(BrandTint.current.mark.opacity(0.06), in: RoundedRectangle(cornerRadius: AppRadius.md))
             .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                .strokeBorder(AppTheme.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
+                .strokeBorder(BrandTint.current.mark.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
         }
         .buttonStyle(ScaleButtonStyle())
     }

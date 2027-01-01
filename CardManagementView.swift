@@ -352,7 +352,7 @@ struct CardListView: View {
             HStack(spacing: 12) {
                 Image(systemName: "wave.3.right")
                     .font(.system(.body, weight: .semibold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                     .frame(width: 40, height: 40)
                     .background(AppTheme.cardMid, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
@@ -1504,9 +1504,9 @@ struct CardTransferSheet: View {
                             } label: {
                                 Image(systemName: "arrow.left.arrow.right")
                                     .font(.system(.subheadline, weight: .bold))
-                                    .foregroundStyle(AppTheme.accent)
+                                    .foregroundStyle(BrandTint.current.chosenInk)
                                     .frame(width: 38, height: 38)
-                                    .background(AppTheme.accent.opacity(0.12), in: Circle())
+                                    .background(BrandTint.current.mark.opacity(0.12), in: Circle())
                             }
 .accessibilityLabel(loc("a11y.swap_cards"))
                             .buttonStyle(ScaleButtonStyle())
@@ -1692,10 +1692,10 @@ struct CardTransferSheet: View {
         } label: {
             Text(title)
                 .font(.system(.footnote, weight: .semibold))
-                .foregroundStyle(AppTheme.accent)
+                .foregroundStyle(BrandTint.current.chosenInk)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
-                .background(AppTheme.accent.opacity(0.10), in: Capsule())
+                .background(BrandTint.current.mark.opacity(0.10), in: Capsule())
         }
         .buttonStyle(ScaleButtonStyle())
         .disabled(sourceBalance <= 0)

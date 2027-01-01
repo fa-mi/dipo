@@ -185,9 +185,9 @@ struct AssetsView: View {
                 } label: {
                     Text(String(format: loc("asset.replace_cta"), money(monthly)))
                         .font(.system(.caption, weight: .bold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(AppTheme.accent.opacity(0.12), in: Capsule())
+                        .background(BrandTint.current.mark.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -523,9 +523,9 @@ struct AssetFormSheet: View {
                         Image(systemName: "arrow.up.right")
                     }
                     .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                     .padding(.horizontal, 12).padding(.vertical, 11)
-                    .background(AppTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.md))
+                    .background(BrandTint.current.mark.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.md))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

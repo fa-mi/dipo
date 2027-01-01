@@ -286,9 +286,9 @@ struct HoldingDetailView: View {
                     Button(action: followPegadaian) {
                         Text(loc("invest.gold_feed_nudge_follow"))
                             .font(.system(.footnote, weight: .semibold))
-                            .foregroundStyle(AppTheme.accentText)
+                            .foregroundStyle(BrandTint.current.ink)
                             .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(AppTheme.accent.opacity(0.12), in: Capsule())
+                            .background(BrandTint.current.mark.opacity(0.12), in: Capsule())
                             // The capsule stays small; the tap area is 44
                             // points tall.
                             .padding(.vertical, 6)

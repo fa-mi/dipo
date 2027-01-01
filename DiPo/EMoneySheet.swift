@@ -240,7 +240,7 @@ struct EMoneySheet: View {
             } label: {
                 Text(loc("emoney.which_new"))
                     .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                     .padding(.vertical, 8)
             }
         }

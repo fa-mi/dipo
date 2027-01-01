@@ -77,12 +77,12 @@ struct JointGoalsSection: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AppTheme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: AppRadius.md))
+                    .background(BrandTint.current.mark.opacity(0.08), in: RoundedRectangle(cornerRadius: AppRadius.md))
                     .overlay(RoundedRectangle(cornerRadius: AppRadius.md)
-                        .strokeBorder(AppTheme.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
+                        .strokeBorder(BrandTint.current.mark.opacity(0.35), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }
@@ -150,10 +150,10 @@ struct JointGoalsSection: View {
                 } label: {
                     Label(loc("unity.set_aside"), systemImage: "arrow.down.to.line")
                         .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(AppTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: AppRadius.sm))
+                        .background(BrandTint.current.mark.opacity(0.10), in: RoundedRectangle(cornerRadius: AppRadius.sm))
                 }
                 .buttonStyle(ScaleButtonStyle())
             }

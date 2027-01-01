@@ -225,7 +225,7 @@ struct WalletDeckBar: View {
             } label: {
                 Text(loc("common.done"))
                     .font(.system(.callout, weight: .semibold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                     .padding(.horizontal, 16)
                     .frame(height: 34)
                     .background(AppTheme.cardMid, in: Capsule())

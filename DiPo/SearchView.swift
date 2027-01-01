@@ -416,9 +416,9 @@ struct SearchView: View {
                                             Text(loc(sort.titleKey))
                                                 .font(.system(.caption, weight: .medium))
                                         }
-                                        .foregroundStyle(AppTheme.accent)
+                                        .foregroundStyle(BrandTint.current.chosenInk)
                                         .padding(.horizontal, 10).padding(.vertical, 5)
-                                        .background(AppTheme.accent.opacity(0.1), in: Capsule())
+                                        .background(BrandTint.current.mark.opacity(0.1), in: Capsule())
                                     }
                                     .padding(.leading, 10)
                                     Spacer()
@@ -507,9 +507,9 @@ struct SearchView: View {
                                         Text(String(format: loc("search.show_more"),
                                                     min(results.hidden, SearchView.pageSize), results.hidden))
                                             .font(.system(.footnote, weight: .semibold))
-                                            .foregroundStyle(AppTheme.accent)
+                                            .foregroundStyle(BrandTint.current.chosenInk)
                                             .padding(.horizontal, 16).padding(.vertical, 10)
-                                            .background(AppTheme.accent.opacity(0.1), in: Capsule())
+                                            .background(BrandTint.current.mark.opacity(0.1), in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                     .padding(.bottom, 40)
@@ -584,17 +584,21 @@ struct SearchView: View {
 struct FilterPill: View {
     let label: String
     let isSelected: Bool
-    var color: Color = AppTheme.accent
+    /// A category's own colour, which names it. Without one ("Semua") the
+    /// chosen pill takes the plan's colour, gold for Royal, as the period
+    /// pills above it do (ADR-058).
+    var color: Color? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(label)
                 .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? AppTheme.bg : AppTheme.textSecondary)
+                .foregroundStyle(isSelected ? (color == nil ? BrandTint.current.onMark : AppTheme.bg)
+                                            : AppTheme.textSecondary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(isSelected ? color : AppTheme.cardDark, in: Capsule())
+                .background(isSelected ? (color ?? BrandTint.current.mark) : AppTheme.cardDark, in: Capsule())
         }
         .buttonStyle(ScaleButtonStyle())
     }
