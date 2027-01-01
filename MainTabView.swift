@@ -485,6 +485,7 @@ struct CustomTabBar: View {
     var namespace: Namespace.ID
     var onAdd: () -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     /// The strip under the bar for the home indicator: 34 pt on a phone
     /// without a Home button, 0 on one with.
     @State private var bottomInset: CGFloat = 0
@@ -508,7 +509,7 @@ struct CustomTabBar: View {
         .frame(maxWidth: .infinity)
         .padding(.bottom, -Self.sink(bottomInset: bottomInset))
         .background {
-            AppTheme.cardDark
+            ground
                 .overlay(alignment: .top) {
                     Rectangle()
                         .fill(AppTheme.textPrimary.opacity(scheme == .dark ? 0.08 : 0.06))
@@ -522,6 +523,22 @@ struct CustomTabBar: View {
                 }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.activeTab)
+    }
+
+    /// PROTOTYPE, not approved (Fahmi, 2026-12-31: "condong ke A namun lebih
+    /// bening dan juga menempel"; 2027-01-01: "untuk liquid glass coba
+    /// lanjutkan"). Glass as column four of the comparison he saw: the mid
+    /// surface at 55% over a blur, still docked to the edge (ADR-016). With
+    /// Reduce Transparency on, the solid card it was. How the labels stay
+    /// readable on clearer glass is ChatGPT's to draw; they are unchanged.
+    @ViewBuilder private var ground: some View {
+        if reduceTransparency {
+            AppTheme.cardDark
+        } else {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(AppTheme.cardMid.opacity(0.55))
+        }
     }
 
     private func tabButton(_ tab: AppTab) -> some View {
@@ -581,8 +598,9 @@ struct TabAddButton: View {
                 .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(AppTheme.onRoyalFill)
                 .frame(width: 48, height: 48)
+                // PROTOTYPE: round, as in A (ADR-017 has it square).
                 .background(LinearGradient(colors: brand.metal, startPoint: .top, endPoint: .bottom),
-                            in: RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                            in: Circle())
                 .shadow(color: (brand.metal.last ?? brand.mark).opacity(0.45), radius: 8, y: 2)
                 .frame(maxWidth: .infinity)
                 .frame(height: 60)

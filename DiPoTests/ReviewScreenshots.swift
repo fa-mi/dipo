@@ -445,6 +445,40 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// PROTOTYPE of the clearer, docked glass tab bar Fahmi leaned towards
+    /// (A, "lebih bening dan juga menempel"), with a list scrolled behind it
+    /// so the labels can be judged over colour. Made-up rows only.
+    func testTabBarKacaPrototipe() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+            LanguageManager.shared.current = savedLanguage
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+        let container = try Self.demoAccount()
+        let rows: [(String, Double, TxCategory)] = [
+            ("Makan siang", -45_000, .food), ("Ojek ke kantor", -18_500, .transport),
+            ("Sabun dan beras", -120_000, .shopping), ("Gaji", 6_750_000, .salary),
+            ("Token listrik", -102_500, .bills), ("Obat batuk", -32_000, .health),
+            ("Kopi", -9_000, .food), ("Bensin", -75_000, .transport),
+            ("Minyak goreng", -38_000, .shopping), ("Jualan kue", 185_000, .incomeOther),
+        ]
+        let txs = rows.enumerated().map { i, r in
+            TxRecord(name: r.0, date: Date().addingTimeInterval(-Double(i) * 30_000), amount: r.1,
+                     type: "tx.type.purchase", icon: String(r.0.prefix(1)), iconBgHex: r.2.iconBg, category: r.2, currency: "IDR")
+        }
+        for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.free, .dark), (.royal, .light), (.royal, .dark)] {
+            PremiumManager.shared.plan = plan
+            UserSession.shared.userID = plan == .royal ? "review-screenshots" : nil
+            let tag = "\(plan == .royal ? "royal" : "free")-\(scheme == .dark ? "dark" : "light")"
+            try shoot(TabBarKacaScene(txs: txs, isRoyal: plan == .royal), "tabbar-kaca-\(tag)", scheme, container)
+        }
+    }
+
     /// The flame's sheet presented as Home presents it, without missions.
     private static func todaySheet(_ days: HomeDays, _ tint: BrandTint) -> some View {
         AppTheme.bg.ignoresSafeArea()
@@ -644,5 +678,31 @@ final class ReviewScreenshots: XCTestCase {
         MainCard.set(bri)
         try context.save()
         return container
+    }
+}
+
+/// A list scrolled to its end with the tab bar over it, as Home looks with
+/// rows passing behind the bar.
+private struct TabBarKacaScene: View {
+    let txs: [TxRecord]
+    let isRoyal: Bool
+    @State private var vm = AppViewModel()
+    @Namespace private var ns
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            AppTheme.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 18) {
+                    ForEach(txs) { TxRow(tx: $0) }
+                }
+                .padding(18)
+                .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.lg))
+                .padding(.horizontal, 16).padding(.top, 60)
+            }
+            .defaultScrollAnchor(.bottom)
+            CustomTabBar(vm: vm, namespace: ns, onAdd: {})
+        }
+        .environment(\.brandTint, BrandTint(isRoyal: isRoyal))
     }
 }
