@@ -50,6 +50,32 @@ final class SearchEngineTests: XCTestCase {
         XCTAssertEqual(r.count, 6, "every row is still listed")
     }
 
+    /// A row swiped away leaves the results at once, and a day left empty
+    /// goes with it.
+    func testRemoveTakesRowsAndEmptyDaysOff() {
+        let all = [tx("Kopi", -23_500, daysAgo: 0), tx("Roti", -7_250, daysAgo: 0.01),
+                   tx("Bensin", -41_000, daysAgo: 2)]
+        var r = SearchEngine.run(all, query: "", range: nil, category: nil, sort: .newest, limit: 10, convert: raw)
+        XCTAssertEqual(r.groups.count, 2)
+        r.remove([all[0].id])
+        XCTAssertEqual(r.groups.flatMap(\.txs).map(\.name), ["Roti", "Bensin"])
+        XCTAssertEqual(r.count, 2)
+        r.remove([all[2].id])
+        XCTAssertEqual(r.groups.count, 1, "an empty day has no header left")
+        XCTAssertEqual(r.count, 1)
+    }
+
+    /// Search offers the same swipe and the same confirm as Home's list.
+    func testSearchRowsSwipeToDeleteWithTheConfirm() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("DiPo/SearchView.swift")
+        let src = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(src.contains("SwipeToDeleteRow("))
+        XCTAssertTrue(src.contains("onDelete: { pendingDelete = tx }"), "a swipe asks first")
+        XCTAssertTrue(src.contains("DeleteTransactionSheet("))
+        XCTAssertTrue(src.contains("deleteTransactionWithGoalRollback(tx, context: context)"))
+    }
+
     func testShowMoreStringInBothLanguages() {
         for lang in LanguageManager.Language.allCases {
             LanguageManager.shared.withLanguage(lang) {
