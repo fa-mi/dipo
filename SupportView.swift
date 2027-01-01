@@ -282,9 +282,9 @@ struct ContactAdminSheet: View {
                             Image(systemName: "arrow.clockwise").font(.system(.subheadline))
                             Text(loc("common.retry")).font(.system(.subheadline, weight: .semibold))
                         }
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                         .padding(.horizontal, 24).padding(.vertical, 10)
-                        .background(AppTheme.accent.opacity(0.12), in: Capsule())
+                        .background(BrandTint.current.mark.opacity(0.12), in: Capsule())
                     }
                     .buttonStyle(ScaleButtonStyle())
                 }
@@ -650,12 +650,12 @@ struct NewTicketForm: View {
         let dashPattern: [CGFloat] = [5]
         return PhotosPicker(selection: $pickerItems, maxSelectionCount: 3 - selectedImages.count, matching: .images) {
             VStack(spacing: 6) {
-                Image(systemName: "camera.fill").font(.system(.body)).foregroundStyle(AppTheme.accent)
-                Text(loc("support.add_photo")).font(.system(.caption2, weight: .medium)).foregroundStyle(AppTheme.accent)
+                Image(systemName: "camera.fill").font(.system(.body)).foregroundStyle(BrandTint.current.chosenInk)
+                Text(loc("support.add_photo")).font(.system(.caption2, weight: .medium)).foregroundStyle(BrandTint.current.chosenInk)
             }
             .frame(width: 80, height: 80)
-            .background(AppTheme.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: AppRadius.sm))
-            .overlay(RoundedRectangle(cornerRadius: AppRadius.sm).strokeBorder(AppTheme.accent.opacity(0.35),
+            .background(BrandTint.current.mark.opacity(0.06), in: RoundedRectangle(cornerRadius: AppRadius.sm))
+            .overlay(RoundedRectangle(cornerRadius: AppRadius.sm).strokeBorder(BrandTint.current.mark.opacity(0.35),
                 style: StrokeStyle(lineWidth: 1.5, dash: dashPattern)))
         }
         .onChange(of: pickerItems) { _, items in loadImages(from: items) }

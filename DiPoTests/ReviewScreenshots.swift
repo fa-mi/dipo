@@ -445,6 +445,75 @@ final class ReviewScreenshots: XCTestCase {
         }
     }
 
+    /// The screens Fahmi sent on 2027-01-01 where Royal still showed green
+    /// for what to press: Utang & Piutang (both tabs, the credit card with
+    /// "Lihat semua"), and search with its "Semua" pill and its sort button.
+    /// Made-up figures only.
+    func testRoyalEmasSisa() throws {
+        let savedPlan = PremiumManager.shared.plan
+        let savedUser = UserSession.shared.userID
+        let savedLanguage = LanguageManager.shared.current
+        defer {
+            PremiumManager.shared.plan = savedPlan
+            UserSession.shared.userID = savedUser
+            LanguageManager.shared.current = savedLanguage
+        }
+        CurrencyManager.shared.preferredCurrency = "IDR"
+        LanguageManager.shared.current = .indonesian
+
+        let container = try Self.demoAccount()
+        let context = container.mainContext
+        var cards = try context.fetch(FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)]))
+        func tx(_ name: String, _ amount: Double, daysAgo: Double, _ cat: TxCategory,
+                _ sub: TxSubtype = .normal) -> TxRecord {
+            TxRecord(name: name, date: Date().addingTimeInterval(-daysAgo * 86_400), amount: amount,
+                     type: "tx.type.purchase", icon: "QR", iconBgHex: cat.iconBg, category: cat,
+                     currency: "IDR", subtype: sub)
+        }
+        let credit = BankCard(holderName: "Kartu Kredit Contoh", cardNumber: "0123456789017788", balance: 0,
+                              expireDate: "05/30", gradientStart: "#3B2F6B", gradientEnd: "#5B4BA0",
+                              sortOrder: 2, currency: "IDR")
+        credit.isCreditCard = true
+        credit.creditLimit = 15_000_000
+        context.insert(credit)
+        for t in [tx("Toko Elektronik", -3_250_000, daysAgo: 3, .shopping),
+                  tx("Tiket kereta", -1_125_000, daysAgo: 6, .travel),
+                  tx("Belanja bulanan", -875_000, daysAgo: 9, .food),
+                  tx("Pembayaran kartu", 1_000_000, daysAgo: 12, .other, .transfer)] {
+            credit.transactions.append(t)
+        }
+        for t in [tx("QRIS", -23_500, daysAgo: 0.1, .other), tx("QRIS", -7_250, daysAgo: 0.3, .other),
+                  tx("Warung makan", -31_000, daysAgo: 1, .food), tx("QRIS", -41_000, daysAgo: 2, .other)] {
+            cards[0].transactions.append(t)
+        }
+        let lent = Receivable(personName: "Sari", amount: 3_000_000, currency: "IDR")
+        let done = Receivable(personName: "Budi", amount: 750_000, currency: "IDR")
+        done.isSettled = true
+        context.insert(lent)
+        context.insert(done)
+        let back = tx("Sari bayar", 1_350_000, daysAgo: 4, .incomeOther)
+        back.linkedReceivableID = lent.id.uuidString
+        cards[0].transactions.append(back)
+        try context.save()
+        cards = try context.fetch(FetchDescriptor<BankCard>(sortBy: [SortDescriptor(\.sortOrder)]))
+        let vm = AppViewModel()
+        vm.cards = cards
+
+        let screens: [(String, AnyView, CGFloat?)] = [
+            ("utang-kartu", AnyView(NavigationStack { DebtView() }), 1900),
+            ("piutang-daftar", AnyView(NavigationStack { ReceivablesView() }), nil),
+            ("cari", AnyView(SearchView(vm: vm)), nil),
+        ]
+        for (plan, scheme) in [(PremiumPlan.free, ColorScheme.light), (.royal, .light), (.royal, .dark)] {
+            PremiumManager.shared.plan = plan
+            UserSession.shared.userID = plan == .royal ? "review-screenshots" : nil
+            let tag = "\(plan == .royal ? "royal" : "free")-\(scheme == .dark ? "dark" : "light")"
+            for (name, view, height) in screens {
+                try shoot(view, "sisa-\(name)-\(tag)", scheme, container, height: height)
+            }
+        }
+    }
+
     /// The flame's sheet presented as Home presents it, without missions.
     private static func todaySheet(_ days: HomeDays, _ tint: BrandTint) -> some View {
         AppTheme.bg.ignoresSafeArea()

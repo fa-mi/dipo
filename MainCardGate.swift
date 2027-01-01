@@ -143,10 +143,10 @@ struct MainCardGate: View {
                     Image(systemName: "plus.circle.fill").font(.system(.subheadline))
                     Text(loc("main.gate_add_card")).font(.system(.footnote, weight: .semibold))
                 }
-                .foregroundStyle(AppTheme.accent)
+                .foregroundStyle(BrandTint.current.chosenInk)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
-                .background(AppTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: AppRadius.md))
+                .background(BrandTint.current.mark.opacity(0.10), in: RoundedRectangle(cornerRadius: AppRadius.md))
             }
             .buttonStyle(ScaleButtonStyle())
 

@@ -58,9 +58,9 @@ struct JointSmartBudgetCard: View {
                         Image(systemName: "slider.horizontal.3")
                     }
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                     .padding(.horizontal, 9).padding(.vertical, 5)
-                    .background(AppTheme.accent.opacity(0.12), in: Capsule())
+                    .background(BrandTint.current.mark.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle())
                 .accessibilityLabel(loc("joint.sb.edit"))

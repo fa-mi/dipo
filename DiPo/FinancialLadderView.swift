@@ -270,7 +270,7 @@ struct FinancialLadderView: View {
                                 .imageScale(.small)
                         }
                         .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 2)

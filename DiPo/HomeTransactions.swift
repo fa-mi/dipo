@@ -397,7 +397,7 @@ struct TransactionSection: View {
                                 Image(systemName: "magnifyingglass").font(.system(.subheadline))
                                 Text(loc("home.search_older")).font(.system(.footnote, weight: .semibold))
                             }
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(BrandTint.current.chosenInk)
                             .padding(.vertical, 6)
                         }
                         .buttonStyle(ScaleButtonStyle())
@@ -418,7 +418,7 @@ struct TransactionSection: View {
                                 Image(systemName: "plus.circle.fill").font(.system(.subheadline))
                                 Text(loc("home.add_first_tx")).font(.system(.footnote, weight: .semibold))
                             }
-                            .foregroundStyle(AppTheme.accent)
+                            .foregroundStyle(BrandTint.current.chosenInk)
                             .padding(.vertical, 6)
                         }
                         .buttonStyle(ScaleButtonStyle())

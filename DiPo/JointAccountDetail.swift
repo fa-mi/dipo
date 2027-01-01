@@ -295,7 +295,7 @@ struct JointAccountDetailView: View {
                 showSettings = true
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "chart.pie.fill").foregroundStyle(AppTheme.accent)
+                    Image(systemName: "chart.pie.fill").foregroundStyle(BrandTint.current.chosenInk)
                     Text(loc("joint.budget.set_cta"))
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)

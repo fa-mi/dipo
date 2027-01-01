@@ -856,9 +856,9 @@ struct PayoffSimulatorSheet: View {
                                     } label: {
                                         Text(quickChipLabel(amt))
                                             .font(.system(.caption, weight: .semibold))
-                                            .foregroundStyle(AppTheme.accent)
+                                            .foregroundStyle(BrandTint.current.chosenInk)
                                             .padding(.horizontal, 10).padding(.vertical, 6)
-                                            .background(AppTheme.accent.opacity(0.1), in: Capsule())
+                                            .background(BrandTint.current.mark.opacity(0.1), in: Capsule())
                                     }.buttonStyle(ScaleButtonStyle())
                                 }
                                 Spacer()

@@ -278,9 +278,9 @@ struct ReceivablesView: View {
                 Image(systemName: "plus.circle.fill").font(.system(.subheadline))
                 Text(loc("receivable.add")).font(.system(.subheadline, weight: .semibold))
             }
-            .foregroundStyle(AppTheme.accent)
+            .foregroundStyle(BrandTint.current.chosenInk)
             .frame(maxWidth: .infinity).padding(.vertical, 13)
-            .background(AppTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.md))
+            .background(BrandTint.current.mark.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.md))
         }
         .buttonStyle(ScaleButtonStyle())
         .padding(.horizontal, 22)
@@ -364,9 +364,9 @@ struct ReceivablesView: View {
                         HapticManager.shared.tap(); repaying = r
                     } label: {
                         Text(loc("receivable.record_repayment"))
-                            .font(.system(.caption, weight: .semibold)).foregroundStyle(AppTheme.accent)
+                            .font(.system(.caption, weight: .semibold)).foregroundStyle(BrandTint.current.chosenInk)
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
-                            .background(AppTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.sm))
+                            .background(BrandTint.current.mark.opacity(0.12), in: RoundedRectangle(cornerRadius: AppRadius.sm))
                     }
                     .buttonStyle(.plain)
                     Button {
@@ -632,7 +632,7 @@ struct RepaymentSheet: View {
                     amountText = NumberInput.text(remaining)
                 } label: {
                     Text(loc("receivable.pay_full")).font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                 }
                 .buttonStyle(.plain)
 

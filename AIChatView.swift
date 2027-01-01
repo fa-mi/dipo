@@ -748,10 +748,10 @@ struct AIChatView: View {
                         } label: {
                             Text(text)
                                 .font(.system(.footnote, weight: .semibold))
-                                .foregroundStyle(AppTheme.accent)
+                                .foregroundStyle(BrandTint.current.chosenInk)
                                 .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(AppTheme.accent.opacity(0.06), in: Capsule())
-                                .overlay(Capsule().stroke(AppTheme.accent.opacity(0.45), lineWidth: 1))
+                                .background(BrandTint.current.mark.opacity(0.06), in: Capsule())
+                                .overlay(Capsule().stroke(BrandTint.current.mark.opacity(0.45), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                         .disabled(vm.isLoading || outOfCredits)

@@ -313,7 +313,7 @@ struct InstallmentSection: View {
                         Image(systemName: "plus").font(.system(.caption2, weight: .bold)).imageScale(.small)
                         Text(loc("inst.add")).font(.system(.caption2, weight: .semibold))
                     }
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                 }
                 .buttonStyle(.plain)
             }

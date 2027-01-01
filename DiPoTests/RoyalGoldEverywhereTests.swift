@@ -196,6 +196,52 @@ final class RoyalGoldEverywhereTests: XCTestCase {
         }
     }
 
+    /// A button's label is something to press, so it takes the plan's ink,
+    /// whether it is a word ("Selesai", "Lihat semua", "Bayar penuh") or a
+    /// word on a light wash ("Tambah orang yang berutang", "Catat
+    /// pembayaran"). Free's green stays, since the plan's ink is that green;
+    /// Royal's is gold. Money, progress and "done" inside a button sit
+    /// further down its label and are not read here.
+    func testButtonLabelsFollowThePlan() throws {
+        // A shared goal's emoji tile, at the head of the row you tap to open
+        // it: a picture, not the thing to press.
+        let allowed: [String: Int] = ["DiPo/JointGoals.swift": 1]
+        let opener = try NSRegularExpression(pattern: #"\} label: \{|Button\s*\{|Button\(|NavigationLink\s*\{"#)
+        for path in try appFiles() {
+            let all = try lines(path)
+            var found = Set<Int>()
+            for (i, line) in all.enumerated()
+            where opener.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
+                for j in i..<min(i + 8, all.count)
+                where all[j].contains("foregroundStyle(AppTheme.accent)")
+                    || all[j].contains("background(AppTheme.accent.opacity(") {
+                    found.insert(j)
+                }
+            }
+            XCTAssertEqual(found.count, allowed[path] ?? 0,
+                           "a button's label takes BrandTint.current.chosenInk, its wash the mark (ADR-058):\n"
+                           + found.sorted().map { "\(path):\($0 + 1) \(all[$0].trimmingCharacters(in: .whitespaces))" }
+                               .joined(separator: "\n"))
+        }
+    }
+
+    /// Search's "Semua" pill has no category colour, so when chosen it wears
+    /// the plan's, like the period pills above it; a category keeps its own.
+    func testSearchAllPillFollowsThePlan() throws {
+        let source = try lines("DiPo/SearchView.swift").joined(separator: "\n")
+        XCTAssertTrue(source.contains("var color: Color? = nil"))
+        XCTAssertTrue(source.contains("color ?? BrandTint.current.mark"))
+        XCTAssertTrue(source.contains("color == nil ? BrandTint.current.onMark : AppTheme.bg"))
+    }
+
+    /// The bar over an open wallet pocket has its own Done, outside a
+    /// toolbar: it takes the plan's ink too.
+    func testWalletDoneFollowsThePlan() throws {
+        let source = try lines("DiPo/WalletDeck.swift").joined(separator: "\n")
+        XCTAssertTrue(source.contains("Text(loc(\"common.done\"))"))
+        XCTAssertFalse(source.contains("foregroundStyle(AppTheme.accent)"))
+    }
+
     /// Each screen's main actions use the helper.
     func testTheMainActionsUseTheHelper() throws {
         let expected: [String: Int] = [

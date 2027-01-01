@@ -252,7 +252,7 @@ extension StatisticsView {
                             Image(systemName: "chevron.right").imageScale(.small)
                         }
                         .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
+                        .foregroundStyle(BrandTint.current.chosenInk)
                     }
                     .buttonStyle(.plain)
                 }

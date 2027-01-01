@@ -344,7 +344,7 @@ struct CommitmentPriorityCard: View {
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
                             .font(.system(.caption2, weight: .bold)).imageScale(.small)
                     }
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(BrandTint.current.chosenInk)
                 }
                 .buttonStyle(.plain)
 
