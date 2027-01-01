@@ -85,6 +85,17 @@ struct SearchResults {
     var groups: [(day: Date, txs: [TxRecord])] = []
     /// Matching rows beyond `limit`.
     var hidden = 0
+
+    /// Takes deleted rows off the list at once, so no row is drawn from a
+    /// record that is gone. The totals catch up when the search runs again,
+    /// which it does as soon as the number of records changes.
+    mutating func remove(_ ids: Set<UUID>) {
+        let before = groups.reduce(0) { $0 + $1.txs.count }
+        groups = groups
+            .map { (day: $0.day, txs: $0.txs.filter { !ids.contains($0.id) }) }
+            .filter { !$0.txs.isEmpty }
+        count -= before - groups.reduce(0) { $0 + $1.txs.count }
+    }
 }
 
 enum SearchEngine {
@@ -143,6 +154,7 @@ enum SearchEngine {
 struct SearchView: View {
     let vm: AppViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
     @State private var query = ""
     @State private var selectedFilter: TxCategory? = nil
     @State private var selectedPeriod: SearchPeriod = .all_period
@@ -182,6 +194,8 @@ struct SearchView: View {
     static let pageSize = 200
     @FocusState private var focused: Bool
     @State private var selectedTx: TxRecord? = nil
+    /// Swiped away and waiting for the confirm, as on Home (HomeTransactions).
+    @State private var pendingDelete: TxRecord? = nil
     @State private var showCustomDateSheet = false
     @State private var customStart: Date = Calendar.current.safeDate(byAdding: .month, value: -1, to: Date())
     @State private var customEnd: Date = Date()
@@ -459,17 +473,26 @@ struct SearchView: View {
 
                                             VStack(spacing: 0) {
                                                 ForEach(group.txs) { tx in
-                                                    Button { selectedTx = tx } label: {
+                                                    // Swipe left to delete, as on Home; the
+                                                    // same confirm follows, so one motion
+                                                    // can't remove a record.
+                                                    SwipeToDeleteRow(
+                                                        onTap: { selectedTx = tx },
+                                                        onDelete: { pendingDelete = tx }
+                                                    ) {
                                                         SearchTxRow(tx: tx, query: query)
                                                             .padding(.horizontal, 22)
                                                     }
-                                                    .buttonStyle(ScaleButtonStyle())
                                                     if tx.id != group.txs.last?.id {
                                                         Divider().background(AppTheme.cardMid).padding(.horizontal, 22)
                                                     }
                                                 }
                                             }
                                             .background(AppTheme.cardDark, in: RoundedRectangle(cornerRadius: AppRadius.md))
+                                            // The delete button comes in at the card's
+                                            // edge; the first and last rows keep its
+                                            // rounded corners.
+                                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md))
                                             .padding(.horizontal, 22)
                                         }
                                     }
@@ -517,6 +540,30 @@ struct SearchView: View {
         .onChange(of: query) { _, _ in limit = SearchView.pageSize }
         .onChange(of: selectedPeriod) { _, _ in limit = SearchView.pageSize }
         .onChange(of: selectedFilter) { _, _ in limit = SearchView.pageSize }
+        .sheet(item: $pendingDelete) { tx in
+            // The confirm and the delete Home uses. The rows leave the list at
+            // once; the totals follow when the search runs again, as the count
+            // of records changes.
+            DeleteTransactionSheet(
+                tx: tx,
+                card: vm.cards.first { card in card.transactions.contains { $0.id == tx.id } },
+                onConfirm: {
+                    pendingDelete = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        // A card payment goes with all its parts; every one
+                        // of them leaves the list.
+                        let gone = Set(CardPaymentLegs.all(of: tx, in: context).map(\.id))
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            results.remove(gone)
+                            deleteTransactionWithGoalRollback(tx, context: context)
+                        }
+                        try? context.save()
+                        HapticManager.shared.success()
+                    }
+                },
+                onCancel: { pendingDelete = nil })
+            .preferredColorScheme(appColorScheme())
+        }
         .sheet(item: $selectedTx) { tx in
             TransactionDetailSheet(tx: tx)
                 .presentationDetents([.medium, .large])
