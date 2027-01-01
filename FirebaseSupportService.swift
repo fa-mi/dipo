@@ -733,7 +733,11 @@ final class FirebaseSupportService {
                 .updateData(["hasUnreadReply": false])
 
             await fetchTickets()
-        } catch {}
+        } catch {
+            // Left unread, the reply keeps its badge and its push count.
+            CrashReporter.recordSDK(error, at: "support.mark_read")
+            print("[Support] markRepliesRead error: \(error)")
+        }
     }
 
     // Ticket-reply notifications are no longer driven by a `support_tickets`
