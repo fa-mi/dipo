@@ -295,7 +295,13 @@ final class UnitySavingsService {
             return snap.documents.map { SharedMember(id: $0.documentID, data: $0.data()) }
                 .filter { $0.status != "left" }
                 .sorted { $0.contributedAmount > $1.contributedAmount }
-        } catch { return [] }
+        } catch {
+            // An empty list reads as "nobody has joined": worth knowing when
+            // it is a refusal rather than the network.
+            CrashReporter.recordSDK(error, at: "unity.fetch_members")
+            print("[Unity] fetchMembers error: \(error)")
+            return []
+        }
     }
 
     func fetchContributions(goalId: String) async -> [SharedContribution] {
@@ -304,7 +310,11 @@ final class UnitySavingsService {
                 .collection("contributions")
                 .order(by: "date", descending: true).limit(to: 30).getDocuments()
             return snap.documents.compactMap { SharedContribution(id: $0.documentID, data: $0.data()) }
-        } catch { return [] }
+        } catch {
+            CrashReporter.recordSDK(error, at: "unity.fetch_contributions")
+            print("[Unity] fetchContributions error: \(error)")
+            return []
+        }
     }
 
     /// Delete every document in a collection, in batches. There is no
